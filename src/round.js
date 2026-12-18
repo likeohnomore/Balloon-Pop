@@ -1,0 +1,309 @@
+BalloonPop.Round = (() => {
+  'use strict';
+  const {levels,worlds,stars,Flow} = BalloonPop;
+  const colors=['#ff436e','#388cff','#a16aff','#0ecaa4','#ff8843'];
+  const points={normal:10, gold:50, ice:20, bomb:0, neon:30, frozen:25, pulse:30};
+  const PULSE_TIMES=[6,21,38,53];
+  const FINAL=9, H=720, clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
+  // Та же геометрия используется для отрисовки и проверки попадания.
+  const roofs=[[0,.18,.79],[.81,.19,.73]];
+  const counters=['pops','gold','ice','chain','bonus','frozen','neon','gust','slowPop'];
+  class Round {
+    constructor(level,sound,random=Math.random) {
+      Object.assign(this,{level,sound,random,w:400,h:H,scale:1,
+        score:0,combo:0,lives:3,time:levels[level].duration,slow:0,shake:0,
+        wave:0,misses:0,recordTarget:0,recordAt:-20,lifeAt:-20,
+        speeds:[],groups:0,nextGroup:3.6,windOffset:0,spawned:0,spawnIn:0,nextPulse:PULSE_TIMES[0]+random()*1.5,
+        bag:[], balls:[],particles:[],labels:[],waves:[],flare:0,
+        counters:Object.fromEntries(counters.map(k=>[k,0]))});
+    }
+    static endless(sound,record=0,random=Math.random,first=1){
+      const game=new Round(0,sound,random);
+      game.recordTarget=record;
+      game.beginWave(first);
+      return game;
+    }
+    beginWave(n){
+      this.wave=n;
+      this._waveConfig=Flow.waveConfig(n);
+      this.time=Flow.duration;
+      this.bag=[];
+      this.nextPulse=this.special==='storm'?1.1:6+this.random();
+      this.nextGroup=3.6;
+      this.spawnIn=Math.min(this.spawnIn,.28);
+      if(this.special==='festival'){
+        for(const b of this.balls)if(b.type==='bomb'){b.type='gold';b.color='#ffbd15';}
+      }
+    }
+    get config(){return this._waveConfig||levels[this.level];}
+    get special(){return this.wave&&this.elapsed<Flow.bonusTime?this.config.event:'';}
+    get clock(){return (this.wave?this.wave-1:0)*Flow.duration+this.elapsed;}
+    get newBest(){return this.wave>0&&this.recordTarget>0&&this.score>this.recordTarget;}
+    get scene(){return this.wave?this.config.world*5+this.config.slot:this.level;}
+    get elapsed(){return this.config.duration-this.time;}
+    get ended(){return this.time<=0||this.lives<=0;}
+    get fever(){return this.combo>=5;}
+    get finale(){return !this.wave && this.time<=FINAL && !this.ended;}
+    get radius(){return clamp(this.w*.22,172*this.scale,370*this.scale);}
+    get value(){
+      if(this.config.task==='survive' && this.lives===0) return 0;
+      return this.counters[this.config.task] ?? this.score;
+    }
+    get earned(){return this.wave?0:stars(this.level,this.value);}
+    get wind(){
+      if(this.special==='hurricane')return Math.floor(this.elapsed/2)%2?-1:1;
+      if(!this.config.windy) return 0;
+      const t=this.elapsed;
+      return t%8<3.6 ? 0 : (Math.floor(t/8)%2 ? -1 : 1);
+    }
+    get towers(){return this.config.city?roofs:[];}
+    hidden(x,y){return this.towers.some(([a,width,top])=>x>=a*this.w && x<=(a+width)*this.w && y>=top*H);}
+    resize(width,height) {
+      if(width<=0 || height<=0) return;
+      const w=clamp(width*H/height,220,2400),scale=clamp(465/height,1,2.4);
+      const k=w/this.w, ratio=scale/this.scale;
+      for(const b of this.balls){
+        b.r*=ratio;
+        if(b.bend)b.bend=Math.min(b.bend*k,w*.56);
+        b.amp=Math.min(b.amp*ratio,w*.11);
+        b.base=clamp(b.base*k,b.r+b.amp,w-b.r-b.amp);
+        b.x=clamp(b.x*k,b.r,w-b.r);
+      }
+      for(const p of [...this.waves,...this.labels,...this.particles]){
+        p.x*=k;
+        if(p.r) p.r*=ratio;
+      }
+      this.windOffset*=k;
+      this.w=w;this.scale=scale;
+    }
+    refill(){
+      // Квоты на каждые 12 шаров исключают задания, зависимые от случайной удачи.
+      const {world,task,cold,night}=this.config;
+      const bag=[], put=(type,n)=>{for(let i=0;i<n;i++)bag.push(type);};
+      put('bomb',this.wave?this.config.bombs:worlds[world].bombs);
+      put('gold',task==='gold'?4:task==='bonus'?3:2);
+      put('ice',['ice','slowPop','bonus'].includes(task)?3:1);
+      if(cold)put('frozen',task==='frozen'?4:2);
+      if(night)put('neon',task==='neon'?4:2);
+      while(bag.length<12)bag.push('normal');
+      this.bag=Flow.shuffle(bag,this.random);
+    }
+    ball(type,base,y){
+      const color={bomb:'#303754',gold:'#ffbd15',ice:'#65eaff',neon:'#ff4cc2',frozen:'#5395fb'}[type]||
+        colors[Math.floor(this.random()*colors.length)];
+      const r=(type==='normal'?30+this.random()*4:type==='gold'?25:28)*this.scale;
+      return {type,color,x:base,base,y,phase:this.random()*Math.PI*2,r,vy:160,
+        amp:(8+this.random()*12)*this.scale,shell:type==='frozen',route:'sway',dir:1,bend:0,band:1};
+    }
+    nextType(){
+      const n=this.spawned;
+      switch(this.special){
+        case 'goldRush':return n%3?'gold':'normal';
+        case 'minefield':return n%5===1||n%5===3?'bomb':'normal';
+        case 'glacier':return ['frozen','normal','frozen','ice'][n%4];
+        case 'festival':return ['normal','neon','normal','gold','normal'][n%5];
+      }
+      if(n<2)return 'normal';
+      if(!this.bag.length)this.refill();
+      return this.bag.pop();
+    }
+    spawn(){
+      const b=this.ball(this.nextType(),0,0);
+      b.y=this.spawned?H+b.r:H*.72;
+      const margin=b.r+b.amp+3;
+      let best=-1;
+      for(let n=0;n<12;n++){
+        const x=margin+this.random()*(this.w-2*margin);
+        const d=this.balls.reduce((min,o)=>Math.min(min,Math.hypot(o.y-b.y,o.x-x-this.windOffset)),Infinity);
+        if(d>best){best=d;b.base=x;}
+        if(d>3.1*b.r)break;
+      }
+      if(this.spawned<2)b.base=this.w*(this.spawned ? .68:.32);
+      Flow.profile(this,b,this.spawned);
+      b.x=clamp(b.base+Math.sin(b.phase)*b.amp+this.windOffset,b.r,this.w-b.r);
+      this.balls.push(b);
+      this.spawnIn=this.spawned===0 ? .34:Flow.pace(this);
+      this.spawned++;
+    }
+    // Отдельная тройка не расходует квоты целевых шаров. Крайние
+    // шары чуть выше центра, чтобы их было видно уже при первом касании.
+    spawnPulse(){
+      const r=31*this.scale, spread=Math.min(2.65*r,this.w*.31);
+      const margin=Math.min(this.w/2,spread+r*1.6+Math.abs(this.windOffset));
+      let center=this.w/2,best=-1;
+      for(let j=0;j<10;j++){
+        const x=margin+this.random()*(this.w-2*margin);
+        const clearance=this.balls.reduce((min,b)=>Math.min(min,
+          Math.hypot(b.x-this.windOffset-x,b.y-H-r)/(b.r+r)),Infinity);
+        if(clearance>best){best=clearance;center=x;}
+        if(best>2.8)break;
+      }
+      const vy=155*Math.min(1.35,this.config.speed+.12),phase=this.random()*Math.PI*2;
+      for(const side of [-1,1,0]){
+        const type=side?'normal':'pulse',base=center+side*spread;
+        const color=side?colors[Math.floor(this.random()*colors.length)]:'#713bff';
+        this.balls.push({type,color,x:base,base,y:H+r-(side?r*.92:0),phase,
+          r:side?r*.88:r,vy,amp:7*this.scale,shell:false,route:'sway',dir:1,bend:0,band:1});
+      }
+      if(this.wave){
+        this.nextPulse=this.special==='storm'&&this.elapsed<9?this.elapsed+2.55:
+          this.elapsed<18?21+this.random()*2:Flow.duration+1;
+        return;
+      }
+      // Последняя тройка всегда появляется внутри финального ускорения.
+      const next=PULSE_TIMES.find(time=>time>this.nextPulse);
+      this.nextPulse=next===undefined?this.config.duration+1:next+this.random()*1.5;
+    }
+    input(x,y){
+      if(this.ended)return;
+      if(this.hidden(x,y))return;
+      let hit=-1,nearest=1.27;
+      for(let i=this.balls.length-1;i>=0;i--){
+        const b=this.balls[i],d=Math.hypot(x-b.x,y-b.y)/b.r;
+        if(this.hidden(b.x,b.y))continue;
+        // Молния рисуется поверх соседей. Касание её корпуса не заденет
+        // цель, которую тот перекрывает в плотной финальной волне.
+        if(b.type==='pulse' && d<.94){hit=i;break;}
+        if(d<nearest){hit=i;nearest=d;}
+      }
+      if(hit>=0)this.pop(hit);else this.combo=0;
+    }
+    pop(index){
+      const first=this.balls[index];
+      if(first.shell){
+        first.shell=false;
+        this.crack(first,0);
+        return;
+      }
+      // Фиксируем цели в момент касания. Даже на пересечении двух волн
+      // один шар учитывается только один раз. Задержка касается лишь эффектов.
+      const queue=[first], seen=new Set(queue);
+      for(const source of queue){
+        if(source.type!=='pulse')continue;
+        this.waves.push({x:source.x,y:source.y,r:this.radius,life:.46});
+        const distance=b=>Math.hypot(source.x-b.x,source.y-b.y);
+        const near=this.balls.filter(b=>!seen.has(b)&&b.type!=='bomb'&&
+          b.y+b.r>0&&b.y-b.r<H&&distance(b)<=this.radius);
+        near.sort((a,b)=>distance(a)-distance(b));
+        for(const target of near){seen.add(target);queue.push(target);}
+      }
+      this.balls=this.balls.filter(b=>!seen.has(b));
+      const before=this.score;
+      const interval=Math.min(.045,.42/queue.length);
+      queue.forEach((b,i)=>this.award(b,i*interval,queue.length===1));
+      if(this.newBest&&before<=this.recordTarget){
+        this.recordAt=this.clock;
+        this.sound('record',0,.12);
+      }
+      if(queue.length>1){
+        this.labels.push({x:first.x,y:clamp(first.y,90,H-38),text:'+'+(this.score-before),
+          count:queue.length,life:.85,delay:.04});
+      }
+    }
+    crack(b,delay){
+      this.sound('crack',this.combo,delay);
+      for(let i=0;i<9;i++)this.particles.push({x:b.x,y:b.y,vx:Math.cos(i*.7)*190,
+        vy:Math.sin(i*.7)*190,life:.30,color:'#ddffff',r:5,delay});
+    }
+    award(b,delay,single){
+      if(b.shell)this.crack(b,delay);
+      const bad=b.type==='bomb';
+      let label;
+      if(bad){
+        this.lives--;this.lifeAt=this.clock;this.combo=0;this.shake=.21;label='−1';
+      }else{
+        this.combo++;
+        if(this.combo===5)this.flare=.65;
+        const n=this.counters;
+        n.pops++;n.chain=Math.max(n.chain,this.combo);
+        if(Object.prototype.hasOwnProperty.call(n,b.type))n[b.type]++;
+        if(this.wind)n.gust++;
+        if(this.slow>0)n.slowPop++;
+        if(b.type==='ice'||b.type==='gold')n.bonus++;
+        const value=points[b.type]*Math.min(5,this.combo);
+        this.score+=value;label='+'+value;
+        if(b.type==='ice')this.slow=3.5;
+        if(b.type==='gold')this.shake=.06;
+      }
+      this.sound(b.type,this.combo,delay);
+      if(single)this.labels.push({x:b.x, y:clamp(b.y,65,H-32), delay, life:.66, text:label, bad});
+      for (let i = 0; i < 13; i++) {
+        const a = i * 2.4, speed = 80 + this.random() * 130;
+        this.particles.push({x:b.x, y:b.y, vx:Math.cos(a) * speed, vy:Math.sin(a) * speed,
+          delay, life:.32 + this.random() * .28, color:bad ? '#ff455e' : b.color, r:3 + this.random() * 4});
+      }
+    }
+
+    step(dt){
+      if(this.ended)return;
+      this.time=Math.max(0,this.time-dt);
+      if(this.wave && this.time<1e-8)this.beginWave(this.wave+1);
+      if(this.ended)return;
+      this.shake=Math.max(0,this.shake-dt);this.slow=Math.max(0,this.slow-dt);
+      this.flare=this.fever?Math.max(0,this.flare-dt):0;
+      const motion=dt*(this.slow>0 ? .49:1);
+      this.spawnIn-=dt*(this.finale?1.45:1);
+      if(this.elapsed>=this.nextPulse)this.spawnPulse();
+      if(this.elapsed>=this.nextGroup && this.time>2.7 && this.special!=='storm'){
+        Flow.group(this);
+        this.nextGroup+=this.wave?Math.max(4.4,8.5-this.wave*.23):8.5;
+        this.spawnIn=Math.max(this.spawnIn,.55);
+      }
+      if(this.spawnIn<=0)this.spawn();
+      const gust=this.wind;
+      const storm=this.special==='hurricane';
+      this.windOffset+=(gust*Math.min(this.w*(storm ? .26:.145),(storm?225:114)*this.scale)-this.windOffset)*motion*(storm?2.45:1.5);
+      for(let i=this.balls.length-1;i>=0;i--){
+        const b=this.balls[i];
+        Flow.travel(this,b,motion);
+        if(b.y< -b.r){
+          this.balls.splice(i,1);
+          if(b.type!=='bomb')this.combo=0;
+          if(this.wave&&b.type==='normal'&&++this.misses===5){
+            this.misses=0;this.lives--;this.lifeAt=this.clock;this.shake=.17;
+            this.sound('lost',0);
+            if(!this.lives)return;
+          }
+        }
+      }
+      for(const w of this.waves)w.life-=dt;
+      this.waves=this.waves.filter(w=>w.life>0);
+      for (const p of this.particles) {
+        if(p.delay>0){p.delay-=dt;continue;}
+        p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 295 * dt; p.life -= dt;
+      }
+      for (const l of this.labels) {
+        if(l.delay>0){l.delay-=dt;continue;}
+        l.life -= dt; l.y -= 73 * dt;
+      }
+      this.particles = this.particles.filter(p => p.life > 0);
+      this.labels = this.labels.filter(l => l.life > 0);
+    }
+
+    snapshot(){
+      const {sound,random,particles,labels,waves,flare,_waveConfig,...state}=this;
+      return state;
+    }
+    static restore(s,canOpen,sound){
+      if(!s||!Number.isInteger(s.level)||!levels[s.level]||
+         !Number.isSafeInteger(s.wave)||s.wave<0||!Number.isSafeInteger(s.recordTarget)||s.recordTarget<0||
+         (s.wave?s.level!==0:!canOpen(s.level))||!Number.isInteger(s.misses)||s.misses<0||s.misses>=5||
+         !Array.isArray(s.speeds)||s.speeds.length>20||s.speeds.some(k=>![0,1,2,3].includes(k))||
+         s.h!==H||s.w<220||s.w>2400||s.scale<1||s.scale>2.4||
+         s.time<=0||s.time>(s.wave?Flow.duration:levels[s.level].duration)||![1,2,3].includes(s.lives)||s.score<0||!Number.isSafeInteger(s.score)||(!s.wave&&s.score>50000)||
+         !Array.isArray(s.balls)||s.balls.length>100||
+         !Array.isArray(s.bag)||s.bag.length>12||!s.bag.every(v=>Object.prototype.hasOwnProperty.call(points,v))||
+         !counters.every(k=>Number.isSafeInteger(s.counters?.[k])&&s.counters[k]>=0&&(s.wave||s.counters[k]<500)))return null;
+      const game=s.wave?Round.endless(sound,s.recordTarget,Math.random,s.wave):new Round(s.level,sound);
+      for(const key of Object.keys(game.snapshot())){
+        if(typeof game[key]==='number'&&!Number.isFinite(s[key]))return null;
+        game[key]=s[key];
+      }
+      const valid=(o,keys)=>o&&keys.every(k=>Number.isFinite(o[k]))&&o.r>0&&o.r<100;
+      if(!s.balls.every(b=>valid(b,['x','y','r','vy','amp','phase','base','bend','dir'])&&Flow.tracks.includes(b.route)&&
+         typeof b.shell==='boolean'&&Object.prototype.hasOwnProperty.call(points,b.type)&&typeof b.color==='string'))return null;
+      return game;
+    }
+  }
+  return Round;
+})();
