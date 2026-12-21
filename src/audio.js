@@ -112,13 +112,17 @@ BalloonPop.Sound = class Sound {
     const hit=delay>0 ? .64:1;
     this.tone(t,650,94,.092,hit*(retro ? .11:.32),retro?'triangle':'sine');
     this.tone(t+.018,note,note,combo===5 ? .31:.26,retro ? .059:.155,shape);
-    if(combo===5||type==='pulse'){
+    if([5,10,20,35,50,100].includes(combo)||type==='pulse'){
       this.tone(t+.092,note*1.25,note*1.25,.22,retro ? .013:.034,shape);
       this.tone(t+.13,note*1.5,note*1.5,.24,retro ? .012:.031,shape);
     }
     if(type==='pulse'){
       this.tone(t,112,708,.22,.21,'triangle');
       this.hiss(t,910,.2,.2);
+    }else if(type==='vortex'){
+      this.tone(t,810,120,.35,.12,'triangle');
+    }else if(type==='rainbow'||type==='rocket'){
+      for(let i=0;i<3;i++)this.tone(t+i*.05,440+i*220,720+i*220,.14,.045,shape);
     }else if(type==='gold'||type==='neon'||type==='ice'){
       this.tone(t+.052,note*2,note*2,.24,retro ? .024:.049,shape);
     }

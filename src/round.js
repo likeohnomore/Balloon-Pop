@@ -2,8 +2,9 @@ BalloonPop.Round = (() => {
   'use strict';
   const {levels,worlds,stars,Flow} = BalloonPop;
   const colors=['#ff436e','#388cff','#a16aff','#0ecaa4','#ff8843'];
-  const points={normal:10, gold:50, ice:20, bomb:0, neon:30, frozen:25, pulse:30};
-  const PULSE_TIMES=[6,21,38,53];
+  const points={normal:10, gold:50, ice:20, bomb:0, neon:30, frozen:25, pulse:30, vortex:20, rocket:30, rainbow:30};
+  const stages=[5,10,20,35,50,100];
+  const PULSE_TIMES=[4,18,37,52];
   const FINAL=9, H=720, clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
   // Та же геометрия используется для отрисовки и проверки попадания.
   const roofs=[[0,.18,.79],[.81,.19,.73]];
@@ -12,7 +13,7 @@ BalloonPop.Round = (() => {
     constructor(level,sound,random=Math.random) {
       Object.assign(this,{level,sound,random,w:400,h:H,scale:1,
         score:0,combo:0,lives:3,time:levels[level].duration,slow:0,shake:0,
-        wave:0,misses:0,recordTarget:0,recordAt:-20,lifeAt:-20,
+        bestBurst:0,festival:0,stageAt:-20,wave:0,misses:0,recordTarget:0,recordAt:-20,lifeAt:-20,
         speeds:[],groups:0,nextGroup:3.6,windOffset:0,spawned:0,spawnIn:0,nextPulse:PULSE_TIMES[0]+random()*1.5,
         bag:[], balls:[],particles:[],labels:[],waves:[],flare:0,
         counters:Object.fromEntries(counters.map(k=>[k,0]))});
@@ -28,7 +29,7 @@ BalloonPop.Round = (() => {
       this._waveConfig=Flow.waveConfig(n);
       this.time=Flow.duration;
       this.bag=[];
-      this.nextPulse=this.special==='storm'?1.1:6+this.random();
+      this.nextPulse=this.special==='storm'?1.1:4+this.random();
       this.nextGroup=3.6;
       this.spawnIn=Math.min(this.spawnIn,.28);
       if(this.special==='festival'){
@@ -43,6 +44,7 @@ BalloonPop.Round = (() => {
     get elapsed(){return this.config.duration-this.time;}
     get ended(){return this.time<=0||this.lives<=0;}
     get fever(){return this.combo>=5;}
+    get stage(){return stages.reduce((count,n)=>count+(this.combo>=n),0);}
     get finale(){return !this.wave && this.time<=FINAL && !this.ended;}
     get radius(){return clamp(this.w*.22,172*this.scale,370*this.scale);}
     get value(){
@@ -64,6 +66,7 @@ BalloonPop.Round = (() => {
       const k=w/this.w, ratio=scale/this.scale;
       for(const b of this.balls){
         b.r*=ratio;
+        if(b.pull)b.pull.x*=k;
         if(b.bend)b.bend=Math.min(b.bend*k,w*.56);
         b.amp=Math.min(b.amp*ratio,w*.11);
         b.base=clamp(b.base*k,b.r+b.amp,w-b.r-b.amp);
@@ -71,6 +74,7 @@ BalloonPop.Round = (() => {
       }
       for(const p of [...this.waves,...this.labels,...this.particles]){
         p.x*=k;
+        for(const end of p.links||[])end.x*=k;
         if(p.r) p.r*=ratio;
       }
       this.windOffset*=k;
@@ -108,7 +112,7 @@ BalloonPop.Round = (() => {
       return this.bag.pop();
     }
     spawn(){
-      const b=this.ball(this.nextType(),0,0);
+      const b=this.ball(this.festival>0&&this.spawned%2?'normal':this.nextType(),0,0);
       b.y=this.spawned?H+b.r:H*.72;
       const margin=b.r+b.amp+3;
       let best=-1;
@@ -125,7 +129,7 @@ BalloonPop.Round = (() => {
       this.spawnIn=this.spawned===0 ? .34:Flow.pace(this);
       this.spawned++;
     }
-    // Отдельная тройка не расходует квоты целевых шаров. Крайние
+    // Спецшары не расходуют квоты целевых шаров. Крайние
     // шары чуть выше центра, чтобы их было видно уже при первом касании.
     spawnPulse(){
       const r=31*this.scale, spread=Math.min(2.65*r,this.w*.31);
@@ -139,9 +143,22 @@ BalloonPop.Round = (() => {
         if(best>2.8)break;
       }
       const vy=155*Math.min(1.35,this.config.speed+.12),phase=this.random()*Math.PI*2;
+      // A trailing fan makes waiting for the vortex worthwhile.
+      if(this.special!=='storm'){
+        const count=this.finale?5:3;
+        const tint=colors[Math.floor(this.random()*colors.length)];
+        for(let i=0;i<count;i++){
+          const side=2*i/(count-1)-1;
+          const x=clamp(center+side*Math.min(this.w*.39,r*6),r,this.w-r);
+          const b=this.ball('normal',x,H+r*(3+Math.abs(side)*1.6));
+          b.vy=vy*1.22;
+          if(i%2===0)b.color=tint;
+          this.balls.push(b);
+        }
+      }
       for(const side of [-1,1,0]){
-        const type=side?'normal':'pulse',base=center+side*spread;
-        const color=side?colors[Math.floor(this.random()*colors.length)]:'#713bff';
+        const type=side===0?'pulse':side===1?'rocket':this.finale||this.elapsed>12?'rainbow':'vortex',base=center+side*spread;
+        const color=Round.powers[type];
         this.balls.push({type,color,x:base,base,y:H+r-(side?r*.92:0),phase,
           r:side?r*.88:r,vy,amp:7*this.scale,shell:false,route:'sway',dir:1,bend:0,band:1});
       }
@@ -154,6 +171,8 @@ BalloonPop.Round = (() => {
       const next=PULSE_TIMES.find(time=>time>this.nextPulse);
       this.nextPulse=next===undefined?this.config.duration+1:next+this.random()*1.5;
     }
+    static colors=colors;
+    static powers={pulse:'#713bff',rocket:'#ff5134',vortex:'#087ba6',rainbow:'#bc38ac'};
     input(x,y){
       if(this.ended)return;
       if(this.hidden(x,y))return;
@@ -163,7 +182,7 @@ BalloonPop.Round = (() => {
         if(this.hidden(b.x,b.y))continue;
         // Молния рисуется поверх соседей. Касание её корпуса не заденет
         // цель, которую тот перекрывает в плотной финальной волне.
-        if(b.type==='pulse' && d<.94){hit=i;break;}
+        if(Round.powers[b.type] && d<.94){hit=i;break;}
         if(d<nearest){hit=i;nearest=d;}
       }
       if(hit>=0)this.pop(hit);else this.combo=0;
@@ -178,13 +197,37 @@ BalloonPop.Round = (() => {
       // Фиксируем цели в момент касания. Даже на пересечении двух волн
       // один шар учитывается только один раз. Задержка касается лишь эффектов.
       const queue=[first], seen=new Set(queue);
-      for(const source of queue){
-        if(source.type!=='pulse')continue;
-        this.waves.push({x:source.x,y:source.y,r:this.radius,life:.46});
+      for(const [indexInChain,source] of queue.entries()){
+        if(!Round.powers[source.type])continue;
         const distance=b=>Math.hypot(source.x-b.x,source.y-b.y);
-        const near=this.balls.filter(b=>!seen.has(b)&&b.type!=='bomb'&&
-          b.y+b.r>0&&b.y-b.r<H&&distance(b)<=this.radius);
-        near.sort((a,b)=>distance(a)-distance(b));
+        const visible=this.balls.filter(b=>b.type!=='bomb'&&b.y+b.r>0&&b.y-b.r<H&&!this.hidden(b.x,b.y))
+          .sort((a,b)=>distance(a)-distance(b));
+        let near=visible.filter(b=>!seen.has(b));
+        const wave={x:source.x,y:source.y,r:this.radius,life:.46,type:source.type,delay:Math.min(.35,indexInChain*.035)};
+        switch(source.type){
+          case 'pulse':
+            near=near.filter(b=>distance(b)<=this.radius);
+            break;
+          case 'rocket':
+            near=near.slice(0,3);
+            break;
+          case 'rainbow': {
+            const pick=visible.find(b=>b.type==='normal');
+            near=pick?near.filter(b=>b.type==='normal'&&b.color===pick.color):[];
+            break;
+          }
+          case 'vortex':
+            wave.r*=source===first?1.8:1;
+            near=near.filter(b=>distance(b)<=wave.r);
+            if(source===first){
+              // A manual pull leaves the lightning available for a second tap.
+              for(const b of near)b.pull={x:source.x,y:source.y,left:1.55};
+              near=[];
+            }
+            break;
+        }
+        wave.links=near.map(b=>({x:b.x,y:b.y,color:b.color}));
+        this.waves.push(wave);
         for(const target of near){seen.add(target);queue.push(target);}
       }
       this.balls=this.balls.filter(b=>!seen.has(b));
@@ -196,6 +239,7 @@ BalloonPop.Round = (() => {
         this.sound('record',0,.12);
       }
       if(queue.length>1){
+        this.bestBurst=Math.max(this.bestBurst,queue.length);
         this.labels.push({x:first.x,y:clamp(first.y,90,H-38),text:'+'+(this.score-before),
           count:queue.length,life:.85,delay:.04});
       }
@@ -213,7 +257,10 @@ BalloonPop.Round = (() => {
         this.lives--;this.lifeAt=this.clock;this.combo=0;this.shake=.21;label='−1';
       }else{
         this.combo++;
-        if(this.combo===5)this.flare=.65;
+        if(stages.includes(this.combo)){
+          this.flare=.65;this.stageAt=this.clock;
+          if(this.combo>=50)this.festival=3;
+        }
         const n=this.counters;
         n.pops++;n.chain=Math.max(n.chain,this.combo);
         if(Object.prototype.hasOwnProperty.call(n,b.type))n[b.type]++;
@@ -242,6 +289,7 @@ BalloonPop.Round = (() => {
       this.shake=Math.max(0,this.shake-dt);this.slow=Math.max(0,this.slow-dt);
       this.flare=this.fever?Math.max(0,this.flare-dt):0;
       const motion=dt*(this.slow>0 ? .49:1);
+      this.festival=Math.max(0,this.festival-dt);
       this.spawnIn-=dt*(this.finale?1.45:1);
       if(this.elapsed>=this.nextPulse)this.spawnPulse();
       if(this.elapsed>=this.nextGroup && this.time>2.7 && this.special!=='storm'){
@@ -256,6 +304,14 @@ BalloonPop.Round = (() => {
       for(let i=this.balls.length-1;i>=0;i--){
         const b=this.balls[i];
         Flow.travel(this,b,motion);
+        if(b.pull){
+          const p=b.pull;
+          p.left-=dt;
+          const weight=.78*clamp(Math.min((1.55-p.left)*3,p.left*2),0,1);
+          b.x+=(p.x-b.x)*weight;
+          b.y+=(p.y-b.y)*Math.min(1,weight*dt*9);
+          if(p.left<=0)delete b.pull;
+        }
         if(b.y< -b.r){
           this.balls.splice(i,1);
           if(b.type!=='bomb')this.combo=0;
@@ -266,7 +322,7 @@ BalloonPop.Round = (() => {
           }
         }
       }
-      for(const w of this.waves)w.life-=dt;
+      for(const w of this.waves){if(w.delay>0)w.delay-=dt;else w.life-=dt;}
       this.waves=this.waves.filter(w=>w.life>0);
       for (const p of this.particles) {
         if(p.delay>0){p.delay-=dt;continue;}
@@ -301,7 +357,7 @@ BalloonPop.Round = (() => {
       }
       const valid=(o,keys)=>o&&keys.every(k=>Number.isFinite(o[k]))&&o.r>0&&o.r<100;
       if(!s.balls.every(b=>valid(b,['x','y','r','vy','amp','phase','base','bend','dir'])&&Flow.tracks.includes(b.route)&&
-         typeof b.shell==='boolean'&&Object.prototype.hasOwnProperty.call(points,b.type)&&typeof b.color==='string'))return null;
+         (!b.pull||['x','y','left'].every(k=>Number.isFinite(b.pull[k])))&&typeof b.shell==='boolean'&&Object.prototype.hasOwnProperty.call(points,b.type)&&typeof b.color==='string'))return null;
       return game;
     }
   }

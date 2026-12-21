@@ -1,0 +1,363 @@
+// Запуск из Rev_05 командой node tests/check.cjs. Внешние пакеты не нужны.
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const assert=require('node:assert/strict');
+const test=require('node:test');
+const context=vm.createContext({setTimeout,clearTimeout,console,URLSearchParams});
+for(const name of ['levels','lang','flow','round','platform','progress','sprites']){
+  const filename=path.resolve(__dirname,'..','src',name+'.js');
+  vm.runInContext(fs.readFileSync(filename,'utf8'),context,{filename});
+}
+const {worlds,levels,stars,gate,language,Round,Platform,Progress,sprites}=vm.runInContext('BalloonPop',context);
+function make(i=0){return new Round(i,()=>{},()=>.34);}
+function platform(preview=false,store=new Map()){
+  return Object.assign(new Platform(()=>{}),{preview,sdk:{local:true},storage:{
+    getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)
+  }});
+}
+const init=async p=>{const progress=new Progress(p,()=>{});await progress.init();return progress;};
+test('Пять миров, 25 уровней и 125 порогов',()=>{
+  assert.equal(worlds.length,5);assert.equal(levels.length,25);
+  assert.equal(new Set(levels.map(v=>v.task)).size,11);
+  assert.equal(levels.reduce((n,l)=>n+l.duration,0),1200);
+  levels.forEach(({world,slot,task,goals,duration},i)=>{
+    assert.equal(world,Math.floor(i/5));assert.equal(slot,i%5);
+    assert.equal(duration,slot===4?60:45);assert.equal(goals.length,5);
+    for(const lang of ['ru','en'])assert.ok(language(lang).missions[task][1].includes('{n}'));
+    goals.forEach((g,j)=>{
+      assert.equal(stars(i,g-1),j);assert.equal(stars(i,g),j+1);
+    });
+  });
+  assert.equal(language('ru-RU').lang,'ru');assert.equal(language('de').lang,'en');
+  for(const rows of Object.values(sprites))assert.ok(rows.every(row=>/^[0123]{12}$/.test(row)));
+});
+test('Открытие мира ровно за 12 звёзд и сохранение лучшего результата',async()=>{
+  const sdk=platform(),p=await init(sdk);
+  assert.ok(p.open(0));assert.ok(!p.open(1));assert.equal(gate,12);
+  for(let w=0;w<4;w++){
+    const i=w*5;
+    p.finish(i,levels[i].goals[4]);
+    p.finish(i,levels[i].goals[3]);
+    p.finish(i+1,levels[i+1].goals[4]);
+    p.finish(i+2,levels[i+2].goals[0]);
+    assert.equal(p.worldStars(w),11);
+    assert.ok(!p.open(i+5));assert.ok(p.open(i+3));assert.ok(!p.open(i+4));
+    p.finish(i+2,levels[i+2].goals[1]);
+    assert.equal(p.worldStars(w),12);assert.ok(p.open(i+5));
+    p.finish(i+2,0);assert.equal(p.worldStars(w),12);
+  }
+  p.settings({theme:'retro',muted:true});
+  const restored=await init(sdk);
+  assert.ok(restored.open(20));assert.ok(restored.data.muted);assert.equal(restored.total,48);
+  assert.equal(restored.data.theme,'retro');assert.ok(!restored.open(25));
+});
+test('Пробный режим и старое сохранение не меняют результаты основной кампании',async()=>{
+  const db=new Map(),old=JSON.stringify({tap:[5000],theme:'retro',muted:true});
+  db.set('balloon-pop.v1.local',old);
+  const p=await init(platform(true,db));
+  assert.equal(p.data.mode,undefined);assert.ok(p.open(24));p.finish(0,5000);
+  const normal=await init(platform(false,db));
+  assert.equal(normal.total,0);assert.ok(!normal.open(24));assert.equal(normal.data.theme,'retro');
+  assert.equal(db.get('balloon-pop.v1.local'),old);
+});
+test('Перенос лучших рекордов из Rev_02, без переноса старой попытки',async()=>{
+  const db=new Map(),record=Array(25).fill(0),other=Array(25).fill(0);
+  record[0]=2200;record[1]=20;other[1]=50;other[2]=8;
+  const legacy=JSON.stringify({tap:record,cannon:other,mode:'cannon',theme:'retro',muted:true});
+  db.set('balloon-pop.v2.local',legacy);
+  db.set('balloon-pop.v2.local.round','{"time":32}');
+  const p=await init(platform(false,db));
+  assert.equal(p.worldStars(0),12);assert.ok(p.open(5));assert.equal(p.load('.round'),null);
+  assert.equal(p.data.theme,'retro');assert.ok(p.data.muted);
+  assert.deepEqual(Object.keys(p.data).sort(),['bestRun','modified','music','muted','tap','theme']);
+  assert.equal(db.get('balloon-pop.v2.local'),legacy);
+  p.finish(1,21);assert.equal(p.records[1],50);
+  p.settings({mode:'anything',theme:'modern'});
+  assert.equal(p.load().mode,undefined);
+  const remote=platform(false);
+  let written;
+  Object.assign(remote,{player:{},read:async()=>JSON.parse(legacy),write:async data=>{written=data;}});
+  const q=await init(remote);await q.flush();clearTimeout(q.timer);
+  assert.deepEqual(Object.keys(written).sort(),['bestRun','modified','music','muted','tap','theme']);
+  assert.equal(written.tap[1],50);
+});
+function put(g,type,x,y=320){
+  const b={x,y,base:x,r:28,color:'#f80',phase:0,amp:0,vy:100,type,shell:type==='frozen'};
+  g.balls.push(b);return b;
+}
+test('Цепочка двух волн, броня, замедление и бомба',()=>{
+  const g=make(15),heard=[];
+  g.sound=(...args)=>heard.push(args);
+  g.resize(720,720);
+  put(g,'pulse',100);put(g,'bomb',136);put(g,'ice',170);put(g,'frozen',220);
+  put(g,'pulse',260);put(g,'gold',391);put(g,'neon',412);put(g,'normal',480);
+  g.input(100,320);
+  assert.equal(g.labels.length,1);assert.equal(g.labels[0].count,6);assert.equal(g.labels[0].text,'+665');
+  assert.equal(g.waves.length,2);assert.equal(g.lives,3);
+  assert.equal(g.balls.length,2);assert.equal(g.balls[0].type,'bomb');assert.equal(g.balls[1].type,'normal');
+  assert.equal(g.combo,6);assert.ok(g.fever);assert.equal(g.score,30+40+75+120+250+150);
+  assert.equal(g.counters.pops,6);assert.equal(g.counters.bonus,2);assert.equal(g.counters.frozen,1);
+  assert.equal(g.counters.slowPop,4);assert.equal(g.counters.neon,1);
+  assert.ok(heard.some(([type])=>type==='crack'));assert.ok(heard.some(([,n,t])=>n===6&&t>0));
+  g.input(136,320);assert.equal(g.lives,2);assert.ok(!g.fever);
+  for(let i=0;i<130;i++)g.step(1/120);
+  assert.equal(g.waves.length+g.labels.length+g.particles.length,0);
+});
+test('Кураж начинается с пятого попадания, обрывается промахом или упущенным шаром',()=>{
+  const g=make();g.spawnIn=9;
+  for(let i=1;i<=6;i++){
+    put(g,'normal',150);g.input(150,320);assert.equal(g.fever,i>=5);
+  }
+  assert.equal(g.score,200);g.input(230,300);assert.ok(!g.fever);
+  g.combo=5;put(g,'bomb',200,-28);g.step(.05);assert.ok(g.fever);
+  put(g,'gold',210,-28);g.step(.05);assert.ok(!g.fever);assert.equal(g.lives,3);
+});
+test('Ускорение полёта и появления за 9 секунд, совместимость со льдом',()=>{
+  for(const time of [14,9,5])for(const ice of [true,false]){
+    const g=make();g.time=time;g.slow=ice?2:0;g.spawnIn=1;g.nextPulse=50;
+    const b=put(g,'normal',120);g.step(.1);
+    assert.equal(g.finale,time<=9);
+    assert.ok(Math.abs((320-b.y)-10*(time<=9?1.25:1)*(ice?.49:1))<.001);
+    assert.ok(Math.abs(g.spawnIn-(time<=9?.855:.9))<.001);
+    assert.equal(g.time,time-.1);
+  }
+});
+test('У каждой молнии есть соседи. Одна из них всегда попадает в финальную волну',()=>{
+  for(const i of [0,4,10,19,23,24]){
+    const g=make(i);let count=0,last;
+    const original=g.spawnPulse.bind(g);
+    g.spawnPulse=()=>{
+      original();count++;last=g.finale;
+      const b=g.balls.at(-1),side=g.balls.at(-2);
+      assert.equal(b.type,'pulse');assert.ok(Math.hypot(b.x-side.x,b.y-side.y)<g.radius);
+    };
+    while(!g.ended)g.step(1/60);
+    assert.equal(count,g.config.duration===60?4:3);assert.ok(last);
+  }
+});
+test('Броня, бонусы, замедление и лучшая серия',()=>{
+  const g=make(15);
+  g.spawn();const b=g.balls[0];b.type='frozen';b.shell=true;
+  g.input(b.x,b.y);assert.equal(g.value,0);assert.equal(b.shell,false);
+  g.input(b.x,b.y);assert.equal(g.value,1);
+  for(const type of ['ice','gold','neon']){
+    g.spawn();g.balls[0].type=type;g.pop(0);
+  }
+  assert.equal(g.counters.chain,4);assert.equal(g.counters.bonus,2);
+  assert.equal(g.counters.slowPop,2);assert.equal(g.counters.neon,1);
+  assert.equal(g.slow,3.5);
+  g.input(0,0);assert.equal(g.combo,0);assert.equal(g.counters.chain,4);
+});
+test('Порывы ветра, укрытия и обязательное выживание в финалах',()=>{
+  const g=make(5);
+  g.spawn();g.pop(0);assert.equal(g.value,0);
+  g.time-=4;g.spawn();g.pop(0);assert.equal(g.value,1);
+  assert.equal(g.wind,1);g.time-=8;assert.equal(g.wind,-1);
+  const city=make(10);assert.ok(city.hidden(13,640));assert.ok(!city.hidden(200,640));
+  city.spawn();Object.assign(city.balls[0],{x:13,y:641});
+  city.input(13,641);assert.equal(city.balls.length,1);
+  for(const i of [4,9,14,19,24]){
+    const final=make(i);final.score=6000;assert.equal(final.earned,5);
+    for(let j=0;j<3;j++){final.spawn();final.balls[0].type='bomb';final.pop(0);}
+    assert.ok(final.ended);assert.equal(final.earned,0);
+    const time=final.time;final.step(.3);assert.equal(final.time,time);
+  }
+});
+test('Восстановление попытки не дублирует волну или её награды',()=>{
+  const g=make(23);g.spawn();g.step(.12);g.counters.frozen=5;g.combo=5;
+  put(g,'pulse',100);g.input(100,320);g.time=8;
+  const state=JSON.parse(JSON.stringify(g.snapshot()));
+  const r=Round.restore(state,i=>i===23,()=>{});
+  assert.equal(r.time,g.time);assert.equal(r.value,5);assert.ok(r.fever&&r.finale);
+  assert.equal(r.score,g.score);assert.equal(r.waves.length,0);assert.equal(r.nextPulse,g.nextPulse);
+  for(const key of ['mode','shots','gunX','held','axis','cooldown'])assert.ok(!(key in state));
+  r.resize(844,310);assert.equal(r.balls[0].y,g.balls[0].y);
+  assert.equal(Round.restore(state,()=>false,()=>{}),null);
+  assert.equal(Round.restore({...state,balls:[null]},()=>true,()=>{}),null);
+});
+test('Синхронизация лучших результатов и защита от ошибок чтения',async()=>{
+  let written=null, failure=false;
+  const p=new Progress({
+    sdk:{},user:'g',player:{},storage:{
+      getItem:()=>JSON.stringify({tap:[500,15]}),setItem:()=>{},removeItem:()=>{}
+    },
+    read:async()=>{if(failure) throw new Error('test');return {tap:[100,40]};},
+    write:async data=>{written=data;}
+  },()=>{});
+  await p.init();await p.flush();
+  assert.equal(written.tap[0],500);assert.equal(written.tap[1],40);
+  clearTimeout(p.timer);
+  written=null;failure=true;p.haveCloud=false;p.dirty=true;p.lastWrite=0;
+  await p.flush();clearTimeout(p.timer);
+  assert.equal(written,null);assert.equal(p.dirty,true);
+});
+test('Сигналы SDK и завершение рекламы при ошибке',async()=>{
+  const events=[];
+  const p=new Platform((key,on)=>events.push(key+on));
+  p.sdk={
+    features:{
+      LoadingAPI:{ready:()=>events.push('ready')},
+      GameplayAPI:{start:()=>events.push('start'),stop:()=>events.push('stop')}
+    },
+    adv:{showFullscreenAdv({callbacks}){callbacks.onOpen(); callbacks.onError(); callbacks.onClose(false);}}
+  };
+  p.ready();p.ready();p.gameplay(true);p.gameplay(true);p.gameplay(false);p.gameplay(false);
+  await p.interstitial();
+  assert.deepEqual(events,['ready','start','stop','adtrue','adfalse']);
+});
+// Автоматическая игра используется только при проверке. Тесты не входят в сборку.
+function simulate(level,seed,wide){
+ const g=new Round(level,()=>{},()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296));
+ g.resize(...(wide?[1366,668]:[390,750]));g.spawn();
+ for(let i=0;i<7300&&!g.ended;i++){
+  if(i%18===0){
+   const b=g.balls.find(b=>b.type!=='bomb'&&b.y>0&&b.y<620&&!g.hidden(b.x,b.y));
+   if(b)g.input(b.x,b.y);
+  }
+  g.step(1/120);
+ }
+ return g.value;
+}
+
+test('Пять звёзд достижимы во всех 50 сочетаниях уровня и формы экрана',()=>{
+  for(let i=0;i<25;i++)for(const wide of [false,true]){
+    let best=0;
+    for(let seed=588;seed<600&&best<levels[i].goals[4];seed++) {
+      best=Math.max(best,simulate(i,seed,wide));
+    }
+    assert.equal(stars(i,best),5,levels[i].id+' '+wide+' best '+best);
+  }
+});
+
+const {Flow}=vm.runInContext('BalloonPop',context);
+function endless(wave=1,best=0){return Round.endless(()=>{},best,()=>.46,wave);}
+function advance(g,t){
+  for(let i=0;i<Math.round(120*t)&&!g.ended;i++)g.step(1/120);
+}
+
+test('В начале гарантирован обгон, в наборе скоростей ровно 20/45/25/10 процентов',()=>{
+  const g=make();
+  g.spawn();const first=g.balls[0];
+  advance(g,.5);const second=g.balls[1];
+  assert.ok(first.y<second.y);assert.ok(first.vy<second.vy);
+  assert.ok(720/first.vy>=6&&720/first.vy<=7);
+  assert.ok(720/second.vy>=2.5&&720/second.vy<=3);
+  advance(g,2);assert.ok(second.y<first.y);
+  const hist=[0,0,0,0];
+  const sample=make();
+  for(let n=0;n<20;n++)hist[Flow.nextBand(sample)]++;
+  assert.deepEqual(hist,[4,9,5,2]);
+  assert.equal(Flow.tracks.length,5);
+});
+test('Волны по 30 секунд. Смена мира без сброса серии, очков, шаров и жизней',()=>{
+  const g=endless(3);g.time=.25;g.spawnIn=8;g.nextPulse=31;g.nextGroup=31;
+  g.score=750;g.combo=8;g.lives=2;g.misses=4;
+  const b=g.ball('neon',130,522);g.balls.push(b);
+  advance(g,.25);
+  assert.equal(g.wave,4);assert.equal(g.config.world,1);assert.equal(g.time,30);
+  assert.equal(g.score,750);assert.equal(g.combo,8);assert.equal(g.lives,2);assert.equal(g.misses,4);
+  assert.equal(g.balls[0],b);assert.ok(b.y<522);
+  for(let n=1;n<80;n++)assert.equal(Flow.waveConfig(n).world,Math.floor((n-1)/3)%5);
+  assert.equal(Flow.waveConfig(150).speed,Flow.waveConfig(2000).speed);
+  assert.equal(Flow.waveConfig(150).gap,Flow.waveConfig(2000).gap);
+});
+test('Только пропуск обычного шара заполняет штраф. Без действий игра заканчивается',()=>{
+  const g=endless();g.spawnIn=20;
+  for(const type of ['gold','ice','neon','bomb','frozen','pulse']){
+    put(g,type,120,-32);g.step(.01);
+  }
+  assert.equal(g.misses,0);assert.equal(g.lives,3);
+  for(let i=1;i<=5;i++){
+    put(g,'normal',120,-32);g.step(.01);
+    assert.equal(g.misses,i%5);assert.equal(g.lives,i===5?2:3);
+  }
+  const b=put(g,'bomb',150);g.input(b.x,b.y);
+  assert.equal(g.lives,1);
+  const idle=endless();advance(idle,100);assert.ok(idle.ended);assert.equal(idle.lives,0);
+});
+test('Шесть особых волн по 12 секунд и новый цикл. На фестивале нет бомб',()=>{
+  Flow.events.forEach((key,i)=>{
+    const g=endless((i+1)*5);
+    assert.equal(g.special,key);
+    const count={};let windy=false;
+    const spawn=g.spawn.bind(g);g.spawn=()=>{spawn();const b=g.balls.at(-1);count[b.type]=(count[b.type]||0)+1;};
+    let bolts=0;const zap=g.spawnPulse.bind(g);g.spawnPulse=()=>{bolts++;zap();};
+    for(let n=0;n<12*60-1;n++){
+      g.step(1/60);
+      windy||=g.wind!==0;
+      if(key==='festival')assert.ok(g.balls.every(b=>b.type!=='bomb'));
+      g.balls=[];
+    }
+    assert.equal(g.special,key);
+    if(key==='goldRush')assert.ok(count.gold>count.normal);
+    if(key==='glacier')assert.ok(count.frozen>count.normal&&count.ice);
+    if(key==='minefield')assert.ok(count.bomb>7);
+    if(key==='hurricane')assert.ok(windy);
+    if(key==='storm')assert.ok(bolts>=4);
+    if(key==='festival')assert.ok(!count.bomb&&count.normal>10);
+    g.step(.05);assert.equal(g.special,'');
+  });
+  assert.equal(endless(35).special,'goldRush');
+  const g=endless(29);put(g,'bomb',120);g.beginWave(30);assert.equal(g.balls[0].type,'gold');
+});
+test('Рекорд в ходе игры отмечается один раз. Восстановление не теряет длинную попытку',()=>{
+  const g=endless(20,80000);const sounds=[];
+  g.score=80000;g.counters.pops=950;g.misses=3;g.sound=t=>sounds.push(t);
+  for(let i=0;i<3;i++){g.balls.push(g.ball('normal',140,240));g.input(140,240);}
+  assert.ok(g.newBest);assert.equal(sounds.filter(x=>x==='record').length,1);
+  g.spawn();advance(g,.1);
+  const state=JSON.parse(JSON.stringify(g.snapshot()));
+  const r=Round.restore(state,()=>false,()=>{});
+  assert.equal(r.wave,20);assert.equal(r.special,'storm');assert.equal(r.misses,3);
+  assert.equal(r.counters.pops,953);assert.equal(r.score,g.score);assert.equal(r.recordTarget,80000);
+  for(const key of ['wave','score','misses','recordTarget'])assert.equal(Round.restore({...state,[key]:-2},()=>true,()=>{}),null);
+});
+test('Перенос Rev_03, музыка и автономный рекорд не меняют звёзды',async()=>{
+  const data=new Map(),old=JSON.stringify({tap:[2150,20],theme:'retro',muted:true});
+  data.set('balloon-pop.v3.local',old);
+  const p=await init(platform(false,data));assert.equal(p.total,6);
+  p.settings({music:false});p.rememberRun(163090);p.rememberRun(250);
+  const q=await init(platform(false,data));
+  assert.equal(q.data.music,false);assert.equal(q.data.bestRun,163090);assert.equal(q.total,6);
+  assert.equal(data.get('balloon-pop.v3.local'),old);
+  const demo=await init(platform(true,data));assert.equal(demo.data.bestRun,0);
+});
+
+test('Вихрь собирает цели, молния запускает фейерверк, бомба остаётся',()=>{
+  const g=make();g.spawnIn=9;g.w=800;
+  for(const [type,x] of [['vortex',300],['pulse',380],['rocket',470],['normal',600],['bomb',310]])
+    g.balls.push(g.ball(type,x,320));
+  g.input(300,320);
+  assert.equal(g.balls.length,4);
+  assert.ok(!g.balls.at(-1).pull);
+  for(let i=0;i<24;i++)g.step(1/60);
+  const r=Round.restore(JSON.parse(JSON.stringify(g.snapshot())),()=>true,()=>{});
+  assert.ok(r.balls[2].x<470);
+  r.pop(0);
+  assert.equal(r.bestBurst,3);assert.equal(r.counters.pops,4);
+  assert.equal(r.balls[0].type,'bomb');assert.equal(r.lives,3);
+});
+test('Радуга выбирает ближайший цвет и не затрагивает скрытые цели',()=>{
+  const g=make();put(g,'rainbow',100);put(g,'normal',110);put(g,'normal',380);
+  put(g,'normal',130).color='blue';put(g,'normal',90,800);g.pop(0);
+  assert.equal(g.bestBurst,3);assert.equal(g.balls.length,2);
+});
+test('Пересечение фейерверков не дублирует награду',()=>{
+  const g=make();for(let i=0;i<6;i++)put(g,'rocket',100+i*35);
+  g.pop(0);assert.equal(g.bestBurst,6);assert.equal(g.score,600);assert.equal(g.balls.length,0);
+});
+test('Фестиваль на 50 и 100, множитель ограничен',()=>{
+  const g=make();
+  for(let i=1;i<=100;i++){
+    put(g,'normal',100);g.pop(0);
+    if(i===50||i===100){assert.equal(g.festival,3);g.festival=0;}
+  }
+  assert.equal(g.stage,6);assert.equal(g.score,4900);
+});
+
+test('Переход с Rev_04 сохраняет рекорд и тему, оставляя прежнее сохранение',async()=>{
+  const data=new Map(),old=JSON.stringify({theme:'retro',bestRun:25000,tap:[1900]});
+  data.set('balloon-pop.v4.local',old);
+  const p=await init(platform(false,data));
+  assert.equal(p.data.theme,'retro');assert.equal(p.data.bestRun,25000);
+  assert.equal(p.records[0],1900);assert.equal(data.get('balloon-pop.v4.local'),old);
+});

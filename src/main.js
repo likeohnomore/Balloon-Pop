@@ -12,7 +12,10 @@
   }
   function blockBrowser(event) { event.preventDefault(); }
   for(const name of ['contextmenu','selectstart','dragstart','touchmove','wheel','gesturestart','gesturechange']) {
-    document.addEventListener(name, blockBrowser, {passive:false});
+    document.addEventListener(name,e=>{
+      if((name==='wheel'||name==='touchmove')&&e.target.closest?.('.dialog'))return;
+      blockBrowser(e);
+    },{passive:false});
   }
   document.addEventListener('keydown', e => {
     if (['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','PageUp','PageDown','Home','End'].includes(e.code) ||
@@ -174,25 +177,29 @@
   }
   function targets(id,i){
     const element=$(id+'Card').querySelector('.targets');
-    if(continuous){
+    if(continuous||id==='result'){
       const g=round;
       const boxes=ids=>'<div class="runStats">'+ids.map(([key,value])=>'<span>'+key+'<b>'+value+'</b></span>').join('')+'</div>';
       element.innerHTML=id==='help'?'<div class="eventList">'+
         Flow.events.map((key,n)=>'<span><b>'+(n+1)*5+'</b> '+t.events[key]+'</span>').join('')+'</div>':
-        boxes([[t.wave,g.wave],[t.totalPops,g.counters.pops],[t.comboBest,g.counters.chain]]);
+        boxes([continuous?[t.wave,g.wave]:[t.totalPops,g.counters.pops],
+          [t.comboBest,g.counters.chain],[t.bestBurst,g.bestBurst]])+
+        (!continuous&&g.earned<5&&g.lives?
+          '<progress max="'+g.config.goals[g.earned]+'" value="'+g.value+'"></progress>':'');
       return;
     }
     const best=progress.records[i];
     element.innerHTML='<h3>'+mission(i)+'</h3><div class="goals">'+
       levels[i].goals.map((goal,j)=>'<div><span>'+icon('star',best>=goal?'':'off')+'×'+(j+1)+'</span><b>'+goal+'</b></div>').join('')+'</div>'+
-      (id==='result'?'':'<small>'+t.best+' · '+best+'</small>');
+      '<small>'+t.best+' · '+best+'</small>';
   }
   function help(){
     $('method').textContent=continuous?t.runIntro:t.tapHelp;
     $('feature').textContent=continuous?t.runHelp:t.streak;
     $('tip').textContent=continuous?t.runTip:t.tip;
     const labels={normal:'+10',gold:'+50',ice:'+20 · '+t.effects.ice,
-      frozen:'+25 · '+t.effects.frozen,neon:'+30',bomb:t.minus,pulse:'+30 · '+t.effects.pulse};
+      frozen:'+25 · '+t.effects.frozen,neon:'+30',bomb:t.minus,
+      vortex:'+20 · '+t.effects.vortex,rocket:'+30 · '+t.effects.rocket,rainbow:'+30 · '+t.effects.rainbow,pulse:'+30 · '+t.effects.pulse};
     $('types').innerHTML=Object.entries(labels).map(([type,label])=>
       '<div><canvas aria-hidden="true" data-ball="'+type+'"></canvas><b>'+t[type]+
       '</b><small>'+label+'</small></div>').join('');
@@ -208,7 +215,8 @@
     const close=g.recordTarget-score;
     const event=wave?g.special:'';
     const announce=wave&&elapsed<1.6?(event?t.events[event]:t.wave+' '+wave+' · '+worldName(cfg.world)):'';
-    const banner=wave?(g.clock-g.recordAt<2?t.record:announce):
+    const teach=g.clock<9&&g.balls.some(b=>b.type==='vortex'&&b.y<680);
+    const banner=teach?t.pullTip:g.stage&&g.clock-g.stageAt<1?t.stages[g.stage]+' · '+combo:wave?(g.clock-g.recordAt<2?t.record:announce):
       g.finale&&sec===9?t.finale:'';
     const near=wave&&g.recordTarget&&close===0?t.equal:
       wave&&close>0&&close<=500?t.near+' · '+close:'';
@@ -239,7 +247,7 @@
     title($('hearts'),t.lives+' '+lives);
     $('arena').classList.toggle('fever',round.fever);
     $('arena').classList.toggle('finale',round.finale);
-    $('combo').textContent=round.fever?t.fever+' ×5'+(cfg.task==='chain'?' · '+combo:''):
+    $('combo').textContent=round.fever?'×5 · '+combo:
       combo>1?(cfg.task==='chain'?t.combo+' '+combo:'×'+combo):'';
     show('rush',!!banner);
     $('rush').textContent=banner;
@@ -346,7 +354,7 @@
     if(page!=='result'||inTransition||locks.size||(!continuous&&!progress.open(i)))return;
     inTransition=true;
     sync();
-    try { await platform.interstitial(); }
+    try { if(i!==round.level&&!continuous)await platform.interstitial(); }
     finally { inTransition=false; start(i); }
   }
   // Переход меняет только пейзаж. Таймер, шары и комбо идут непрерывно.

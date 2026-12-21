@@ -34,9 +34,12 @@ BalloonPop.language = (() => {
     finish:'Все уровни пройдены!', need:'До первой звезды', more:'До следующей звезды',
     locked:'Получите одну звезду на уровне', close:'Закрыть', live:'Игра', record:'Новый рекорд!',
     tapHelp:'Лопайте шары касанием или щелчком. Промах, бомба или упущенный шар прерывают серию.',
-    streak:'Пять попаданий подряд дают кураж и очки ×5. В последние 9 секунд шары летят быстрее.',
+    streak:'5 подряд — ×5, 50 и 100 — фестиваль. Сначала вихрь, затем молния!',
+    stages:['','Разогрев','Ритм','Кураж','Суперсерия','Фестиваль','Легенда'],
+    bestBurst:'Лучшая цепь',vortex:'Вихрь',rocket:'Фейерверк',rainbow:'Радуга',
+    pullTip:'Нажми вихрь, затем молнию!',
     fever:'Кураж', finale:'Финальная волна!', cascade:'Цепь', frozen:'Ледяная броня', neon:'Неоновый', pulse:'Молния',
-    effects:{ice:'замедление 3,5 с',frozen:'два касания',pulse:'Лопает шары рядом, кроме бомб.'},
+    effects:{vortex:'Собирает шары к центру',rocket:'Три ближайшие цели',rainbow:'Все шары цвета ближайшего обычного',ice:'замедление 3,5 с',frozen:'два касания',pulse:'Лопает шары рядом, кроме бомб.'},
     normal:'Обычный', gold:'Золотой', ice:'Ледяной', bomb:'Бомба', slow:'Замедление', minus:'−1 жизнь',
     localOnly:'Прогресс доступен только до закрытия страницы.', noCloud:'Сохранено на устройстве'
   };
@@ -74,9 +77,12 @@ BalloonPop.language = (() => {
     finish:'All levels cleared!', need:'To your first star', more:'To the next star',
     locked:'Earn one star on level', close:'Close', live:'Game', record:'New best!',
     tapHelp:'Tap or click to pop balloons. A miss, a bomb or a balloon floating away breaks your streak.',
-    streak:'Five hits start fever for ×5 points. Balloons speed up in the last 9 seconds.',
+    streak:'5 hits give ×5. Hit 50 or 100 for a festival. Try vortex before lightning!',
+    stages:['','Warm-up','Rhythm','Fever','Super streak','Festival','Legend'],
+    bestBurst:'Best chain',vortex:'Vortex',rocket:'Firework',rainbow:'Rainbow',
+    pullTip:'Tap the vortex, then lightning!',
     fever:'Fever', finale:'Final rush!', cascade:'Chain', frozen:'Armored', neon:'Neon', pulse:'Lightning',
-    effects:{ice:'slow for 3.5 s',frozen:'two taps',pulse:'Pops nearby balloons, except bombs.'},
+    effects:{vortex:'Pulls balloons together',rocket:'Three closest targets',rainbow:'Matches the nearest regular balloon',ice:'slow for 3.5 s',frozen:'two taps',pulse:'Pops nearby balloons, except bombs.'},
     normal:'Regular', gold:'Golden', ice:'Ice', bomb:'Bomb', slow:'Slow motion', minus:'−1 life',
     localOnly:'Progress lasts only until you close this page.', noCloud:'Saved on this device'
   };

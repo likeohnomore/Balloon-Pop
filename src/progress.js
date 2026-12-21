@@ -32,7 +32,7 @@ BalloonPop.Progress = (() => {
     constructor(platform, notify) {
       this.p = platform;
       this.notify = notify;
-      this.key = (platform.preview?'balloon-pop.preview.v4.':'balloon-pop.v4.') + (platform.sdk.local ? 'local' : platform.user || 'offline');
+      this.key = (platform.preview?'balloon-pop.preview.v5.':'balloon-pop.v5.') + (platform.sdk.local ? 'local' : platform.user || 'offline');
       this.data = clean();
       this.lastWrite = 0;
       this.dirty = this.busy = this.haveCloud = false;
@@ -52,10 +52,10 @@ BalloonPop.Progress = (() => {
       let initial=this.load();
       if (!initial) {
         const previous=version=>{
-          try{return JSON.parse(this.p.storage.getItem(this.key.replace('.v4.',version))||'null');}
+          try{return JSON.parse(this.p.storage.getItem(this.key.replace('.v5.',version))||'null');}
           catch{return null;}
         };
-        initial=previous('.v3.')||previous('.v2.');
+        initial=previous('.v4.')||previous('.v3.')||previous('.v2.');
         if (!initial && !this.p.preview) {
           try { initial=this.p.preferences(previous('.v1.')); } catch {}
         }

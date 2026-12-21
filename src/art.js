@@ -228,8 +228,25 @@ BalloonPop.Art = (() => {
     }
   }
   function ripple(c,w,retro){
+    if(w.delay>0)return;
     const f=1-w.life/.46,r=w.r*(reduced?1:1-(1-f)**3);
     c.save();c.translate(w.x,w.y);c.globalAlpha=1-f;
+    c.lineCap='round';
+    for(const target of w.links){
+      const k=reduced?1:Math.min(1,f*4);
+      const dx=(target.x-w.x)*k,dy=(target.y-w.y)*k;
+      c.beginPath();c.moveTo(0,0);c.lineTo(dx,dy);
+      c.lineWidth=8;c.strokeStyle=retro?lcd:target.color;c.stroke();
+      c.lineWidth=3;c.strokeStyle=retro?'#ffe191':'white';c.stroke();
+      sparkle(c,dx,dy,9,c.strokeStyle);
+    }
+    if(w.type!=='pulse'){
+      if(w.type==='vortex'){
+        c.strokeStyle=retro?lcd:'#9dffff';c.lineWidth=6;
+        c.beginPath();c.arc(0,0,w.r*(reduced ? .5 : 1-f),0,TAU);c.stroke();
+      }
+      c.restore();return;
+    }
     circle(c,0,0,r,retro?'#ffd66c42':'#a983ff55');
     c.strokeStyle=retro?lcd:'#6541e9';c.lineWidth=9;
     if(retro)c.setLineDash([12,7]);
@@ -259,15 +276,40 @@ BalloonPop.Art = (() => {
   }
   function drawBall(c,b,retro,night,t) {
     const {x,y,r,type}=b;
-    if(night || type==='neon'||type==='pulse'){
+    if(night || type==='neon'||BalloonPop.Round.powers[type]){
       const a=1.6+.1*Math.sin(t*5+b.phase);
       const glow=c.createRadialGradient(x,y,.45*r,x,y,a*r);
       glow.addColorStop(0,retro?'#ffdf7b':b.type==='bomb'?'#ff6481':b.color); glow.addColorStop(1,'#ffffff00');
       circle(c,x,y,a*r,glow);
     }
-    if(retro)pixel(c,type==='frozen'||type==='neon'?'normal':type,x,y,r);
+    if(retro)pixel(c,type==='frozen'||type==='neon'||(type!=='pulse'&&BalloonPop.Round.powers[type])?'normal':type,x,y,r);
     else balloon(c,x,y,r,b.color,type,Math.sin(b.phase+.3)*.094,.62);
     c.save();c.translate(x,y);c.scale(r/32,r/32);
+    if(retro&&type==='normal'){
+      const glyphs=['M-9 0H9','M-9 0H9M0 -9V9','M-8 -8L8 8M-8 8L8 -8','M-8 -8H8V8H-8Z','M0 -10L10 8H-10Z'];
+      const mark=glyphs[BalloonPop.Round.colors.indexOf(b.color)];
+      if(mark)path(c,mark,null,lcd,4);
+    }
+    const light=retro?'#ffd66c':'#fff';
+    if(type==='vortex'){
+      c.rotate(reduced?0:-t*3);
+      path(c,'M1 0C6 -5 11 4 4 9C-8 17 -20 1 -11 -10C0 -24 22 -13 19 5Q17 17 4 21',null,retro?lcd:light,5);
+    }
+    if(type==='rocket'){
+      for(let j=0;j<8;j++){
+        c.rotate(TAU/8);
+        path(c,'M0 -7V-17',null,retro?lcd:light,3);
+        circle(c,0,-21,2.4,retro?lcd:'#ffe858');
+      }
+      sparkle(c,0,0,9,light);
+    }
+    if(type==='rainbow'){
+      for(const [i,color] of ['#ff7841','#fff451','#60ffde','#aacbff'].entries()){
+        c.beginPath();c.arc(0,8,21-i*5,Math.PI,TAU);
+        c.strokeStyle=retro?(i%2?light:lcd):color;c.lineWidth=5;c.stroke();
+      }
+      circle(c,-16,10,5,light);circle(c,16,10,5,light);
+    }
     if(type==='pulse'){
       if(!retro)path(c,'M2 -22L-16 4H-3L-9 22L17 -5H4L13 -22Z','#ffed45','#331b8e',2.8);
       c.rotate(reduced?0:t*2.7);
@@ -298,12 +340,12 @@ BalloonPop.Art = (() => {
     c.restore();
   }
   // Пара штрихов показывает быстрые цели, не добавляя новых типов.
-  function trail(c,b,retro){
+  function trail(c,b,retro,stage){
     const speed=b.route==='dash'&&b.y<396?b.vy*1.55:b.vy;
-    if(speed<232||reduced)return;
+    if((stage<2||speed<145)&&speed<232||reduced)return;
     const k=b.r/32;
     c.save();c.translate(b.x,b.y);c.scale(k,k);
-    c.strokeStyle=retro?lcd:'#fff';c.lineWidth=3;c.globalAlpha=.78;
+    c.strokeStyle=retro?lcd:stage>=2?b.color:'#fff';c.lineWidth=stage>=4?6:3;c.globalAlpha=.78;
     for(const x of [-16,16]){
       c.beginPath();c.moveTo(x,34);c.lineTo(x,34+(speed>315?34:18));c.stroke();
     }
@@ -323,7 +365,8 @@ BalloonPop.Art = (() => {
       c.save();
       if(g.shake>0 && !reduced) c.translate(Math.sin(g.time*144)*g.shake*22,0);
       energy(c,g,retro);
-      for(const b of g.balls)trail(c,b,retro);
+      const stage=g.stage;
+      for(const b of g.balls)trail(c,b,retro,stage);
       for (const b of g.balls) if(b.type!=='pulse')drawBall(c,b,retro,g.config.night,g.elapsed);
       for (const b of g.balls) if(b.type==='pulse')drawBall(c,b,retro,g.config.night,g.elapsed);
       towers(c,g,retro);
@@ -373,7 +416,7 @@ BalloonPop.Art = (() => {
     const {c,w,h} = context(canvas);
     const r = Math.min(w,h)*(type==='pulse' ? .34:.39);
     drawBall(c,{type,x:w/2,y:h*.45,r,phase:0,shell:type==='frozen',
-      color:{normal:'#ff436e',bomb:'#303754',gold:'#ffbd15',ice:'#65eaff',neon:'#ff4cc2',frozen:'#5395fb',pulse:'#713bff'}[type]},retro,false,0);
+      color:BalloonPop.Round.powers[type]||{normal:'#ff436e',bomb:'#303754',gold:'#ffbd15',ice:'#65eaff',neon:'#ff4cc2',frozen:'#5395fb',pulse:'#713bff'}[type]},retro,false,0);
   }
   return {decor,logo,Field,sample,circle,path,gradient,cloud,sparkle,context,reduced};
 })();

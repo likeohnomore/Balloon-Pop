@@ -356,10 +356,9 @@ body.dark:not(.retro) #gust{color:#ffe464}
 #types canvas{grid-row:1/3;width:2.86rem;height:2.97rem}
 #types b{align-self:end;font-size:.95rem;line-height:1.15}
 #types small{align-self:start;font-size:.79rem;line-height:1.16;color:var(--sub);margin-top:.13rem}
-#types div:last-child{grid-column:1/-1}
-body:not(.retro) #types div:last-child{border-color:#c3b4ff;color:#4f32b6;background:#f2efff}
-body:not(.retro) #types div:last-child small{color:#523f92}
-.retro #types div:last-child{background:var(--track)}
+body:not(.retro) #types div:nth-last-child(-n+4){border-color:#c3b4ff;color:#4f32b6;background:#f2efff}
+body:not(.retro) #types div:nth-last-child(-n+4) small{color:#523f92}
+.retro #types div:nth-last-child(-n+4){background:var(--track)}
 @media(max-height:580px) and (min-aspect-ratio:6/5){
   #helpCard{width:min(51rem,100%);display:grid;grid-template-columns:1.18fr 1fr;column-gap:1.3rem;align-items:center}
   #helpTitle{grid-column:1/-1;margin-bottom:.6rem}
@@ -518,3 +517,8 @@ html[lang=ru] .retro #modes #endless{font-size:.87rem}
 @media(max-height:580px) and (min-aspect-ratio:6/5){
  .runningWaves #hint{top:76px}
 }
+
+.dialog{max-height:94dvh;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+.dialog *{touch-action:pan-y}
+#resultCard progress{width:100%;height:.65rem;accent-color:#18b681;margin-top:.7rem}
+#rush{max-width:96%;white-space:normal;text-align:center}

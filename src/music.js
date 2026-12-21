@@ -22,8 +22,8 @@ BalloonPop.Music=(()=>{
       const s=this.sound,c=s.ctx;
       if(!enabled||s.silent||!s.master||c.state!=='running')return;
       if(this.next<c.currentTime)this.next=c.currentTime+.012;
-      const intense=game.finale||!!game.special;
-      const bpm=104+Math.min(14,(game.wave||game.config.world)*2)+(intense?23:0)+(game.fever?6:0);
+      const intense=game.festival>0||game.finale||!!game.special;
+      const bpm=104+Math.min(14,(game.wave||game.config.world)*2)+(intense?23:0)+game.stage*3;
       const step=30/bpm;
       // Планируем лишь ближайшую восьмую. В фоне тактовый счётчик стоит.
       while(this.next<c.currentTime+.085){

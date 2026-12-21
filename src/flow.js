@@ -23,10 +23,10 @@ BalloonPop.Flow=(()=>{
     return list;
   }
   function pace(g){
-    if(g.special==='festival')return .32;
+    if(g.festival>0||g.special==='festival')return .32;
     const t=g.elapsed,d=g.config.duration;
     const gap=g.wave?g.config.gap:g.config.gap*.74;
-    const beat=t<5 ? .98:t<d*.36 ? .82:t<d*.46?1.18:t<d*.70 ? .87:1;
+    const beat=t<5 ? .98:t<d*.4 ? .88:t<d*.51 ? .68:t<d*.62 ? 1.38:.92;
     return gap*beat*(1-.18*t/d);
   }
   function nextBand(g){
