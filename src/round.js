@@ -13,7 +13,7 @@ BalloonPop.Round = (() => {
     constructor(level,sound,random=Math.random) {
       Object.assign(this,{level,sound,random,w:400,h:H,scale:1,
         score:0,combo:0,lives:3,time:levels[level].duration,slow:0,shake:0,
-        bestBurst:0,festival:0,stageAt:-20,wave:0,misses:0,recordTarget:0,recordAt:-20,lifeAt:-20,
+        bombHits:0,bestBurst:0,festival:0,stageAt:-20,wave:0,misses:0,recordTarget:0,recordAt:-20,lifeAt:-20,
         speeds:[],groups:0,nextGroup:3.6,windOffset:0,spawned:0,spawnIn:0,nextPulse:PULSE_TIMES[0]+random()*1.5,
         bag:[], balls:[],particles:[],labels:[],waves:[],flare:0,
         counters:Object.fromEntries(counters.map(k=>[k,0]))});
@@ -288,7 +288,7 @@ BalloonPop.Round = (() => {
       const bad=b.type==='bomb';
       let label;
       if(bad){
-        this.lives--;this.lifeAt=this.clock;this.combo=0;this.shake=.21;label='−1';
+        this.bombHits++;this.lives--;this.lifeAt=this.clock;this.combo=0;this.shake=.21;label='−1';
       }else{
         this.combo++;
         if(stages.includes(this.combo)){

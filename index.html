@@ -8,6 +8,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <script defer src="src/levels.js"></script>
+  <script defer src="src/park.js"></script>
   <script defer src="src/lang.js"></script>
   <script defer src="src/platform.js"></script>
   <script defer src="src/progress.js"></script>
@@ -56,6 +57,15 @@
     <button id="pause" class="round" data-title="pause" data-icon="pause" hidden></button>
   </nav>
 
+  <button id="parkOpen" class="round" hidden></button>
+  <dialog id="park" class="panel dialog" aria-labelledby="parkTitle">
+    <header><h2 id="parkTitle"></h2><button id="parkClose" class="round">×</button></header>
+    <div id="parkView"></div>
+    <p id="parkNext"></p>
+    <div id="parkRoad"></div>
+    <h3 id="albumTitle"></h3>
+    <div id="album"></div>
+  </dialog>
   <section id="menu" hidden>
     <h1><canvas id="brand" role="img" aria-label="Balloon Pop: Modern &amp; Retro"></canvas></h1>
     <div class="panel choose">
@@ -156,6 +166,7 @@
       <div id="resultScore"></div>
       <p id="summary"></p>
       <div class="targets"></div>
+      <button id="rewards"></button>
       <button id="next" class="primary"><i data-icon="play"></i><span data-text="next"></span></button>
       <div class="actions">
         <button id="retry" class="secondary"><i data-icon="retry"></i><span data-text="retry"></span></button>

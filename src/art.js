@@ -299,7 +299,7 @@ BalloonPop.Art = (() => {
       }
     }
   }
-  function drawBall(c,b,retro,night,t) {
+  function drawBall(c,b,retro,night,t,skin=0) {
     const {x,y,r,type}=b;
     if(night || type==='neon'||BalloonPop.Round.powers[type]){
       const a=1.6+.1*Math.sin(t*5+b.phase);
@@ -314,6 +314,16 @@ BalloonPop.Art = (() => {
       const glyphs=['M-9 0H9','M-9 0H9M0 -9V9','M-8 -8L8 8M-8 8L8 -8','M-8 -8H8V8H-8Z','M0 -10L10 8H-10Z'];
       const mark=glyphs[BalloonPop.Round.colors.indexOf(b.color)];
       if(mark)path(c,mark,null,lcd,4);
+    }
+    if(type==='normal'&&skin){
+      // Keep the base colour and the Retro colour code visible.
+      c.save();
+      c.translate(retro?15:0,retro?12:2);
+      circle(c,0,0,retro?11:17,'#fffada');
+      c.font=(retro?'15':'24')+'px "Segoe UI Emoji",sans-serif';
+      c.textAlign='center';c.textBaseline='middle';c.fillStyle=ink;
+      c.fillText(BalloonPop.Park.marks[skin-1],0,1);
+      c.restore();
     }
     const light=retro?'#ffd66c':'#fff';
     if(type==='vortex'){
@@ -401,8 +411,8 @@ BalloonPop.Art = (() => {
       energy(c,g,retro);
       const stage=g.stage;
       for(const b of g.balls)trail(c,b,retro,stage);
-      for (const b of g.balls) if(!BalloonPop.Round.foreground(b.type))drawBall(c,b,retro,g.config.night,g.elapsed);
-      for (const b of g.balls) if(BalloonPop.Round.foreground(b.type))drawBall(c,b,retro,g.config.night,g.elapsed);
+      for (const b of g.balls) if(!BalloonPop.Round.foreground(b.type))drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);
+      for (const b of g.balls) if(BalloonPop.Round.foreground(b.type))drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);
       for(const w of g.waves)if(w.delay>0&&w.ghost)ripple(c,w,retro);
       towers(c,g,retro);
       if(g.wind){

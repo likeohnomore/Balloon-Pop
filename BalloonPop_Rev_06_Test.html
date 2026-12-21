@@ -530,19 +530,40 @@ html[lang=ru] .retro #modes #endless{font-size:.87rem}
 .dialog *{touch-action:pan-y}
 #resultCard progress{width:100%;height:.65rem;accent-color:#18b681;margin-top:.7rem}
 #rush{max-width:96%;white-space:normal;text-align:center}
+
+#parkOpen{position:absolute;z-index:4;top:var(--top);left:var(--left);width:auto;border-radius:2rem;padding:0 .9em;font-size:max(14px,1rem)}
+#park{margin:auto;position:fixed;inset:0;width:min(42rem,96vw);color:var(--ink);padding:0 1rem 1rem}
+#park::backdrop{background:#09244399;backdrop-filter:blur(4px)}
+#park header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;background:var(--panel);padding:.6rem 0;z-index:1}
+#park header h2{font-size:1.35rem}
+#parkView svg{width:100%;border-radius:1rem}
+.retro #parkView svg{filter:grayscale(1) sepia(1) saturate(3);border-radius:0}
+#parkRoad,#album{display:grid;grid-template-columns:repeat(4,1fr);gap:.45rem}
+#parkRoad span,#album button,#rewards{background:var(--track);border-radius:.7rem;padding:.5rem .2rem}
+#parkRoad span{font-size:max(11px,.76rem);display:grid;place-items:center}
+#parkRoad .built,#album [aria-pressed=true]{color:var(--panel);background:var(--ink)}
+#albumTitle{margin:1rem 0}
+#album button{flex-direction:column;gap:.22rem;min-height:6rem}
+#album span{font:2rem "Segoe UI Emoji",sans-serif}
+#album small{font-size:max(11px,.77rem)}
+#album button:disabled span{filter:grayscale(1);opacity:.6}
+#album button:disabled{background:var(--panel);border:1px dashed var(--line);color:var(--sub)}
+#rewards{width:100%;margin:.6rem 0;font-size:.95rem;color:var(--deep)}
+@media(max-width:550px){#album{grid-template-columns:repeat(3,1fr)}#parkRoad{grid-template-columns:repeat(2,1fr)}}
 </style>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
+
+
+
+
+
+
+
+
+
+
+
+
+
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
@@ -580,6 +601,15 @@ html[lang=ru] .retro #modes #endless{font-size:.87rem}
     <button id="pause" class="round" data-title="pause" data-icon="pause" hidden></button>
   </nav>
 
+  <button id="parkOpen" class="round" hidden></button>
+  <dialog id="park" class="panel dialog" aria-labelledby="parkTitle">
+    <header><h2 id="parkTitle"></h2><button id="parkClose" class="round">×</button></header>
+    <div id="parkView"></div>
+    <p id="parkNext"></p>
+    <div id="parkRoad"></div>
+    <h3 id="albumTitle"></h3>
+    <div id="album"></div>
+  </dialog>
   <section id="menu" hidden>
     <h1><canvas id="brand" role="img" aria-label="Balloon Pop: Modern &amp; Retro"></canvas></h1>
     <div class="panel choose">
@@ -680,6 +710,7 @@ html[lang=ru] .retro #modes #endless{font-size:.87rem}
       <div id="resultScore"></div>
       <p id="summary"></p>
       <div class="targets"></div>
+      <button id="rewards"></button>
       <button id="next" class="primary"><i data-icon="play"></i><span data-text="next"></span></button>
       <div class="actions">
         <button id="retry" class="secondary"><i data-icon="retry"></i><span data-text="retry"></span></button>
@@ -742,6 +773,56 @@ const BalloonPop = (() => {
   });
   const stars = (i,value) => levels[i].goals.filter(goal=>value>=goal).length;
   return {levels,worlds,stars,gate};
+})();
+</script>
+<script>BalloonPop.Park=(()=>{
+  'use strict';
+  const names=[
+    'Ромашка Яблоко Мёд Пчела Солнце Волна Ракушка Краб Кит Якорь Такси Ракета Кофе Планета Авиация Снежок Ёлочка Пингвин Лёд Лиса Луна Комета Маска Музыка Салют Корона Тритон Замок Эверест Звездопад Искра Огонь Алмаз Вишня Радуга Вулкан Клевер Призрак Сатурн Кубок',
+    'Daisy Apple Honey Bee Sun Wave Seashell Crab Whale Anchor Taxi Rocket Coffee Planet Flight Snow Pine Penguin Ice Fox Moon Comet Mask Music Fireworks Crown Trident Castle Everest Starlight Spark Flame Diamond Cherry Rainbow Volcano Clover Ghost Saturn Cup'
+  ].map(s=>s.split(' '));
+  const marks='🌼 🍎 🍯 🐝 ☀️ 🌊 🐚 🦀 🐳 ⚓ 🚕 🚀 ☕ 🌍 ✈️ ⛄ 🌲 🐧 🧊 🦊 🌙 ☄️ 🎭 🎵 🎆 👑 🔱 🏰 🏔️ 🌠 ✨ 🔥 💎 🍒 🌈 🌋 🍀 👻 🪐 🏆'.split(' ');
+  const milestones=[5,10,20,35,50,75,100,125];
+  const buildings=[
+    ['Флажки','Киоск','Карусель','Воздушный шар','Фонтан','Колесо обозрения','Иллюминация','Фестиваль'],
+    ['Bunting','Kiosk','Carousel','Hot air balloon','Fountain','Ferris wheel','Night lights','Festival']
+  ];
+  const feats=[['streak',10],['streak',35],['streak',50],['burst',6],['burst',12],['burst',16],['gold',10],['clean',1],['wave',5],['wave',10]];
+  function items(p,en){
+    const labels=en?{streak:'Streak',burst:'Single chain',gold:'Gold in a round',wave:'Wave'}:
+      {streak:'Серия',burst:'За одно нажатие',gold:'Золотых за раунд',wave:'Волна'};
+    return marks.map((mark,i)=>{
+      let goal,now,hint;
+      if(i<25){
+        now=p.count(i);goal=1;
+        hint=(en?'Clear ':'Пройти ')+BalloonPop.levels[i].id;
+      }else if(i<30){
+        now=p.worldStars(i-25);goal=25;
+        hint=(en?'World ':'Мир ')+(i-24)+' · '+now+'/25 ★';
+      }else{
+        const [key,n]=feats[i-30];goal=n;now=p.data.feats[key];
+        hint=key==='clean'?(en?'Clear without bombs':'Пройти без взрыва бомб'):labels[key]+' · '+now+'/'+goal;
+      }
+      return {id:i+1,name:names[en][i],mark,hint,open:now>=goal};
+    });
+  }
+  function scene(total){
+    const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+    const night=total>=100;
+    const burst=(x,y,color)=>'<g transform="translate('+x+' '+y+')" stroke="'+color+'">'+repeat(12,i=>'<path transform="rotate('+i*30+')" d="M0 9v17m0 6v2"/>')+'</g>';
+    const parts=[
+      '<path d="M0 9Q155 82 320 8Q480 82 640 9" fill="none"/>'+repeat(20,i=>'<path transform="translate('+(i*32+7)+' '+(11+Math.abs(Math.sin(i*Math.PI/10))*34)+')" d="M0 0h19l-9 20z" fill="'+['#ff5577','#ffd951','#50e8ed'][i%3]+'"/>'),
+      '<g transform="translate(125 150)"><rect width="70" height="50" fill="#ffb448"/><path fill="#713251" d="M8 6h54v23H8z"/><path fill="#ff5663" d="M-6 2l12-20h58L76 2z"/>'+repeat(4,i=>'<rect x="'+(i*18)+'" width="10" height="11" rx="4" fill="white"/>')+'</g>',
+      '<g transform="translate(273 186)"><path d="M0 0v-92l21 8-21 6" fill="#ff477b"/><path d="M-64-40L0-82l64 42z" fill="#ff656a"/><path d="M-25-40L0-82l25 42z" fill="#ffe38a"/>'+repeat(3,i=>'<g transform="translate('+(i*39-39)+' 0)"><path d="M0-40V0"/><ellipse cy="-17" rx="14" ry="8" fill="#fff4cc"/></g>')+'<rect x="-60" width="120" height="12" rx="5" fill="#ec4266"/></g>',
+      '<g transform="translate(380 72)"><path d="M-14 17l7 27h14l7-27" fill="none"/><ellipse rx="29" ry="34" fill="#ef537a"/><ellipse rx="13" ry="34" fill="#ffdc72"/><rect x="-10" y="40" width="20" height="13" fill="#da8348"/></g>',
+      '<g transform="translate(382 214)"><path d="M0 0Q-3-69-32-37M0 0Q3-69 32-37M0 0v-60" stroke="#72eaff" stroke-width="7" fill="none"/><ellipse rx="48" ry="10" fill="#a5faff"/></g>',
+      '<g transform="translate(533 116)"><path d="M-37 84L0 0l37 84" fill="none" stroke-width="8"/><circle r="69" fill="none" stroke-width="6"/>'+repeat(10,i=>'<g transform="rotate('+i*36+')"><path d="M0 0v69"/><circle cy="69" r="13" fill="'+(i%2?'#ff648b':'#ffce46')+'"/></g>')+'<circle r="12" fill="white"/></g>',
+      repeat(21,i=>'<circle cx="'+i*32+'" cy="228" r="6" fill="#fff999" stroke="#ffaa29"/>'),
+      burst(94,71,'#fff688')+burst(212,76,'#ffb2dc')+burst(450,45,'#70ffff')
+    ];
+    return '<svg viewBox="0 0 640 242" stroke="#234361" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><rect width="640" height="242" fill="'+(night?'#292458':'#85dfff')+'"/><circle cx="105" cy="61" r="24" fill="#fff2a1" stroke="none"/><path d="M0 150Q160 80 325 159Q510 96 640 145V242H0" fill="'+(night?'#357377':'#7fda91')+'" stroke="none"/><path d="M0 183Q220 161 640 190V242H0" fill="'+(night?'#286569':'#55bf80')+'" stroke="none"/><path d="M15 195v-48h76v48z" fill="#ffecba"/><path d="M5 148l48-41 48 41z" fill="#e95658"/><path d="M42 195v-32h21v32" fill="#945542"/>'+parts.filter((_,i)=>total>=milestones[i]).join('')+'</svg>';
+  }
+  return {marks,milestones,buildings,items,scene};
 })();
 </script>
 <script>BalloonPop.language = (() => {
@@ -980,6 +1061,7 @@ const BalloonPop = (() => {
 <script>BalloonPop.Progress = (() => {
   'use strict';
   const {levels, stars, worlds, gate} = BalloonPop;
+  const featKeys=['streak','burst','gold','clean','wave'];
   function clean(raw) {
     // В старом формате каждое поле-массив содержало 25 рекордов.
     // Сохраняем ровно тот максимум, по которому открывались миры.
@@ -992,6 +1074,8 @@ const BalloonPop = (() => {
     },0));
     return {
       tap,
+      skin:Number.isInteger(raw?.skin)&&raw.skin>=0&&raw.skin<=40?raw.skin:0,
+      feats:Object.fromEntries(featKeys.map(k=>[k,Number.isSafeInteger(raw?.feats?.[k])&&raw.feats[k]>0?raw.feats[k]:0])),
       bestRun:Number.isSafeInteger(raw?.bestRun)&&raw.bestRun>0?raw.bestRun:0,
       music:raw?.music!==false,
       theme:raw?.theme === 'retro' ? 'retro' : 'modern',
@@ -1002,6 +1086,7 @@ const BalloonPop = (() => {
 
   function merge(a, b) {
     const data = clean(b.modified > a.modified ? b : a);
+    for(const k of featKeys)data.feats[k]=Math.max(a.feats[k],b.feats[k]);
     data.tap = levels.map((_, i) => Math.max(a.tap[i], b.tap[i]));
     data.bestRun=Math.max(a.bestRun,b.bestRun);
     return data;
@@ -1011,7 +1096,7 @@ const BalloonPop = (() => {
     constructor(platform, notify) {
       this.p = platform;
       this.notify = notify;
-      this.key = (platform.preview?'balloon-pop.preview.v5.':'balloon-pop.v5.') + (platform.sdk.local ? 'local' : platform.user || 'offline');
+      this.key = (platform.preview?'balloon-pop.preview.v6.':'balloon-pop.v6.') + (platform.sdk.local ? 'local' : platform.user || 'offline');
       this.data = clean();
       this.lastWrite = 0;
       this.dirty = this.busy = this.haveCloud = false;
@@ -1031,10 +1116,10 @@ const BalloonPop = (() => {
       let initial=this.load();
       if (!initial) {
         const previous=version=>{
-          try{return JSON.parse(this.p.storage.getItem(this.key.replace('.v5.',version))||'null');}
+          try{return JSON.parse(this.p.storage.getItem(this.key.replace('.v6.',version))||'null');}
           catch{return null;}
         };
-        initial=previous('.v4.')||previous('.v3.')||previous('.v2.');
+        initial=previous('.v5.')||previous('.v4.')||previous('.v3.')||previous('.v2.');
         if (!initial && !this.p.preview) {
           try { initial=this.p.preferences(previous('.v1.')); } catch {}
         }
@@ -1095,7 +1180,22 @@ const BalloonPop = (() => {
       }
       return 0;
     }
+    collect(g){
+      const values={streak:g.counters.chain,burst:g.bestBurst,gold:g.counters.gold,
+        clean:!g.wave&&g.earned&&!g.bombHits?1:0,wave:g.wave};
+      let changed=false;
+      for(const k of featKeys)if(values[k]>this.data.feats[k]){
+        this.data.feats[k]=values[k];changed=true;
+      }
+      if(changed)this.save(false);
+    }
+    get skin(){
+      const id=this.data.skin;
+      return id&&BalloonPop.Park.items(this,0)[id-1]?.open?id:0;
+    }
     settings(changes) {
+      if(changes.skin===0||(changes.skin&&BalloonPop.Park.items(this,0).some(item=>item.open&&item.id===changes.skin)))
+        this.data.skin=changes.skin;
       if (changes.theme==='modern' || changes.theme==='retro') this.data.theme=changes.theme;
       if (typeof changes.muted==='boolean') this.data.muted=changes.muted;
       if (typeof changes.music==='boolean') this.data.music=changes.music;
@@ -1525,7 +1625,7 @@ BalloonPop.sprites = {
     constructor(level,sound,random=Math.random) {
       Object.assign(this,{level,sound,random,w:400,h:H,scale:1,
         score:0,combo:0,lives:3,time:levels[level].duration,slow:0,shake:0,
-        bestBurst:0,festival:0,stageAt:-20,wave:0,misses:0,recordTarget:0,recordAt:-20,lifeAt:-20,
+        bombHits:0,bestBurst:0,festival:0,stageAt:-20,wave:0,misses:0,recordTarget:0,recordAt:-20,lifeAt:-20,
         speeds:[],groups:0,nextGroup:3.6,windOffset:0,spawned:0,spawnIn:0,nextPulse:PULSE_TIMES[0]+random()*1.5,
         bag:[], balls:[],particles:[],labels:[],waves:[],flare:0,
         counters:Object.fromEntries(counters.map(k=>[k,0]))});
@@ -1800,7 +1900,7 @@ BalloonPop.sprites = {
       const bad=b.type==='bomb';
       let label;
       if(bad){
-        this.lives--;this.lifeAt=this.clock;this.combo=0;this.shake=.21;label='−1';
+        this.bombHits++;this.lives--;this.lifeAt=this.clock;this.combo=0;this.shake=.21;label='−1';
       }else{
         this.combo++;
         if(stages.includes(this.combo)){
@@ -2222,7 +2322,7 @@ BalloonPop.sprites = {
       }
     }
   }
-  function drawBall(c,b,retro,night,t) {
+  function drawBall(c,b,retro,night,t,skin=0) {
     const {x,y,r,type}=b;
     if(night || type==='neon'||BalloonPop.Round.powers[type]){
       const a=1.6+.1*Math.sin(t*5+b.phase);
@@ -2237,6 +2337,16 @@ BalloonPop.sprites = {
       const glyphs=['M-9 0H9','M-9 0H9M0 -9V9','M-8 -8L8 8M-8 8L8 -8','M-8 -8H8V8H-8Z','M0 -10L10 8H-10Z'];
       const mark=glyphs[BalloonPop.Round.colors.indexOf(b.color)];
       if(mark)path(c,mark,null,lcd,4);
+    }
+    if(type==='normal'&&skin){
+      // Keep the base colour and the Retro colour code visible.
+      c.save();
+      c.translate(retro?15:0,retro?12:2);
+      circle(c,0,0,retro?11:17,'#fffada');
+      c.font=(retro?'15':'24')+'px "Segoe UI Emoji",sans-serif';
+      c.textAlign='center';c.textBaseline='middle';c.fillStyle=ink;
+      c.fillText(BalloonPop.Park.marks[skin-1],0,1);
+      c.restore();
     }
     const light=retro?'#ffd66c':'#fff';
     if(type==='vortex'){
@@ -2324,8 +2434,8 @@ BalloonPop.sprites = {
       energy(c,g,retro);
       const stage=g.stage;
       for(const b of g.balls)trail(c,b,retro,stage);
-      for (const b of g.balls) if(!BalloonPop.Round.foreground(b.type))drawBall(c,b,retro,g.config.night,g.elapsed);
-      for (const b of g.balls) if(BalloonPop.Round.foreground(b.type))drawBall(c,b,retro,g.config.night,g.elapsed);
+      for (const b of g.balls) if(!BalloonPop.Round.foreground(b.type))drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);
+      for (const b of g.balls) if(BalloonPop.Round.foreground(b.type))drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);
       for(const w of g.waves)if(w.delay>0&&w.ghost)ripple(c,w,retro);
       towers(c,g,retro);
       if(g.wind){
@@ -2813,6 +2923,52 @@ BalloonPop.Scenery = (() => {
     }
     if (page==='help') all('[data-ball]').forEach(el => Art.sample(el,el.dataset.ball,retro()));
   }
+  const park=BalloonPop.Park;
+  const en=()=>Number(t.lang==='en');
+  const album=()=>park.items(progress,en());
+  function parkGoal(){
+    const i=park.milestones.findIndex(n=>n>progress.total);
+    if(i<0)return en()?'Festival complete!':'Фестиваль открыт!';
+    return park.buildings[en()][i]+' · '+(en()?'need ':'ещё ')+(park.milestones[i]-progress.total)+' ★';
+  }
+  function showPark(){
+    const items=album(),lang=en(),selectedSkin=progress.skin;
+    $('parkTitle').textContent=(lang?'My park':'Мой парк')+' · '+progress.total+'/125 ★';
+    $('parkClose').setAttribute('aria-label',t.close);
+    $('parkView').innerHTML=park.scene(progress.total);
+    $('parkNext').textContent=parkGoal();
+    $('parkRoad').innerHTML=park.milestones.map((n,i)=>'<span class="'+(progress.total>=n?'built':'')+'">'+
+      (progress.total>=n?'✓ ':'')+park.buildings[lang][i]+' · '+n+'★</span>').join('');
+    $('albumTitle').textContent=(lang?'Balloon album':'Альбом шаров')+' · '+items.filter(i=>i.open).length+'/40';
+    const basic={id:0,mark:'🎈',name:lang?'Classic':'Классика',open:true};
+    $('album').innerHTML=[basic,...items].map(({id,mark,name,hint,open})=>
+      '<button data-skin="'+id+'" aria-pressed="'+(selectedSkin===id)+'" '+(open?'':'disabled')+'>'+
+      '<span>'+mark+'</span><b>'+name+'</b><small>'+
+      (selectedSkin===id?(lang?'✓ Equipped':'✓ Выбрано'):open?(lang?'Equip':'Выбрать'):hint)+'</small></button>').join('');
+    if(!$('park').open){
+      $('park').showModal();
+      $('park').scrollTop=0;
+    }
+  }
+  $('parkClose').onclick=()=>$('park').close();
+  $('parkOpen').onclick=$('rewards').onclick=showPark;
+  $('album').onclick=e=>{
+    const button=e.target.closest('button');
+    if(!button||button.disabled)return;
+    const skin=Number(button.dataset.skin);
+    progress.settings({skin});
+    field.skin=progress.skin;
+    showPark();
+    $('album').querySelector('[aria-pressed=true]').focus({preventScroll:true});
+  };
+  function rewards(previous,total){
+    progress.collect(round);
+    const fresh=album().filter((item,i)=>item.open&&!previous[i].open);
+    const built=park.buildings[en()].filter((_,i)=>total<park.milestones[i]&&progress.total>=park.milestones[i]);
+    const prizes=[...built,...fresh.map(item=>item.mark+' '+item.name)];
+    $('rewards').textContent=(prizes.length?(en()?'Unlocked: ':'Открыто: ')+prizes.join(' · '):parkGoal())+
+      (en()?'  › Park':'  › В парк');
+  }
   function screen(next) {
     page = next;
     show('loading',false);
@@ -2822,6 +2978,7 @@ BalloonPop.Scenery = (() => {
     $('arena').inert = dialog;
     for (const id of ['help','pause','result']) show(id+'Card',page===id);
     show('tools', page!=='help' && page!=='result');
+    show('parkOpen',page==='menu');
     show('music',page==='menu'||page==='pause');
     show('help',page==='menu'); show('pause',page==='game');
     if (page==='menu') renderMenu();
@@ -2831,6 +2988,7 @@ BalloonPop.Scenery = (() => {
     sync();
   }
   function renderMenu(){
+    $('parkOpen').textContent=(en()?'Park':'Парк')+' · '+progress.total+' ★';
     $('campaign').setAttribute('aria-pressed',String(!continuous));
     $('endless').setAttribute('aria-pressed',String(continuous));
     show('tour',!continuous); show('marathon',continuous);
@@ -2963,6 +3121,7 @@ BalloonPop.Scenery = (() => {
   function start(i) {
     if(!continuous&&!progress.open(i))return home();
     selected=i;
+    field.skin=progress.skin;
     const wave=initialWave();
     round=continuous?Round.endless(effect,progress.data.bestRun,Math.random,wave):new Round(i,effect);
     $('hint').textContent=continuous?t.details[round.special]||t.penalty:hint(i);
@@ -2993,7 +3152,7 @@ BalloonPop.Scenery = (() => {
     audio.unlock();
   }
   function home() {
-    if(round?.wave)progress.rememberRun(round.score);
+    if(round?.wave){progress.rememberRun(round.score);progress.collect(round);}
     progress.store(null,'.round');
     round=null;
     style();
@@ -3002,6 +3161,7 @@ BalloonPop.Scenery = (() => {
   function end() {
     if (page!=='game') return;
     const {level,lives,value,earned:count,config:cfg}=round;
+    const previous=album(),total=progress.total;
     show('resultStars',!continuous);
     if(continuous){
       const won=round.score>round.recordTarget;
@@ -3011,6 +3171,7 @@ BalloonPop.Scenery = (() => {
       $('resultTitle').textContent=won?(round.recordTarget?t.record:t.firstRecord):t.endRun;
       $('resultScore').textContent=t.score+' '+round.score;
       $('summary').textContent=t.personal+' · '+progress.data.bestRun;
+      rewards(previous,total);
       targets('result',0);
       show('next',false);
       $('retry').className='primary';
@@ -3034,6 +3195,7 @@ BalloonPop.Scenery = (() => {
     else if(count<5)summary.push((count?t.more:t.need)+' '+(cfg.goals[count]-value));
     if(cfg.slot===4 && !last && !progress.worldOpen(w+1))summary.push(t.gate(w+1));
     $('summary').textContent=summary.join(' · ');
+    rewards(previous,total);
     targets('result',level);
     show('next',canNext);
     $('next').querySelector('span').textContent=cfg.slot===4?t.nextWorld:t.next;
@@ -3105,6 +3267,7 @@ BalloonPop.Scenery = (() => {
   title($('field'),t.live);
   progress = new Progress(platform, notifyStorage);
   await progress.init();
+  field.skin=progress.skin;
   style();
   selected=progress.initialLevel;
   continuous=platform.preview;
@@ -3150,6 +3313,7 @@ BalloonPop.Scenery = (() => {
     if (playing) audio.unlock();
   };
   window.addEventListener('keydown',e=>{
+    if ($('park').open)return;
     if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || locks.size) return;
     if (e.code==='KeyP' || e.code==='Escape') {
       if (page==='game') pause();

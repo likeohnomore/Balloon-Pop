@@ -117,6 +117,52 @@
     }
     if (page==='help') all('[data-ball]').forEach(el => Art.sample(el,el.dataset.ball,retro()));
   }
+  const park=BalloonPop.Park;
+  const en=()=>Number(t.lang==='en');
+  const album=()=>park.items(progress,en());
+  function parkGoal(){
+    const i=park.milestones.findIndex(n=>n>progress.total);
+    if(i<0)return en()?'Festival complete!':'Фестиваль открыт!';
+    return park.buildings[en()][i]+' · '+(en()?'need ':'ещё ')+(park.milestones[i]-progress.total)+' ★';
+  }
+  function showPark(){
+    const items=album(),lang=en(),selectedSkin=progress.skin;
+    $('parkTitle').textContent=(lang?'My park':'Мой парк')+' · '+progress.total+'/125 ★';
+    $('parkClose').setAttribute('aria-label',t.close);
+    $('parkView').innerHTML=park.scene(progress.total);
+    $('parkNext').textContent=parkGoal();
+    $('parkRoad').innerHTML=park.milestones.map((n,i)=>'<span class="'+(progress.total>=n?'built':'')+'">'+
+      (progress.total>=n?'✓ ':'')+park.buildings[lang][i]+' · '+n+'★</span>').join('');
+    $('albumTitle').textContent=(lang?'Balloon album':'Альбом шаров')+' · '+items.filter(i=>i.open).length+'/40';
+    const basic={id:0,mark:'🎈',name:lang?'Classic':'Классика',open:true};
+    $('album').innerHTML=[basic,...items].map(({id,mark,name,hint,open})=>
+      '<button data-skin="'+id+'" aria-pressed="'+(selectedSkin===id)+'" '+(open?'':'disabled')+'>'+
+      '<span>'+mark+'</span><b>'+name+'</b><small>'+
+      (selectedSkin===id?(lang?'✓ Equipped':'✓ Выбрано'):open?(lang?'Equip':'Выбрать'):hint)+'</small></button>').join('');
+    if(!$('park').open){
+      $('park').showModal();
+      $('park').scrollTop=0;
+    }
+  }
+  $('parkClose').onclick=()=>$('park').close();
+  $('parkOpen').onclick=$('rewards').onclick=showPark;
+  $('album').onclick=e=>{
+    const button=e.target.closest('button');
+    if(!button||button.disabled)return;
+    const skin=Number(button.dataset.skin);
+    progress.settings({skin});
+    field.skin=progress.skin;
+    showPark();
+    $('album').querySelector('[aria-pressed=true]').focus({preventScroll:true});
+  };
+  function rewards(previous,total){
+    progress.collect(round);
+    const fresh=album().filter((item,i)=>item.open&&!previous[i].open);
+    const built=park.buildings[en()].filter((_,i)=>total<park.milestones[i]&&progress.total>=park.milestones[i]);
+    const prizes=[...built,...fresh.map(item=>item.mark+' '+item.name)];
+    $('rewards').textContent=(prizes.length?(en()?'Unlocked: ':'Открыто: ')+prizes.join(' · '):parkGoal())+
+      (en()?'  › Park':'  › В парк');
+  }
   function screen(next) {
     page = next;
     show('loading',false);
@@ -126,6 +172,7 @@
     $('arena').inert = dialog;
     for (const id of ['help','pause','result']) show(id+'Card',page===id);
     show('tools', page!=='help' && page!=='result');
+    show('parkOpen',page==='menu');
     show('music',page==='menu'||page==='pause');
     show('help',page==='menu'); show('pause',page==='game');
     if (page==='menu') renderMenu();
@@ -135,6 +182,7 @@
     sync();
   }
   function renderMenu(){
+    $('parkOpen').textContent=(en()?'Park':'Парк')+' · '+progress.total+' ★';
     $('campaign').setAttribute('aria-pressed',String(!continuous));
     $('endless').setAttribute('aria-pressed',String(continuous));
     show('tour',!continuous); show('marathon',continuous);
@@ -267,6 +315,7 @@
   function start(i) {
     if(!continuous&&!progress.open(i))return home();
     selected=i;
+    field.skin=progress.skin;
     const wave=initialWave();
     round=continuous?Round.endless(effect,progress.data.bestRun,Math.random,wave):new Round(i,effect);
     $('hint').textContent=continuous?t.details[round.special]||t.penalty:hint(i);
@@ -297,7 +346,7 @@
     audio.unlock();
   }
   function home() {
-    if(round?.wave)progress.rememberRun(round.score);
+    if(round?.wave){progress.rememberRun(round.score);progress.collect(round);}
     progress.store(null,'.round');
     round=null;
     style();
@@ -306,6 +355,7 @@
   function end() {
     if (page!=='game') return;
     const {level,lives,value,earned:count,config:cfg}=round;
+    const previous=album(),total=progress.total;
     show('resultStars',!continuous);
     if(continuous){
       const won=round.score>round.recordTarget;
@@ -315,6 +365,7 @@
       $('resultTitle').textContent=won?(round.recordTarget?t.record:t.firstRecord):t.endRun;
       $('resultScore').textContent=t.score+' '+round.score;
       $('summary').textContent=t.personal+' · '+progress.data.bestRun;
+      rewards(previous,total);
       targets('result',0);
       show('next',false);
       $('retry').className='primary';
@@ -338,6 +389,7 @@
     else if(count<5)summary.push((count?t.more:t.need)+' '+(cfg.goals[count]-value));
     if(cfg.slot===4 && !last && !progress.worldOpen(w+1))summary.push(t.gate(w+1));
     $('summary').textContent=summary.join(' · ');
+    rewards(previous,total);
     targets('result',level);
     show('next',canNext);
     $('next').querySelector('span').textContent=cfg.slot===4?t.nextWorld:t.next;
@@ -409,6 +461,7 @@
   title($('field'),t.live);
   progress = new Progress(platform, notifyStorage);
   await progress.init();
+  field.skin=progress.skin;
   style();
   selected=progress.initialLevel;
   continuous=platform.preview;
@@ -454,6 +507,7 @@
     if (playing) audio.unlock();
   };
   window.addEventListener('keydown',e=>{
+    if ($('park').open)return;
     if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || locks.size) return;
     if (e.code==='KeyP' || e.code==='Escape') {
       if (page==='game') pause();
