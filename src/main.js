@@ -199,7 +199,7 @@
     $('tip').textContent=continuous?t.runTip:t.tip;
     const labels={normal:'+10',gold:'+50',ice:'+20 · '+t.effects.ice,
       frozen:'+25 · '+t.effects.frozen,neon:'+30',bomb:t.minus,
-      vortex:'+20 · '+t.effects.vortex,rocket:'+30 · '+t.effects.rocket,rainbow:'+30 · '+t.effects.rainbow,pulse:'+30 · '+t.effects.pulse};
+      bolt:'+50 · '+t.effects.bolt,heart:'+20 · '+t.effects.heart,vortex:'+20 · '+t.effects.vortex,rocket:'+30 · '+t.effects.rocket,rainbow:'+30 · '+t.effects.rainbow,pulse:'+30 · '+t.effects.pulse};
     $('types').innerHTML=Object.entries(labels).map(([type,label])=>
       '<div><canvas aria-hidden="true" data-ball="'+type+'"></canvas><b>'+t[type]+
       '</b><small>'+label+'</small></div>').join('');
@@ -243,7 +243,7 @@
     $('earned').innerHTML=rating(earned);
     title($('earned'),t.star+' '+earned+'/5');
     }
-    $('hearts').innerHTML=[0,1,2].map(n=>icon('heart',n<lives?'':'off')).join('');
+    $('hearts').innerHTML=Array.from({length:Math.max(3,lives)},(_,n)=>icon('heart',n<lives?'':'off')).join('');
     title($('hearts'),t.lives+' '+lives);
     $('arena').classList.toggle('fever',round.fever);
     $('arena').classList.toggle('finale',round.finale);

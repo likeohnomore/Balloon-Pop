@@ -23,7 +23,7 @@ BalloonPop.language = (() => {
       bonus:['Бонусы','Золотые и ледяные шары · {n}'], slowPop:['Замедление','Шары при замедлении · {n}'],
       frozen:['В броне','Разбейте шары в броне · {n}'],neon:['Неон','Лопните неоновые шары · {n}']
     },
-    features:['Собирайте звёзды и избегайте бомб.','Стрелки показывают направление порыва ветра.','Дождитесь, пока шар покажется из-за крыши.','Шар в ледяной броне требует двух попаданий.','Неоновые шары с ромбом дают 30 очков.'],
+    features:['Собирайте звёзды и избегайте бомб.','Стрелки показывают направление порыва ветра.','Нажимайте на видимую часть шара у крыши.','Шар в ледяной броне требует двух попаданий.','Неоновые шары с ромбом дают 30 очков.'],
     hints:{gust:'Шары засчитываются, пока видны стрелки ветра.',slowPop:'Шар со снежинкой замедляет остальные на 3,5 секунды.',survive:'Сохраните хотя бы одну жизнь до конца раунда.',frozen:'Попадите дважды по шару в ледяной броне.',chain:'Не упускайте шары. Бомба обрывает серию.'},
     level:'Уровень', soundOn:'Включить звук', soundOff:'Выключить звук',
     help:'Как играть', theme:'Графика',
@@ -34,12 +34,12 @@ BalloonPop.language = (() => {
     finish:'Все уровни пройдены!', need:'До первой звезды', more:'До следующей звезды',
     locked:'Получите одну звезду на уровне', close:'Закрыть', live:'Игра', record:'Новый рекорд!',
     tapHelp:'Лопайте шары касанием или щелчком. Промах, бомба или упущенный шар прерывают серию.',
-    streak:'5 подряд — ×5, 50 и 100 — фестиваль. Сначала вихрь, затем молния!',
+    streak:'5 подряд — ×5, 50 и 100 — фестиваль. Сначала вихрь, затем взрыв!',
     stages:['','Разогрев','Ритм','Кураж','Суперсерия','Фестиваль','Легенда'],
     bestBurst:'Лучшая цепь',vortex:'Вихрь',rocket:'Фейерверк',rainbow:'Радуга',
-    pullTip:'Нажми вихрь, затем молнию!',
-    fever:'Кураж', finale:'Финальная волна!', cascade:'Цепь', frozen:'Ледяная броня', neon:'Неоновый', pulse:'Молния',
-    effects:{vortex:'Собирает шары к центру',rocket:'Три ближайшие цели',rainbow:'Все шары цвета ближайшего обычного',ice:'замедление 3,5 с',frozen:'два касания',pulse:'Лопает шары рядом, кроме бомб.'},
+    pullTip:'Нажми вихрь, затем взрыв!',
+    fever:'Кураж', finale:'Финальная волна!', cascade:'Цепь', frozen:'Ледяная броня', neon:'Неоновый', pulse:'Взрыв',bolt:'Цепная молния',heart:'Жизнь',
+    effects:{bolt:'Весь экран, бомбы обезврежены',heart:'+1 жизнь, максимум 5',vortex:'Собирает шары к центру',rocket:'Три ближайшие цели',rainbow:'Все шары цвета ближайшего обычного',ice:'замедление 3,5 с',frozen:'два касания',pulse:'Лопает шары рядом, кроме бомб.'},
     normal:'Обычный', gold:'Золотой', ice:'Ледяной', bomb:'Бомба', slow:'Замедление', minus:'−1 жизнь',
     localOnly:'Прогресс доступен только до закрытия страницы.', noCloud:'Сохранено на устройстве'
   };
@@ -66,7 +66,7 @@ BalloonPop.language = (() => {
       bonus:['Bonus','Collect {n} gold or ice balloons'], slowPop:['Slowed','Pop {n} during slow motion'],
       frozen:['Armor','Break {n} armored balloons'],neon:['Neon','Pop {n} neon balloons']
     },
-    features:['Collect stars and avoid bombs.','Arrows show the direction of the wind.','Wait until balloons emerge from behind the roofs.','Hit an ice shell twice to pop the balloon.','Neon balloons with diamonds are worth 30 points.'],
+    features:['Collect stars and avoid bombs.','Arrows show the direction of the wind.','Tap the visible part above the roof.','Hit an ice shell twice to pop the balloon.','Neon balloons with diamonds are worth 30 points.'],
     hints:{gust:'Only pops while wind arrows appear count.',slowPop:'Pop a snowflake, then other balloons within 3.5 s.',survive:'Keep at least one life until time runs out.',frozen:'Hit an ice shell twice to pop the balloon.',chain:'Do not let balloons escape. Bombs break the streak.'},
     level:'Level', soundOn:'Turn sound on', soundOff:'Mute sound',
     help:'How to play', theme:'Graphics',
@@ -77,12 +77,12 @@ BalloonPop.language = (() => {
     finish:'All levels cleared!', need:'To your first star', more:'To the next star',
     locked:'Earn one star on level', close:'Close', live:'Game', record:'New best!',
     tapHelp:'Tap or click to pop balloons. A miss, a bomb or a balloon floating away breaks your streak.',
-    streak:'5 hits give ×5. Hit 50 or 100 for a festival. Try vortex before lightning!',
+    streak:'5 hits give ×5. Hit 50 or 100 for a festival. Try vortex before blast!',
     stages:['','Warm-up','Rhythm','Fever','Super streak','Festival','Legend'],
     bestBurst:'Best chain',vortex:'Vortex',rocket:'Firework',rainbow:'Rainbow',
-    pullTip:'Tap the vortex, then lightning!',
-    fever:'Fever', finale:'Final rush!', cascade:'Chain', frozen:'Armored', neon:'Neon', pulse:'Lightning',
-    effects:{vortex:'Pulls balloons together',rocket:'Three closest targets',rainbow:'Matches the nearest regular balloon',ice:'slow for 3.5 s',frozen:'two taps',pulse:'Pops nearby balloons, except bombs.'},
+    pullTip:'Tap the vortex, then blast!',
+    fever:'Fever', finale:'Final rush!', cascade:'Chain', frozen:'Armored', neon:'Neon', pulse:'Blast',bolt:'Chain lightning',heart:'Heart',
+    effects:{bolt:'Clears the screen and defuses bombs',heart:'+1 life, up to 5',vortex:'Pulls balloons together',rocket:'Three closest targets',rainbow:'Matches the nearest regular balloon',ice:'slow for 3.5 s',frozen:'two taps',pulse:'Pops nearby balloons, except bombs.'},
     normal:'Regular', gold:'Golden', ice:'Ice', bomb:'Bomb', slow:'Slow motion', minus:'−1 life',
     localOnly:'Progress lasts only until you close this page.', noCloud:'Saved on this device'
   };

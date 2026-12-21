@@ -2,7 +2,7 @@ BalloonPop.Round = (() => {
   'use strict';
   const {levels,worlds,stars,Flow} = BalloonPop;
   const colors=['#ff436e','#388cff','#a16aff','#0ecaa4','#ff8843'];
-  const points={normal:10, gold:50, ice:20, bomb:0, neon:30, frozen:25, pulse:30, vortex:20, rocket:30, rainbow:30};
+  const points={normal:10, gold:50, ice:20, bomb:0, neon:30, frozen:25, bolt:50,heart:20,pulse:30, vortex:20, rocket:30, rainbow:30};
   const stages=[5,10,20,35,50,100];
   const PULSE_TIMES=[4,18,37,52];
   const FINAL=9, H=720, clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
@@ -60,6 +60,11 @@ BalloonPop.Round = (() => {
     }
     get towers(){return this.config.city?roofs:[];}
     hidden(x,y){return this.towers.some(([a,width,top])=>x>=a*this.w && x<=(a+width)*this.w && y>=top*H);}
+    visible(b){
+      if(b.y+b.r<=0||b.y-b.r>=H)return false;
+      return !this.towers.some(([a,width,top])=>b.y-b.r>=top*H&&
+        (!a||b.x-b.r>=a*this.w)&&(a+width>=1||b.x+b.r<=(a+width)*this.w));
+    }
     resize(width,height) {
       if(width<=0 || height<=0) return;
       const w=clamp(width*H/height,220,2400),scale=clamp(465/height,1,2.4);
@@ -75,6 +80,7 @@ BalloonPop.Round = (() => {
       for(const p of [...this.waves,...this.labels,...this.particles]){
         p.x*=k;
         for(const end of p.links||[])end.x*=k;
+        if(p.ghost){p.ghost.x*=k;p.ghost.r*=ratio;}
         if(p.r) p.r*=ratio;
       }
       this.windOffset*=k;
@@ -171,19 +177,23 @@ BalloonPop.Round = (() => {
       const next=PULSE_TIMES.find(time=>time>this.nextPulse);
       this.nextPulse=next===undefined?this.config.duration+1:next+this.random()*1.5;
     }
+    static foreground=type=>type==='heart'||!!Round.powers[type];
     static colors=colors;
-    static powers={pulse:'#713bff',rocket:'#ff5134',vortex:'#087ba6',rainbow:'#bc38ac'};
+    static powers={bolt:'#1268ed',pulse:'#713bff',rocket:'#ff5134',vortex:'#087ba6',rainbow:'#bc38ac'};
     input(x,y){
       if(this.ended)return;
       if(this.hidden(x,y))return;
+      // Pending strikes are still drawn above live balloons.
+      if(this.waves.some(w=>w.delay>0&&w.ghost&&Math.hypot(x-w.ghost.x,y-w.ghost.y)<=w.ghost.r))return;
       let hit=-1,nearest=1.27;
       for(let i=this.balls.length-1;i>=0;i--){
         const b=this.balls[i],d=Math.hypot(x-b.x,y-b.y)/b.r;
-        if(this.hidden(b.x,b.y))continue;
+        if(!this.visible(b))continue;
         // Молния рисуется поверх соседей. Касание её корпуса не заденет
         // цель, которую тот перекрывает в плотной финальной волне.
-        if(Round.powers[b.type] && d<.94){hit=i;break;}
-        if(d<nearest){hit=i;nearest=d;}
+        if(Round.foreground(b.type)&&d<=1){hit=i;break;}
+        // A visible body takes priority over an enlarged touch margin.
+        if(nearest>1&&d<nearest){hit=i;nearest=d;}
       }
       if(hit>=0)this.pop(hit);else this.combo=0;
     }
@@ -196,11 +206,35 @@ BalloonPop.Round = (() => {
       }
       // Фиксируем цели в момент касания. Даже на пересечении двух волн
       // один шар учитывается только один раз. Задержка касается лишь эффектов.
-      const queue=[first], seen=new Set(queue);
+      const queue=[first], seen=new Set(queue),times=new Map();
       for(const [indexInChain,source] of queue.entries()){
+        if(source.type==='bolt'){
+          // Snapshot once. Each jump selects the nearest remaining visible centre.
+          const pool=this.balls.filter(b=>this.visible(b)&&!seen.has(b));
+          let from=source;
+          const dt=Math.min(.09,.75/Math.max(1,pool.length));
+          const start=Math.min(.35,indexInChain*.035);
+          let hop=0;
+          while(pool.length){
+            const distance=b=>Math.hypot(from.x-b.x,from.y-b.y);
+            const next=pool.reduce((a,b)=>distance(a)<=distance(b)?a:b);
+            pool.splice(pool.indexOf(next),1);
+            hop++;
+            const delay=start+hop*dt;
+            this.waves.push({type:'bolt',x:from.x,y:from.y,links:[{x:next.x,y:next.y}],
+              life:.46,delay,ghost:{...next}});
+            seen.add(next);
+            if(next.type!=='bomb'){
+              queue.push(next);
+              times.set(next,delay);
+            }
+            from=next;
+          }
+          break;
+        }
         if(!Round.powers[source.type])continue;
         const distance=b=>Math.hypot(source.x-b.x,source.y-b.y);
-        const visible=this.balls.filter(b=>b.type!=='bomb'&&b.y+b.r>0&&b.y-b.r<H&&!this.hidden(b.x,b.y))
+        const visible=this.balls.filter(b=>b.type!=='bomb'&&this.visible(b))
           .sort((a,b)=>distance(a)-distance(b));
         let near=visible.filter(b=>!seen.has(b));
         const wave={x:source.x,y:source.y,r:this.radius,life:.46,type:source.type,delay:Math.min(.35,indexInChain*.035)};
@@ -220,7 +254,7 @@ BalloonPop.Round = (() => {
             wave.r*=source===first?1.8:1;
             near=near.filter(b=>distance(b)<=wave.r);
             if(source===first){
-              // A manual pull leaves the lightning available for a second tap.
+              // A manual pull leaves the blast available for a second tap.
               for(const b of near)b.pull={x:source.x,y:source.y,left:1.55};
               near=[];
             }
@@ -233,7 +267,7 @@ BalloonPop.Round = (() => {
       this.balls=this.balls.filter(b=>!seen.has(b));
       const before=this.score;
       const interval=Math.min(.045,.42/queue.length);
-      queue.forEach((b,i)=>this.award(b,i*interval,queue.length===1));
+      queue.forEach((b,i)=>this.award(b,times.get(b)??i*interval,queue.length===1));
       if(this.newBest&&before<=this.recordTarget){
         this.recordAt=this.clock;
         this.sound('record',0,.12);
@@ -269,6 +303,10 @@ BalloonPop.Round = (() => {
         if(b.type==='ice'||b.type==='gold')n.bonus++;
         const value=points[b.type]*Math.min(5,this.combo);
         this.score+=value;label='+'+value;
+        if(b.type==='heart'){
+          if(this.lives<5){this.lives++;label='+1 ♥';}
+          if(!single&&label==='+1 ♥')this.labels.push({x:b.x,y:clamp(b.y,65,H-32),delay,life:.95,text:label});
+        }
         if(b.type==='ice')this.slow=3.5;
         if(b.type==='gold')this.shake=.06;
       }
@@ -283,7 +321,14 @@ BalloonPop.Round = (() => {
 
     step(dt){
       if(this.ended)return;
+      const previous=this.elapsed;
       this.time=Math.max(0,this.time-dt);
+      for(const [at,type] of [[11,'bolt'],[25,'heart']]){
+        if(previous>=at||this.elapsed<at||(type==='heart'&&this.wave&&this.wave%3!==1))continue;
+        const b=this.ball(type,this.w*(type==='bolt' ? .43:.57),H+32);
+        Object.assign(b,{color:type==='bolt'?Round.powers.bolt:'#ee2265',r:32*this.scale,vy:130});
+        this.balls.push(b);
+      }
       if(this.wave && this.time<1e-8)this.beginWave(this.wave+1);
       if(this.ended)return;
       this.shake=Math.max(0,this.shake-dt);this.slow=Math.max(0,this.slow-dt);
@@ -346,7 +391,7 @@ BalloonPop.Round = (() => {
          (s.wave?s.level!==0:!canOpen(s.level))||!Number.isInteger(s.misses)||s.misses<0||s.misses>=5||
          !Array.isArray(s.speeds)||s.speeds.length>20||s.speeds.some(k=>![0,1,2,3].includes(k))||
          s.h!==H||s.w<220||s.w>2400||s.scale<1||s.scale>2.4||
-         s.time<=0||s.time>(s.wave?Flow.duration:levels[s.level].duration)||![1,2,3].includes(s.lives)||s.score<0||!Number.isSafeInteger(s.score)||(!s.wave&&s.score>50000)||
+         s.time<=0||s.time>(s.wave?Flow.duration:levels[s.level].duration)||![1,2,3,4,5].includes(s.lives)||s.score<0||!Number.isSafeInteger(s.score)||(!s.wave&&s.score>50000)||
          !Array.isArray(s.balls)||s.balls.length>100||
          !Array.isArray(s.bag)||s.bag.length>12||!s.bag.every(v=>Object.prototype.hasOwnProperty.call(points,v))||
          !counters.every(k=>Number.isSafeInteger(s.counters?.[k])&&s.counters[k]>=0&&(s.wave||s.counters[k]<500)))return null;

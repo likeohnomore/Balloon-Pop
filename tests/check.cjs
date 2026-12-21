@@ -361,3 +361,34 @@ test('Переход с Rev_04 сохраняет рекорд и тему, ос
   assert.equal(p.data.theme,'retro');assert.equal(p.data.bestRun,25000);
   assert.equal(p.records[0],1900);assert.equal(data.get('balloon-pop.v4.local'),old);
 });
+
+test('Открытая часть над крышей и сбоку доступна, сама стена не кликабельна',()=>{
+  const g=make(14);
+  put(g,'normal',40,580);put(g,'normal',330,640);put(g,'normal',35,660);
+  g.input(40,580);assert.equal(g.counters.pops,0);
+  g.input(40,560);g.input(315,640);
+  assert.equal(g.counters.pops,2);assert.equal(g.balls.length,1);
+});
+test('Разряд проходит через видимые цели и обезвреживает бомбу без потери жизни',()=>{
+  const g=make(10);
+  put(g,'bolt',200);put(g,'bomb',210);put(g,'frozen',290);
+  put(g,'heart',40,580);put(g,'normal',35,660);put(g,'normal',250,820);
+  g.input(200,320);
+  assert.equal(g.lives,4);assert.equal(g.bestBurst,3);assert.equal(g.balls.length,2);
+  assert.equal(g.waves.length,3);assert.equal(g.waves[0].links[0].x,210);
+  assert.ok(g.waves[2].delay>g.waves[1].delay);
+  g.input(290,320);assert.equal(g.combo,3);
+});
+test('Пять жизней сохраняются при перезагрузке, шестая не добавляется',()=>{
+  const g=make();
+  for(let i=0;i<3;i++){put(g,'heart',100);g.pop(0);}
+  assert.equal(g.lives,5);
+  assert.equal(Round.restore(g.snapshot(),()=>true,()=>{}).lives,5);
+});
+test('Бонусы появляются в первом раунде по одному разу',()=>{
+  const g=make();let hearts=0,bolts=0;
+  const ball=g.ball.bind(g);
+  g.ball=(type,x,y)=>{if(type==='heart')hearts++;if(type==='bolt')bolts++;return ball(type,x,y);};
+  while(!g.ended)g.step(1/60);
+  assert.equal(hearts,1);assert.equal(bolts,1);
+});

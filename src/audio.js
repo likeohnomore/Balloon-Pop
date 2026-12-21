@@ -116,7 +116,11 @@ BalloonPop.Sound = class Sound {
       this.tone(t+.092,note*1.25,note*1.25,.22,retro ? .013:.034,shape);
       this.tone(t+.13,note*1.5,note*1.5,.24,retro ? .012:.031,shape);
     }
-    if(type==='pulse'){
+    if(type==='bolt'){
+      this.hiss(t,3500,.33,.23);this.tone(t,980,75,.38,.16,'triangle');
+    }else if(type==='heart'){
+      [660,830,990].forEach((hz,i)=>this.tone(t+.08*i,hz,hz,.19,.075,shape));
+    }else if(type==='pulse'){
       this.tone(t,112,708,.22,.21,'triangle');
       this.hiss(t,910,.2,.2);
     }else if(type==='vortex'){

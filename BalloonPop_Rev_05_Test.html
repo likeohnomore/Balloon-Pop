@@ -769,7 +769,7 @@ const BalloonPop = (() => {
       bonus:['Бонусы','Золотые и ледяные шары · {n}'], slowPop:['Замедление','Шары при замедлении · {n}'],
       frozen:['В броне','Разбейте шары в броне · {n}'],neon:['Неон','Лопните неоновые шары · {n}']
     },
-    features:['Собирайте звёзды и избегайте бомб.','Стрелки показывают направление порыва ветра.','Дождитесь, пока шар покажется из-за крыши.','Шар в ледяной броне требует двух попаданий.','Неоновые шары с ромбом дают 30 очков.'],
+    features:['Собирайте звёзды и избегайте бомб.','Стрелки показывают направление порыва ветра.','Нажимайте на видимую часть шара у крыши.','Шар в ледяной броне требует двух попаданий.','Неоновые шары с ромбом дают 30 очков.'],
     hints:{gust:'Шары засчитываются, пока видны стрелки ветра.',slowPop:'Шар со снежинкой замедляет остальные на 3,5 секунды.',survive:'Сохраните хотя бы одну жизнь до конца раунда.',frozen:'Попадите дважды по шару в ледяной броне.',chain:'Не упускайте шары. Бомба обрывает серию.'},
     level:'Уровень', soundOn:'Включить звук', soundOff:'Выключить звук',
     help:'Как играть', theme:'Графика',
@@ -780,12 +780,12 @@ const BalloonPop = (() => {
     finish:'Все уровни пройдены!', need:'До первой звезды', more:'До следующей звезды',
     locked:'Получите одну звезду на уровне', close:'Закрыть', live:'Игра', record:'Новый рекорд!',
     tapHelp:'Лопайте шары касанием или щелчком. Промах, бомба или упущенный шар прерывают серию.',
-    streak:'5 подряд — ×5, 50 и 100 — фестиваль. Сначала вихрь, затем молния!',
+    streak:'5 подряд — ×5, 50 и 100 — фестиваль. Сначала вихрь, затем взрыв!',
     stages:['','Разогрев','Ритм','Кураж','Суперсерия','Фестиваль','Легенда'],
     bestBurst:'Лучшая цепь',vortex:'Вихрь',rocket:'Фейерверк',rainbow:'Радуга',
-    pullTip:'Нажми вихрь, затем молнию!',
-    fever:'Кураж', finale:'Финальная волна!', cascade:'Цепь', frozen:'Ледяная броня', neon:'Неоновый', pulse:'Молния',
-    effects:{vortex:'Собирает шары к центру',rocket:'Три ближайшие цели',rainbow:'Все шары цвета ближайшего обычного',ice:'замедление 3,5 с',frozen:'два касания',pulse:'Лопает шары рядом, кроме бомб.'},
+    pullTip:'Нажми вихрь, затем взрыв!',
+    fever:'Кураж', finale:'Финальная волна!', cascade:'Цепь', frozen:'Ледяная броня', neon:'Неоновый', pulse:'Взрыв',bolt:'Цепная молния',heart:'Жизнь',
+    effects:{bolt:'Весь экран, бомбы обезврежены',heart:'+1 жизнь, максимум 5',vortex:'Собирает шары к центру',rocket:'Три ближайшие цели',rainbow:'Все шары цвета ближайшего обычного',ice:'замедление 3,5 с',frozen:'два касания',pulse:'Лопает шары рядом, кроме бомб.'},
     normal:'Обычный', gold:'Золотой', ice:'Ледяной', bomb:'Бомба', slow:'Замедление', minus:'−1 жизнь',
     localOnly:'Прогресс доступен только до закрытия страницы.', noCloud:'Сохранено на устройстве'
   };
@@ -812,7 +812,7 @@ const BalloonPop = (() => {
       bonus:['Bonus','Collect {n} gold or ice balloons'], slowPop:['Slowed','Pop {n} during slow motion'],
       frozen:['Armor','Break {n} armored balloons'],neon:['Neon','Pop {n} neon balloons']
     },
-    features:['Collect stars and avoid bombs.','Arrows show the direction of the wind.','Wait until balloons emerge from behind the roofs.','Hit an ice shell twice to pop the balloon.','Neon balloons with diamonds are worth 30 points.'],
+    features:['Collect stars and avoid bombs.','Arrows show the direction of the wind.','Tap the visible part above the roof.','Hit an ice shell twice to pop the balloon.','Neon balloons with diamonds are worth 30 points.'],
     hints:{gust:'Only pops while wind arrows appear count.',slowPop:'Pop a snowflake, then other balloons within 3.5 s.',survive:'Keep at least one life until time runs out.',frozen:'Hit an ice shell twice to pop the balloon.',chain:'Do not let balloons escape. Bombs break the streak.'},
     level:'Level', soundOn:'Turn sound on', soundOff:'Mute sound',
     help:'How to play', theme:'Graphics',
@@ -823,12 +823,12 @@ const BalloonPop = (() => {
     finish:'All levels cleared!', need:'To your first star', more:'To the next star',
     locked:'Earn one star on level', close:'Close', live:'Game', record:'New best!',
     tapHelp:'Tap or click to pop balloons. A miss, a bomb or a balloon floating away breaks your streak.',
-    streak:'5 hits give ×5. Hit 50 or 100 for a festival. Try vortex before lightning!',
+    streak:'5 hits give ×5. Hit 50 or 100 for a festival. Try vortex before blast!',
     stages:['','Warm-up','Rhythm','Fever','Super streak','Festival','Legend'],
     bestBurst:'Best chain',vortex:'Vortex',rocket:'Firework',rainbow:'Rainbow',
-    pullTip:'Tap the vortex, then lightning!',
-    fever:'Fever', finale:'Final rush!', cascade:'Chain', frozen:'Armored', neon:'Neon', pulse:'Lightning',
-    effects:{vortex:'Pulls balloons together',rocket:'Three closest targets',rainbow:'Matches the nearest regular balloon',ice:'slow for 3.5 s',frozen:'two taps',pulse:'Pops nearby balloons, except bombs.'},
+    pullTip:'Tap the vortex, then blast!',
+    fever:'Fever', finale:'Final rush!', cascade:'Chain', frozen:'Armored', neon:'Neon', pulse:'Blast',bolt:'Chain lightning',heart:'Heart',
+    effects:{bolt:'Clears the screen and defuses bombs',heart:'+1 life, up to 5',vortex:'Pulls balloons together',rocket:'Three closest targets',rainbow:'Matches the nearest regular balloon',ice:'slow for 3.5 s',frozen:'two taps',pulse:'Pops nearby balloons, except bombs.'},
     normal:'Regular', gold:'Golden', ice:'Ice', bomb:'Bomb', slow:'Slow motion', minus:'−1 life',
     localOnly:'Progress lasts only until you close this page.', noCloud:'Saved on this device'
   };
@@ -1275,7 +1275,11 @@ const BalloonPop = (() => {
       this.tone(t+.092,note*1.25,note*1.25,.22,retro ? .013:.034,shape);
       this.tone(t+.13,note*1.5,note*1.5,.24,retro ? .012:.031,shape);
     }
-    if(type==='pulse'){
+    if(type==='bolt'){
+      this.hiss(t,3500,.33,.23);this.tone(t,980,75,.38,.16,'triangle');
+    }else if(type==='heart'){
+      [660,830,990].forEach((hz,i)=>this.tone(t+.08*i,hz,hz,.19,.075,shape));
+    }else if(type==='pulse'){
       this.tone(t,112,708,.22,.21,'triangle');
       this.hiss(t,910,.2,.2);
     }else if(type==='vortex'){
@@ -1510,7 +1514,7 @@ BalloonPop.sprites = {
   'use strict';
   const {levels,worlds,stars,Flow} = BalloonPop;
   const colors=['#ff436e','#388cff','#a16aff','#0ecaa4','#ff8843'];
-  const points={normal:10, gold:50, ice:20, bomb:0, neon:30, frozen:25, pulse:30, vortex:20, rocket:30, rainbow:30};
+  const points={normal:10, gold:50, ice:20, bomb:0, neon:30, frozen:25, bolt:50,heart:20,pulse:30, vortex:20, rocket:30, rainbow:30};
   const stages=[5,10,20,35,50,100];
   const PULSE_TIMES=[4,18,37,52];
   const FINAL=9, H=720, clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
@@ -1568,6 +1572,11 @@ BalloonPop.sprites = {
     }
     get towers(){return this.config.city?roofs:[];}
     hidden(x,y){return this.towers.some(([a,width,top])=>x>=a*this.w && x<=(a+width)*this.w && y>=top*H);}
+    visible(b){
+      if(b.y+b.r<=0||b.y-b.r>=H)return false;
+      return !this.towers.some(([a,width,top])=>b.y-b.r>=top*H&&
+        (!a||b.x-b.r>=a*this.w)&&(a+width>=1||b.x+b.r<=(a+width)*this.w));
+    }
     resize(width,height) {
       if(width<=0 || height<=0) return;
       const w=clamp(width*H/height,220,2400),scale=clamp(465/height,1,2.4);
@@ -1583,6 +1592,7 @@ BalloonPop.sprites = {
       for(const p of [...this.waves,...this.labels,...this.particles]){
         p.x*=k;
         for(const end of p.links||[])end.x*=k;
+        if(p.ghost){p.ghost.x*=k;p.ghost.r*=ratio;}
         if(p.r) p.r*=ratio;
       }
       this.windOffset*=k;
@@ -1679,19 +1689,23 @@ BalloonPop.sprites = {
       const next=PULSE_TIMES.find(time=>time>this.nextPulse);
       this.nextPulse=next===undefined?this.config.duration+1:next+this.random()*1.5;
     }
+    static foreground=type=>type==='heart'||!!Round.powers[type];
     static colors=colors;
-    static powers={pulse:'#713bff',rocket:'#ff5134',vortex:'#087ba6',rainbow:'#bc38ac'};
+    static powers={bolt:'#1268ed',pulse:'#713bff',rocket:'#ff5134',vortex:'#087ba6',rainbow:'#bc38ac'};
     input(x,y){
       if(this.ended)return;
       if(this.hidden(x,y))return;
+      // Pending strikes are still drawn above live balloons.
+      if(this.waves.some(w=>w.delay>0&&w.ghost&&Math.hypot(x-w.ghost.x,y-w.ghost.y)<=w.ghost.r))return;
       let hit=-1,nearest=1.27;
       for(let i=this.balls.length-1;i>=0;i--){
         const b=this.balls[i],d=Math.hypot(x-b.x,y-b.y)/b.r;
-        if(this.hidden(b.x,b.y))continue;
+        if(!this.visible(b))continue;
         // Молния рисуется поверх соседей. Касание её корпуса не заденет
         // цель, которую тот перекрывает в плотной финальной волне.
-        if(Round.powers[b.type] && d<.94){hit=i;break;}
-        if(d<nearest){hit=i;nearest=d;}
+        if(Round.foreground(b.type)&&d<=1){hit=i;break;}
+        // A visible body takes priority over an enlarged touch margin.
+        if(nearest>1&&d<nearest){hit=i;nearest=d;}
       }
       if(hit>=0)this.pop(hit);else this.combo=0;
     }
@@ -1704,11 +1718,35 @@ BalloonPop.sprites = {
       }
       // Фиксируем цели в момент касания. Даже на пересечении двух волн
       // один шар учитывается только один раз. Задержка касается лишь эффектов.
-      const queue=[first], seen=new Set(queue);
+      const queue=[first], seen=new Set(queue),times=new Map();
       for(const [indexInChain,source] of queue.entries()){
+        if(source.type==='bolt'){
+          // Snapshot once. Each jump selects the nearest remaining visible centre.
+          const pool=this.balls.filter(b=>this.visible(b)&&!seen.has(b));
+          let from=source;
+          const dt=Math.min(.09,.75/Math.max(1,pool.length));
+          const start=Math.min(.35,indexInChain*.035);
+          let hop=0;
+          while(pool.length){
+            const distance=b=>Math.hypot(from.x-b.x,from.y-b.y);
+            const next=pool.reduce((a,b)=>distance(a)<=distance(b)?a:b);
+            pool.splice(pool.indexOf(next),1);
+            hop++;
+            const delay=start+hop*dt;
+            this.waves.push({type:'bolt',x:from.x,y:from.y,links:[{x:next.x,y:next.y}],
+              life:.46,delay,ghost:{...next}});
+            seen.add(next);
+            if(next.type!=='bomb'){
+              queue.push(next);
+              times.set(next,delay);
+            }
+            from=next;
+          }
+          break;
+        }
         if(!Round.powers[source.type])continue;
         const distance=b=>Math.hypot(source.x-b.x,source.y-b.y);
-        const visible=this.balls.filter(b=>b.type!=='bomb'&&b.y+b.r>0&&b.y-b.r<H&&!this.hidden(b.x,b.y))
+        const visible=this.balls.filter(b=>b.type!=='bomb'&&this.visible(b))
           .sort((a,b)=>distance(a)-distance(b));
         let near=visible.filter(b=>!seen.has(b));
         const wave={x:source.x,y:source.y,r:this.radius,life:.46,type:source.type,delay:Math.min(.35,indexInChain*.035)};
@@ -1728,7 +1766,7 @@ BalloonPop.sprites = {
             wave.r*=source===first?1.8:1;
             near=near.filter(b=>distance(b)<=wave.r);
             if(source===first){
-              // A manual pull leaves the lightning available for a second tap.
+              // A manual pull leaves the blast available for a second tap.
               for(const b of near)b.pull={x:source.x,y:source.y,left:1.55};
               near=[];
             }
@@ -1741,7 +1779,7 @@ BalloonPop.sprites = {
       this.balls=this.balls.filter(b=>!seen.has(b));
       const before=this.score;
       const interval=Math.min(.045,.42/queue.length);
-      queue.forEach((b,i)=>this.award(b,i*interval,queue.length===1));
+      queue.forEach((b,i)=>this.award(b,times.get(b)??i*interval,queue.length===1));
       if(this.newBest&&before<=this.recordTarget){
         this.recordAt=this.clock;
         this.sound('record',0,.12);
@@ -1777,6 +1815,10 @@ BalloonPop.sprites = {
         if(b.type==='ice'||b.type==='gold')n.bonus++;
         const value=points[b.type]*Math.min(5,this.combo);
         this.score+=value;label='+'+value;
+        if(b.type==='heart'){
+          if(this.lives<5){this.lives++;label='+1 ♥';}
+          if(!single&&label==='+1 ♥')this.labels.push({x:b.x,y:clamp(b.y,65,H-32),delay,life:.95,text:label});
+        }
         if(b.type==='ice')this.slow=3.5;
         if(b.type==='gold')this.shake=.06;
       }
@@ -1791,7 +1833,14 @@ BalloonPop.sprites = {
 
     step(dt){
       if(this.ended)return;
+      const previous=this.elapsed;
       this.time=Math.max(0,this.time-dt);
+      for(const [at,type] of [[11,'bolt'],[25,'heart']]){
+        if(previous>=at||this.elapsed<at||(type==='heart'&&this.wave&&this.wave%3!==1))continue;
+        const b=this.ball(type,this.w*(type==='bolt' ? .43:.57),H+32);
+        Object.assign(b,{color:type==='bolt'?Round.powers.bolt:'#ee2265',r:32*this.scale,vy:130});
+        this.balls.push(b);
+      }
       if(this.wave && this.time<1e-8)this.beginWave(this.wave+1);
       if(this.ended)return;
       this.shake=Math.max(0,this.shake-dt);this.slow=Math.max(0,this.slow-dt);
@@ -1854,7 +1903,7 @@ BalloonPop.sprites = {
          (s.wave?s.level!==0:!canOpen(s.level))||!Number.isInteger(s.misses)||s.misses<0||s.misses>=5||
          !Array.isArray(s.speeds)||s.speeds.length>20||s.speeds.some(k=>![0,1,2,3].includes(k))||
          s.h!==H||s.w<220||s.w>2400||s.scale<1||s.scale>2.4||
-         s.time<=0||s.time>(s.wave?Flow.duration:levels[s.level].duration)||![1,2,3].includes(s.lives)||s.score<0||!Number.isSafeInteger(s.score)||(!s.wave&&s.score>50000)||
+         s.time<=0||s.time>(s.wave?Flow.duration:levels[s.level].duration)||![1,2,3,4,5].includes(s.lives)||s.score<0||!Number.isSafeInteger(s.score)||(!s.wave&&s.score>50000)||
          !Array.isArray(s.balls)||s.balls.length>100||
          !Array.isArray(s.bag)||s.bag.length>12||!s.bag.every(v=>Object.prototype.hasOwnProperty.call(points,v))||
          !counters.every(k=>Number.isSafeInteger(s.counters?.[k])&&s.counters[k]>=0&&(s.wave||s.counters[k]<500)))return null;
@@ -2102,9 +2151,34 @@ BalloonPop.sprites = {
     }
   }
   function ripple(c,w,retro){
-    if(w.delay>0)return;
+    if(w.delay>0){
+      if(w.ghost)drawBall(c,w.ghost,retro,false,0);
+      return;
+    }
     const f=1-w.life/.46,r=w.r*(reduced?1:1-(1-f)**3);
     c.save();c.translate(w.x,w.y);c.globalAlpha=1-f;
+    if(w.type==='bolt'){
+      const dx=w.links[0].x-w.x,dy=w.links[0].y-w.y;
+      const len=Math.hypot(dx,dy)||1;
+      const n=Math.max(4,Math.ceil(len/16));
+      c.rotate(Math.atan2(dy,dx));
+      c.lineJoin='round';c.lineCap='round';
+      c.beginPath();c.moveTo(0,0);
+      const phase=reduced?0:Math.floor(f*7);
+      for(let i=1;i<n;i++){
+        const x=len*i/n,y=Math.sin(i*37.42+phase)*Math.min(11,len*.11);
+        c.lineTo(x,y);
+        if(i%5===3&&!reduced){
+          c.lineTo(x+7,y*2.2);c.lineTo(x+15,y*1.7);c.lineTo(x+25,y*3.4);c.moveTo(x,y);
+        }
+      }
+      c.lineTo(len,0);
+      for(const [width,color] of [[15,'#3547ff66'],[7,'#29dfff'],[3,'white']]){
+        c.lineWidth=width;c.strokeStyle=retro?(width===3?'#fff59b':lcd):color;c.stroke();
+      }
+      sparkle(c,len,0,18*(1-f),retro?lcd:'#fff');
+      c.restore();return;
+    }
     c.lineCap='round';
     for(const target of w.links){
       const k=reduced?1:Math.min(1,f*4);
@@ -2156,7 +2230,7 @@ BalloonPop.sprites = {
       glow.addColorStop(0,retro?'#ffdf7b':b.type==='bomb'?'#ff6481':b.color); glow.addColorStop(1,'#ffffff00');
       circle(c,x,y,a*r,glow);
     }
-    if(retro)pixel(c,type==='frozen'||type==='neon'||(type!=='pulse'&&BalloonPop.Round.powers[type])?'normal':type,x,y,r);
+    if(retro)pixel(c,type==='pulse'||type==='frozen'||type==='neon'||(type!=='pulse'&&BalloonPop.Round.powers[type])||type==='heart'?'normal':type,x,y,r);
     else balloon(c,x,y,r,b.color,type,Math.sin(b.phase+.3)*.094,.62);
     c.save();c.translate(x,y);c.scale(r/32,r/32);
     if(retro&&type==='normal'){
@@ -2184,8 +2258,17 @@ BalloonPop.sprites = {
       }
       circle(c,-16,10,5,light);circle(c,16,10,5,light);
     }
+    if(type==='heart'){
+      path(c,'M0 19L-16 3C-29 -12 -10 -24 0 -12C10 -24 29 -12 16 3Z',light,retro?lcd:'#ac1444',3);
+      path(c,'M0 -7V8M-7 0H7',null,retro?lcd:'#e91e56',4);
+    }
     if(type==='pulse'){
-      if(!retro)path(c,'M2 -22L-16 4H-3L-9 22L17 -5H4L13 -22Z','#ffed45','#331b8e',2.8);
+      circle(c,0,0,15,retro?lcd:'#381d79');
+      sparkle(c,0,0,14,light);
+      c.beginPath();c.arc(0,0,21,0,TAU);c.strokeStyle=retro?lcd:'#ffe34a';c.lineWidth=3;c.stroke();
+    }
+    if(type==='bolt'){
+      path(c,'M2 -22L-16 4H-3L-9 22L17 -5H4L13 -22Z',retro?'#fff492':'#ffed45',retro?lcd:'#022f99',2.8);
       c.rotate(reduced?0:t*2.7);
       c.strokeStyle=retro?lcd:'#fffcba';c.lineWidth=3;
       for(let i=0;i<3;i++){
@@ -2241,8 +2324,9 @@ BalloonPop.sprites = {
       energy(c,g,retro);
       const stage=g.stage;
       for(const b of g.balls)trail(c,b,retro,stage);
-      for (const b of g.balls) if(b.type!=='pulse')drawBall(c,b,retro,g.config.night,g.elapsed);
-      for (const b of g.balls) if(b.type==='pulse')drawBall(c,b,retro,g.config.night,g.elapsed);
+      for (const b of g.balls) if(!BalloonPop.Round.foreground(b.type))drawBall(c,b,retro,g.config.night,g.elapsed);
+      for (const b of g.balls) if(BalloonPop.Round.foreground(b.type))drawBall(c,b,retro,g.config.night,g.elapsed);
+      for(const w of g.waves)if(w.delay>0&&w.ghost)ripple(c,w,retro);
       towers(c,g,retro);
       if(g.wind){
         c.save();c.globalAlpha=.5;c.lineWidth=2; c.strokeStyle=retro?lcd:'#fff';
@@ -2253,7 +2337,7 @@ BalloonPop.sprites = {
         }
         c.restore();
       }
-      for (const w of g.waves) ripple(c,w,retro);
+      for (const w of g.waves)if(w.delay<=0)ripple(c,w,retro);
       for (const p of g.particles) {
         if(p.delay>0)continue;
         c.globalAlpha=Math.min(1,p.life*3);
@@ -2290,7 +2374,7 @@ BalloonPop.sprites = {
     const {c,w,h} = context(canvas);
     const r = Math.min(w,h)*(type==='pulse' ? .34:.39);
     drawBall(c,{type,x:w/2,y:h*.45,r,phase:0,shell:type==='frozen',
-      color:BalloonPop.Round.powers[type]||{normal:'#ff436e',bomb:'#303754',gold:'#ffbd15',ice:'#65eaff',neon:'#ff4cc2',frozen:'#5395fb',pulse:'#713bff'}[type]},retro,false,0);
+      color:BalloonPop.Round.powers[type]||{heart:'#ee2265',normal:'#ff436e',bomb:'#303754',gold:'#ffbd15',ice:'#65eaff',neon:'#ff4cc2',frozen:'#5395fb',pulse:'#713bff'}[type]},retro,false,0);
   }
   return {decor,logo,Field,sample,circle,path,gradient,cloud,sparkle,context,reduced};
 })();
@@ -2811,7 +2895,7 @@ BalloonPop.Scenery = (() => {
     $('tip').textContent=continuous?t.runTip:t.tip;
     const labels={normal:'+10',gold:'+50',ice:'+20 · '+t.effects.ice,
       frozen:'+25 · '+t.effects.frozen,neon:'+30',bomb:t.minus,
-      vortex:'+20 · '+t.effects.vortex,rocket:'+30 · '+t.effects.rocket,rainbow:'+30 · '+t.effects.rainbow,pulse:'+30 · '+t.effects.pulse};
+      bolt:'+50 · '+t.effects.bolt,heart:'+20 · '+t.effects.heart,vortex:'+20 · '+t.effects.vortex,rocket:'+30 · '+t.effects.rocket,rainbow:'+30 · '+t.effects.rainbow,pulse:'+30 · '+t.effects.pulse};
     $('types').innerHTML=Object.entries(labels).map(([type,label])=>
       '<div><canvas aria-hidden="true" data-ball="'+type+'"></canvas><b>'+t[type]+
       '</b><small>'+label+'</small></div>').join('');
@@ -2855,7 +2939,7 @@ BalloonPop.Scenery = (() => {
     $('earned').innerHTML=rating(earned);
     title($('earned'),t.star+' '+earned+'/5');
     }
-    $('hearts').innerHTML=[0,1,2].map(n=>icon('heart',n<lives?'':'off')).join('');
+    $('hearts').innerHTML=Array.from({length:Math.max(3,lives)},(_,n)=>icon('heart',n<lives?'':'off')).join('');
     title($('hearts'),t.lives+' '+lives);
     $('arena').classList.toggle('fever',round.fever);
     $('arena').classList.toggle('finale',round.finale);
