@@ -1,7 +1,7 @@
 BalloonPop.Progress = (() => {
   'use strict';
   const {levels, stars, worlds, gate} = BalloonPop;
-  const featKeys=['streak','burst','gold','clean','wave'];
+  const featKeys=['streak','burst','gold','clean','wave','precise','lightning'];
   function clean(raw) {
     // В старом формате каждое поле-массив содержало 25 рекордов.
     // Сохраняем ровно тот максимум, по которому открывались миры.
@@ -14,7 +14,9 @@ BalloonPop.Progress = (() => {
     },0));
     return {
       tap,
-      skin:Number.isInteger(raw?.skin)&&raw.skin>=0&&raw.skin<=40?raw.skin:0,
+      material:Number.isInteger(raw?.material)?raw.material:0,
+      effect:Number.isInteger(raw?.effect)?raw.effect:0,
+      views:worlds.map((_,i)=>Number.isInteger(raw?.views?.[i])&&raw.views[i]>=0&&raw.views[i]<=5?raw.views[i]:-1),
       feats:Object.fromEntries(featKeys.map(k=>[k,Number.isSafeInteger(raw?.feats?.[k])&&raw.feats[k]>0?raw.feats[k]:0])),
       bestRun:Number.isSafeInteger(raw?.bestRun)&&raw.bestRun>0?raw.bestRun:0,
       music:raw?.music!==false,
@@ -36,7 +38,7 @@ BalloonPop.Progress = (() => {
     constructor(platform, notify) {
       this.p = platform;
       this.notify = notify;
-      this.key = (platform.preview?'balloon-pop.preview.v6.':'balloon-pop.v6.') + (platform.sdk.local ? 'local' : platform.user || 'offline');
+      this.key = (platform.preview?'balloon-pop.preview.v601.':'balloon-pop.v601.') + (platform.sdk.local ? 'local' : platform.user || 'offline');
       this.data = clean();
       this.lastWrite = 0;
       this.dirty = this.busy = this.haveCloud = false;
@@ -56,10 +58,10 @@ BalloonPop.Progress = (() => {
       let initial=this.load();
       if (!initial) {
         const previous=version=>{
-          try{return JSON.parse(this.p.storage.getItem(this.key.replace('.v6.',version))||'null');}
+          try{return JSON.parse(this.p.storage.getItem(this.key.replace('.v601.',version))||'null');}
           catch{return null;}
         };
-        initial=previous('.v5.')||previous('.v4.')||previous('.v3.')||previous('.v2.');
+        initial=previous('.v6.')||previous('.v5.')||previous('.v4.')||previous('.v3.')||previous('.v2.');
         if (!initial && !this.p.preview) {
           try { initial=this.p.preferences(previous('.v1.')); } catch {}
         }
@@ -122,6 +124,7 @@ BalloonPop.Progress = (() => {
     }
     collect(g){
       const values={streak:g.counters.chain,burst:g.bestBurst,gold:g.counters.gold,
+        precise:!g.wave&&g.earned&&!g.bombHits&&!g.emptyHits?1:0,lightning:g.bestBolt,
         clean:!g.wave&&g.earned&&!g.bombHits?1:0,wave:g.wave};
       let changed=false;
       for(const k of featKeys)if(values[k]>this.data.feats[k]){
@@ -129,13 +132,17 @@ BalloonPop.Progress = (() => {
       }
       if(changed)this.save(false);
     }
-    get skin(){
-      const id=this.data.skin;
-      return id&&BalloonPop.Park.items(this,0)[id-1]?.open?id:0;
+    choice(key){
+      const id=this.data[key];
+      return BalloonPop.Workshop.allowed(this,key,id)?id:0;
     }
     settings(changes) {
-      if(changes.skin===0||(changes.skin&&BalloonPop.Park.items(this,0).some(item=>item.open&&item.id===changes.skin)))
-        this.data.skin=changes.skin;
+      for(const key of ['material','effect']){
+        if(BalloonPop.Workshop.allowed(this,key,changes[key]))this.data[key]=changes[key];
+      }
+      const {world,view}=changes;
+      if(Number.isInteger(world)&&worlds[world]&&Number.isInteger(view)&&view>=-1&&view<=Math.floor(this.worldStars(world)/5))
+        this.data.views[world]=view;
       if (changes.theme==='modern' || changes.theme==='retro') this.data.theme=changes.theme;
       if (typeof changes.muted==='boolean') this.data.muted=changes.muted;
       if (typeof changes.music==='boolean') this.data.music=changes.music;

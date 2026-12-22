@@ -13,7 +13,7 @@ BalloonPop.Round = (() => {
     constructor(level,sound,random=Math.random) {
       Object.assign(this,{level,sound,random,w:400,h:H,scale:1,
         score:0,combo:0,lives:3,time:levels[level].duration,slow:0,shake:0,
-        bombHits:0,bestBurst:0,festival:0,stageAt:-20,wave:0,misses:0,recordTarget:0,recordAt:-20,lifeAt:-20,
+        emptyHits:0,bestBolt:0,bombHits:0,bestBurst:0,festival:0,stageAt:-20,wave:0,misses:0,recordTarget:0,recordAt:-20,lifeAt:-20,
         speeds:[],groups:0,nextGroup:3.6,windOffset:0,spawned:0,spawnIn:0,nextPulse:PULSE_TIMES[0]+random()*1.5,
         bag:[], balls:[],particles:[],labels:[],waves:[],flare:0,
         counters:Object.fromEntries(counters.map(k=>[k,0]))});
@@ -195,7 +195,7 @@ BalloonPop.Round = (() => {
         // A visible body takes priority over an enlarged touch margin.
         if(nearest>1&&d<nearest){hit=i;nearest=d;}
       }
-      if(hit>=0)this.pop(hit);else this.combo=0;
+      if(hit>=0)this.pop(hit);else {this.emptyHits++;this.combo=0;}
     }
     pop(index){
       const first=this.balls[index];
@@ -211,6 +211,7 @@ BalloonPop.Round = (() => {
         if(source.type==='bolt'){
           // Snapshot once. Each jump selects the nearest remaining visible centre.
           const pool=this.balls.filter(b=>this.visible(b)&&!seen.has(b));
+          this.bestBolt=Math.max(this.bestBolt,pool.filter(b=>b.type!=='bomb').length);
           let from=source;
           const dt=Math.min(.09,.75/Math.max(1,pool.length));
           const start=Math.min(.35,indexInChain*.035);

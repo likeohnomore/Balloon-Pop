@@ -110,58 +110,109 @@
       Art.decor($('decor'),retro(),document.querySelector('.choose').getBoundingClientRect(),
         $('brand').getBoundingClientRect());
     }
-    scenery.layout(scene(),retro(),menu);
+    landscape(scene(),menu);
     if (round && !menu) {
       field.size(round);
       field.draw(round,retro());
     }
     if (page==='help') all('[data-ball]').forEach(el => Art.sample(el,el.dataset.ball,retro()));
   }
-  const park=BalloonPop.Park;
+  const shop=BalloonPop.Workshop;
   const en=()=>Number(t.lang==='en');
-  const album=()=>park.items(progress,en());
-  function parkGoal(){
-    const i=park.milestones.findIndex(n=>n>progress.total);
-    if(i<0)return en()?'Festival complete!':'Фестиваль открыт!';
-    return park.buildings[en()][i]+' · '+(en()?'need ':'ещё ')+(park.milestones[i]-progress.total)+' ★';
+  const album=()=>shop.items(progress,en());
+  const sample=new Scenery($('sampleSky'),$('sampleFx'));
+  let tab=0,world=0,previewFrame=0;
+  function equip(){
+    field.skin=progress.choice('material');
+    field.effect=progress.choice('effect');
   }
-  function showPark(){
-    const items=album(),lang=en(),selectedSkin=progress.skin;
-    $('parkTitle').textContent=(lang?'My park':'Мой парк')+' · '+progress.total+'/125 ★';
-    $('parkClose').setAttribute('aria-label',t.close);
-    $('parkView').innerHTML=park.scene(progress.total);
-    $('parkNext').textContent=parkGoal();
-    $('parkRoad').innerHTML=park.milestones.map((n,i)=>'<span class="'+(progress.total>=n?'built':'')+'">'+
-      (progress.total>=n?'✓ ':'')+park.buildings[lang][i]+' · '+n+'★</span>').join('');
-    $('albumTitle').textContent=(lang?'Balloon album':'Альбом шаров')+' · '+items.filter(i=>i.open).length+'/40';
-    const basic={id:0,mark:'🎈',name:lang?'Classic':'Классика',open:true};
-    $('album').innerHTML=[basic,...items].map(({id,mark,name,hint,open})=>
-      '<button data-skin="'+id+'" aria-pressed="'+(selectedSkin===id)+'" '+(open?'':'disabled')+'>'+
-      '<span>'+mark+'</span><b>'+name+'</b><small>'+
-      (selectedSkin===id?(lang?'✓ Equipped':'✓ Выбрано'):open?(lang?'Equip':'Выбрать'):hint)+'</small></button>').join('');
-    if(!$('park').open){
-      $('park').showModal();
-      $('park').scrollTop=0;
+  function landscape(i,menu){
+    scenery.layout(i,retro(),menu,shop.stage(progress,levels[i].world));
+  }
+  function preview(now){
+    const sec=tab===0?(Art.reduced?0:now/1000):Art.reduced?1.18:(now/1000)%1.9;
+    Art.preview($('sampleBall'),retro(),field.skin,field.effect,sec,tab===1);
+    if(!Art.reduced&&$('studio').open&&tab<2)previewFrame=requestAnimationFrame(preview);
+  }
+  function display(){
+    const lang=en(),count=shop.count(progress);
+    const tabs=lang?['Material','Pop','Worlds','Mastery']:['Материал','Хлопок','Миры','Мастерство'];
+    $('studioTitle').textContent=(lang?'Workshop':'Мастерская')+' · '+progress.total+' ★';
+    $('studioClose').setAttribute('aria-label',t.close);
+    $('tabs').innerHTML=tabs.map((name,i)=>'<button data-tab="'+i+'" aria-pressed="'+(i===tab)+'">'+name+'</button>').join('');
+    const grid=$('choicesGrid');
+    grid.dataset.tab=tab;
+    let caption='',html='';
+    const card=(id,name,hint,on,enabled)=>'<button data-id="'+id+'" aria-pressed="'+on+'" '+(enabled?'':'disabled')+'><b>'+name+'</b><small>'+hint+'</small></button>';
+    if(tab<2){
+      const key=tab?'effect':'material';
+      const names=(tab?shop.effects:shop.materials)[lang].split(' ');
+      caption=platform.preview?(lang?'Playtest · all styles available':'Тест · все стили доступны'):
+        (lang?'Achievements: ':'Достижения: ')+count+'/'+album().length;
+      html=names.map((name,i)=>{
+        const ok=shop.allowed(progress,key,i),on=progress.choice(key)===i;
+        const hint=on?(lang?'✓ Equipped':'✓ Выбрано'):ok?(lang?'Select':'Выбрать'):(lang?'Earn ':'Ещё ')+(shop.costs[key][i]-count)+(lang?' badges':' нагр.');
+        return card(i,name,hint,on,ok);
+      }).join('');
+    }else if(tab===2){
+      const stars=progress.worldStars(world);
+      const landmarks=lang?['Windmill','Sailboat','Airship','Lodge','Big top']:['Мельница','Парусник','Дирижабль','Шале','Шатёр'];
+      const options=lang?['Original',world<3?'Birds':'Stars',landmarks[world],'Kites','Twilight','Lights']:
+        ['Исходный',world<3?'Птицы':'Звёзды',landmarks[world],'Змеи','Сумерки','Огоньки'];
+      caption='<button data-step="-1">◀</button>'+worldName(world)+' · '+stars+'/25 ★<button data-step="1">▶</button>';
+      html=card(-1,lang?'Auto':'Авто',options[Math.floor(stars/5)],progress.data.views[world]===-1,true)+
+        options.map((name,i)=>card(i,name,i*5+' ★',progress.data.views[world]===i,stars>=i*5)).join('');
+    }else{
+      caption=(lang?'Achievements: ':'Достижения: ')+count+'/'+album().length;
+      html=album().map(a=>'<div class="'+(a.open?'done':'')+'"><b>'+(a.open?'✓ ':'')+a.name+'</b><small>'+a.hint+'</small></div>').join('');
+    }
+    $('caption').innerHTML=caption;
+    grid.innerHTML=html;
+    $('bench').hidden=tab===3;
+    $('sampleBall').hidden=tab===2;
+    cancelAnimationFrame(previewFrame);
+    sample.run(false);
+    if(tab<3){
+      sample.layout(world*5,retro(),true,shop.stage(progress,world));
+      sample.run(true);
+      if(tab<2)preview(0);
     }
   }
-  $('parkClose').onclick=()=>$('park').close();
-  $('parkOpen').onclick=$('rewards').onclick=showPark;
-  $('album').onclick=e=>{
+  function openStudio(){
+    equip();
+    world=levels[scene()].world;
+    $('studio').showModal();display();$('studio').scrollTop=0;
+  }
+  $('studioClose').onclick=()=>$('studio').close();
+  $('studio').onclose=()=>{sample.run(false);cancelAnimationFrame(previewFrame);redraw();};
+  $('studioOpen').onclick=$('rewards').onclick=openStudio;
+  $('studio').addEventListener('click',e=>{
     const button=e.target.closest('button');
     if(!button||button.disabled)return;
-    const skin=Number(button.dataset.skin);
-    progress.settings({skin});
-    field.skin=progress.skin;
-    showPark();
-    $('album').querySelector('[aria-pressed=true]').focus({preventScroll:true});
-  };
+    const d=button.dataset;
+    if('tab' in d)tab=Number(d.tab);
+    else if('step' in d)world=(world+Number(d.step)+5)%5;
+    else if('id' in d){
+      if(tab===2)progress.settings({world,view:Number(d.id)});
+      else progress.settings({[tab?'effect':'material']:Number(d.id)});
+      equip();
+    }else return;
+    display();
+    const key=Object.keys(d)[0];
+    $('studio').querySelector('[data-'+key+'="'+d[key]+'"]')?.focus({preventScroll:true});
+  });
   function rewards(previous,total){
     progress.collect(round);
-    const fresh=album().filter((item,i)=>item.open&&!previous[i].open);
-    const built=park.buildings[en()].filter((_,i)=>total<park.milestones[i]&&progress.total>=park.milestones[i]);
-    const prizes=[...built,...fresh.map(item=>item.mark+' '+item.name)];
-    $('rewards').textContent=(prizes.length?(en()?'Unlocked: ':'Открыто: ')+prizes.join(' · '):parkGoal())+
-      (en()?'  › Park':'  › В парк');
+    const old=previous.filter(a=>a.open).length;
+    const fresh=album().filter((a,i)=>a.open&&!previous[i].open);
+    const prizes=fresh.map(a=>a.name);
+    for(const key of ['material','effect']){
+      const names=(key==='material'?shop.materials:shop.effects)[en()].split(' ');
+      shop.costs[key].forEach((cost,i)=>{if(old<cost&&old+fresh.length>=cost)prizes.push(names[i]);});
+    }
+    const now=progress.worldStars(round.config.world);
+    if(Math.floor((now-progress.total+total)/5)<Math.floor(now/5))prizes.push(en()?'New scenery':'Новый пейзаж');
+    $('rewards').textContent=(prizes.length?(en()?'Unlocked: ':'Открыто: ')+prizes.join(' · ')+' › ':'')+(en()?'Workshop':'Мастерская');
   }
   function screen(next) {
     page = next;
@@ -172,7 +223,7 @@
     $('arena').inert = dialog;
     for (const id of ['help','pause','result']) show(id+'Card',page===id);
     show('tools', page!=='help' && page!=='result');
-    show('parkOpen',page==='menu');
+    show('studioOpen',page==='menu');
     show('music',page==='menu'||page==='pause');
     show('help',page==='menu'); show('pause',page==='game');
     if (page==='menu') renderMenu();
@@ -182,7 +233,7 @@
     sync();
   }
   function renderMenu(){
-    $('parkOpen').textContent=(en()?'Park':'Парк')+' · '+progress.total+' ★';
+    $('studioOpen').textContent=en()?'Workshop':'Мастерская';
     $('campaign').setAttribute('aria-pressed',String(!continuous));
     $('endless').setAttribute('aria-pressed',String(continuous));
     show('tour',!continuous); show('marathon',continuous);
@@ -315,7 +366,7 @@
   function start(i) {
     if(!continuous&&!progress.open(i))return home();
     selected=i;
-    field.skin=progress.skin;
+    equip();
     const wave=initialWave();
     round=continuous?Round.endless(effect,progress.data.bestRun,Math.random,wave):new Round(i,effect);
     $('hint').textContent=continuous?t.details[round.special]||t.penalty:hint(i);
@@ -420,7 +471,7 @@
       }
       lastWorld=round.config.world;
       document.body.classList.toggle('dark',round.config.night);
-      scenery.layout(round.scene,retro(),false);
+      landscape(round.scene,false);
     }
     if(!$('fadeSky').hidden){
       $('fadeSky').style.opacity=Math.max(0,1-round.elapsed/1.35);
@@ -461,7 +512,7 @@
   title($('field'),t.live);
   progress = new Progress(platform, notifyStorage);
   await progress.init();
-  field.skin=progress.skin;
+  equip();
   style();
   selected=progress.initialLevel;
   continuous=platform.preview;
@@ -507,7 +558,7 @@
     if (playing) audio.unlock();
   };
   window.addEventListener('keydown',e=>{
-    if ($('park').open)return;
+    if ($('studio').open)return;
     if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || locks.size) return;
     if (e.code==='KeyP' || e.code==='Escape') {
       if (page==='game') pause();
@@ -526,7 +577,7 @@
     if(!record&&round.newBest)progress.rememberRun(round.score);
     hud();checkpoint();
   });
-  function resized(){redraw();}
+  function resized(){redraw();if($('studio').open)display();}
   window.addEventListener('resize',resized);
   document.addEventListener('fullscreenchange',resized);
   ready=true;

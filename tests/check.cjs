@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
 const context=vm.createContext({setTimeout,clearTimeout,console,URLSearchParams});
-for(const name of ['levels','lang','park','flow','round','platform','progress','sprites']){
+for(const name of ['levels','lang','workshop','flow','round','platform','progress','sprites']){
   const filename=path.resolve(__dirname,'..','src',name+'.js');
   vm.runInContext(fs.readFileSync(filename,'utf8'),context,{filename});
 }
@@ -68,7 +68,7 @@ test('Перенос лучших рекордов из Rev_02, без пере�
   const p=await init(platform(false,db));
   assert.equal(p.worldStars(0),12);assert.ok(p.open(5));assert.equal(p.load('.round'),null);
   assert.equal(p.data.theme,'retro');assert.ok(p.data.muted);
-  assert.deepEqual(Object.keys(p.data).sort(),['bestRun','feats','modified','music','muted','skin','tap','theme']);
+  assert.deepEqual(Object.keys(p.data).sort(),['bestRun','effect','feats','material','modified','music','muted','tap','theme','views']);
   assert.equal(db.get('balloon-pop.v2.local'),legacy);
   p.finish(1,21);assert.equal(p.records[1],50);
   p.settings({mode:'anything',theme:'modern'});
@@ -77,7 +77,7 @@ test('Перенос лучших рекордов из Rev_02, без пере�
   let written;
   Object.assign(remote,{player:{},read:async()=>JSON.parse(legacy),write:async data=>{written=data;}});
   const q=await init(remote);await q.flush();clearTimeout(q.timer);
-  assert.deepEqual(Object.keys(written).sort(),['bestRun','feats','modified','music','muted','skin','tap','theme']);
+  assert.deepEqual(Object.keys(written).sort(),['bestRun','effect','feats','material','modified','music','muted','tap','theme','views']);
   assert.equal(written.tap[1],50);
 });
 function put(g,type,x,y=320){
@@ -393,29 +393,28 @@ test('Бонусы появляются в первом раунде по одн
   assert.equal(hearts,1);assert.equal(bolts,1);
 });
 
-const Park=vm.runInContext('BalloonPop.Park',context);
-test('Rev_05 → Rev_06: звёзды открывают парк и альбом, сохраняя исходные данные',async()=>{
+const Workshop=vm.runInContext('BalloonPop.Workshop',context);
+test('Rev_05 → Rev_06: звёзды открывают достижения, сохраняя исходные данные',async()=>{
   const db=new Map(),old=JSON.stringify({tap:[2150],theme:'retro',bestRun:9000});
   db.set('balloon-pop.v5.local',old);
   const p=await init(platform(false,db));
   assert.equal(p.total,5);assert.equal(p.data.theme,'retro');assert.equal(p.data.bestRun,9000);
-  assert.equal(Park.items(p,0).filter(i=>i.open).length,1);
-  p.settings({skin:2});assert.equal(p.skin,0);
-  p.settings({skin:1});assert.equal((await init(platform(false,db))).skin,1);
+  assert.equal(Workshop.items(p,0).filter(i=>i.open).length,1);
+  p.settings({material:2});assert.equal(p.choice('material'),0);
+  p.settings({material:1});assert.equal((await init(platform(false,db))).choice('material'),1);
   assert.equal(db.get('balloon-pop.v5.local'),old);
   assert.equal((await init(platform(true,db))).total,0);
 });
-test('Восемь этапов парка. Повторный результат не удваивает звёзды',async()=>{
+test('Повторный результат не удваивает звёзды',async()=>{
   const p=await init(platform());
-  for(const n of Park.milestones)assert.notEqual(Park.scene(n-1),Park.scene(n));
   levels.forEach((l,i)=>p.finish(i,l.goals[4]));
   p.finish(0,2500);assert.equal(p.total,125);
-  assert.equal(Park.items(p,0).filter(i=>i.open).length,30);
-  const g=make();g.score=2200;g.counters.chain=50;g.counters.gold=10;g.bestBurst=16;
-  p.collect(g);p.collect(endless(10));p.collect(make());
+  assert.equal(Workshop.items(p,0).filter(i=>i.open).length,31);
+  const g=make();g.score=2200;g.bestBolt=20;g.counters.chain=100;g.counters.gold=10;g.bestBurst=16;
+  p.collect(g);p.collect(endless(20));p.collect(make());
   for(const lang of [0,1]){
-    const all=Park.items(p,lang);
-    assert.equal(all.length,40);assert.ok(all.every(i=>i.open&&i.name&&i.hint&&i.mark));
+    const all=Workshop.items(p,lang);
+    assert.equal(all.length,45);assert.ok(all.every(i=>i.open&&i.name&&i.hint));
   }
 });
 test('Возвращённая сердцем жизнь не скрывает попадание в бомбу',async()=>{
@@ -430,4 +429,39 @@ test('Синхронизация объединяет достижения по 
   Object.assign(remote,{player:{},read:async()=>({feats:{burst:6,streak:38}}),write:async()=>{}});
   const p=await init(remote);clearTimeout(p.timer);
   assert.equal(p.data.feats.burst,14);assert.equal(p.data.feats.streak,38);
+});
+
+test('Rev_06: старые наклейки сняты, достижения и лучшие результаты остаются',async()=>{
+  const db=new Map(),old=JSON.stringify({skin:4,tap:[2150],feats:{burst:14,streak:35}});
+  db.set('balloon-pop.v6.local',old);
+  const p=await init(platform(false,db));
+  assert.equal(Workshop.count(p),5);assert.equal(p.choice('material'),0);
+  assert.equal(Workshop.stage(p,0),1);assert.equal(Workshop.stage(p,1),0);
+  p.settings({material:2,effect:2,world:0,view:0});
+  p.settings({material:7,effect:9,world:0,view:5});
+  const restored=await init(platform(false,db));
+  assert.equal(restored.choice('material'),2);assert.equal(restored.choice('effect'),2);
+  assert.equal(Workshop.stage(restored,0),0);
+  restored.settings({world:0,view:-1});assert.equal(Workshop.stage(restored,0),1);
+  assert.equal(db.get('balloon-pop.v6.local'),old);
+});
+test('Во всех мирах пять ступеней, выбор пейзажей независим',async()=>{
+  const p=await init(platform());
+  for(let w=0;w<5;w++){
+    for(let i=0;i<5;i++){
+      p.finish(w*5+i,levels[w*5+i].goals[4]);assert.equal(Workshop.stage(p,w),i+1);
+    }
+    p.settings({world:w,view:w});
+  }
+  for(let w=0;w<5;w++)assert.equal(Workshop.stage(p,w),w);
+  for(const key of ['material','effect'])
+    Workshop.costs[key].forEach((_,i)=>assert.ok(Workshop.allowed(p,key,i)));
+});
+
+test('Промах не даёт Снайпера, молния учитывает безопасные цели',async()=>{
+  const p=await init(platform()),g=make();
+  g.input(200,100);put(g,'bolt',100);
+  for(let i=0;i<20;i++)put(g,'normal',150+i*9);
+  put(g,'bomb',110);g.pop(0);p.collect(g);
+  assert.equal(p.data.feats.precise,0);assert.equal(p.data.feats.lightning,20);
 });

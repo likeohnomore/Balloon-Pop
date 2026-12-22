@@ -8,7 +8,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <script defer src="src/levels.js"></script>
-  <script defer src="src/park.js"></script>
+  <script defer src="src/workshop.js"></script>
   <script defer src="src/lang.js"></script>
   <script defer src="src/platform.js"></script>
   <script defer src="src/progress.js"></script>
@@ -57,14 +57,13 @@
     <button id="pause" class="round" data-title="pause" data-icon="pause" hidden></button>
   </nav>
 
-  <button id="parkOpen" class="round" hidden></button>
-  <dialog id="park" class="panel dialog" aria-labelledby="parkTitle">
-    <header><h2 id="parkTitle"></h2><button id="parkClose" class="round">×</button></header>
-    <div id="parkView"></div>
-    <p id="parkNext"></p>
-    <div id="parkRoad"></div>
-    <h3 id="albumTitle"></h3>
-    <div id="album"></div>
+  <button id="studioOpen" class="round" hidden></button>
+  <dialog id="studio" class="panel dialog" aria-labelledby="studioTitle">
+    <header><h2 id="studioTitle"></h2><button id="studioClose" class="round">×</button></header>
+    <nav id="tabs"></nav>
+    <div id="bench"><canvas id="sampleSky"></canvas><canvas id="sampleFx"></canvas><canvas id="sampleBall"></canvas></div>
+    <p id="caption"></p>
+    <div id="choicesGrid"></div>
   </dialog>
   <section id="menu" hidden>
     <h1><canvas id="brand" role="img" aria-label="Balloon Pop: Modern &amp; Retro"></canvas></h1>
