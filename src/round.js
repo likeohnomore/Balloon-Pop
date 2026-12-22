@@ -185,7 +185,7 @@ BalloonPop.Round = (() => {
       if(this.ended)return;
       if(this.hidden(x,y))return;
       // Pending strikes are still drawn above live balloons.
-      if(this.waves.some(w=>w.delay>0&&w.ghost&&Math.hypot(x-w.ghost.x,y-w.ghost.y)<=w.ghost.r))return;
+      if(this.waves.some(w=>w.delay>0&&w.ghost?.type==='bomb'&&Math.hypot(x-w.ghost.x,y-w.ghost.y)<=w.ghost.r))return;
       let hit=-1,nearest=1.27;
       for(let i=this.balls.length-1;i>=0;i--){
         const b=this.balls[i],d=Math.hypot(x-b.x,y-b.y)/b.r;
@@ -196,7 +196,10 @@ BalloonPop.Round = (() => {
         // A visible body takes priority over an enlarged touch margin.
         if(nearest>1&&d<nearest){hit=i;nearest=d;}
       }
-      if(hit>=0)this.pop(hit);else {this.emptyHits++;this.combo=0;}
+      if(hit>=0)this.pop(hit);
+      else if(!this.bursts.some(p=>p.age<0&&Math.hypot(x-p.b.x,y-p.b.y)<=p.b.r)){
+        this.emptyHits++;this.combo=0;
+      }
     }
     pop(index){
       const first=this.balls[index];
@@ -224,7 +227,7 @@ BalloonPop.Round = (() => {
             pool.splice(pool.indexOf(next),1);
             hop++;
             const delay=start+hop*dt;
-            lastStrike=delay;
+            lastStrike=Math.max(lastStrike,delay);
             this.waves.push({type:'bolt',x:from.x,y:from.y,links:[{x:next.x,y:next.y}],
               life:.46,delay,ghost:{...next}});
             seen.add(next);
@@ -264,6 +267,14 @@ BalloonPop.Round = (() => {
             }
             break;
         }
+        // Keep ordinary targets visible until a travelling spark reaches them.
+        if(source.type==='rocket'||source.type==='rainbow'){
+          for(const b of near)if(!Round.powers[b.type]){
+            const arrival=wave.delay+.285;
+            times.set(b,arrival);
+            lastStrike=Math.max(lastStrike,arrival);
+          }
+        }
         wave.links=near.map(b=>({x:b.x,y:b.y,color:b.color}));
         this.waves.push(wave);
         for(const target of near){seen.add(target);queue.push(target);}
@@ -290,7 +301,7 @@ BalloonPop.Round = (() => {
     award(b,delay,single,waiting=false){
       if(b.shell)this.crack(b,delay);
       const bad=b.type==='bomb';
-      let label;
+      let label,gained=false;
       if(bad){
         this.bombHits++;this.lives--;this.lifeAt=this.clock;this.combo=0;this.shake=.21;label='−1';
       }else{
@@ -308,18 +319,17 @@ BalloonPop.Round = (() => {
         const value=points[b.type]*Math.min(5,this.combo);
         this.score+=value;label='+'+value;
         if(b.type==='heart'){
-          if(this.lives<5){this.lives++;label='+1 ♥';}
-          if(!single&&label==='+1 ♥')this.labels.push({x:b.x,y:clamp(b.y,65,H-32),delay,life:.95,text:label});
+          if(this.lives<5){this.lives++;gained=true;label='+1 ♥';}
+          if(!single&&gained)this.labels.push({x:b.x,y:clamp(b.y,65,H-32),delay,life:.95,text:label});
         }
         if(b.type==='ice')this.slow=3.5;
-        if(b.type==='gold')this.shake=.06;
       }
       this.sound(b.type,this.combo,delay);
       if(single)this.labels.push({x:b.x, y:clamp(b.y,65,H-32), delay:delay+.085, life:.66, text:label, bad});
-      this.spray(b,waiting?delay:0,bad);
+      this.spray(b,waiting?delay:0,bad,gained);
     }
-    spray(b,delay,bad){
-      if(!bad)this.bursts.push({b,age:-delay});
+    spray(b,delay,bad,gained=false){
+      this.bursts.push({b,age:-delay,gained});
       // Consume the same random draws as Rev_07 so visuals do not change gameplay.
       for (let i = 0; i < 13; i++) {
         const a = i * 2.4, speed = 80 + this.random() * 130;

@@ -1,4 +1,4 @@
-// Запуск из Rev_08 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_08_01 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
@@ -554,4 +554,26 @@ test('Молния откладывает итог цепи до последн�
   g.pop(0);assert.equal(g.counters.pops,11);
   assert.ok(g.labels[0].delay>g.waves.at(-1).delay);
   advance(g,2);assert.equal(g.bursts.length+g.labels.length+g.waves.length,0);
+});
+
+test('Сердце летит в HUD только при фактической прибавке жизни',()=>{
+  const g=make();g.lives=4;
+  for(let i=0;i<2;i++){put(g,'heart',100);g.pop(0);}
+  assert.equal(g.lives,5);
+  assert.equal(g.bursts[0].gained,true);assert.equal(g.bursts[1].gained,false);
+  assert.equal(g.snapshot().bursts,undefined);
+});
+test('Три ракеты сохраняют цели до прилёта, повторный тап не сбивает серию',()=>{
+  const g=make();put(g,'rocket',50);
+  for(let i=1;i<=4;i++)put(g,'normal',50+i*70);
+  g.pop(0);assert.equal(g.waves[0].links.length,3);assert.equal(g.combo,4);
+  assert.equal(g.bursts.filter(p=>p.age<0).length,3);
+  g.input(120,320);assert.equal(g.combo,4);
+  advance(g,1);assert.equal(g.waves.length+g.bursts.length,0);
+});
+test('Вспышка бомбы появляется при нажатии, но не при разряде молнии',()=>{
+  const g=make();put(g,'bolt',100);put(g,'bomb',200);g.pop(0);
+  assert.equal(g.bursts.length,1);assert.equal(g.lives,3);
+  put(g,'bomb',200);g.pop(0);assert.equal(g.lives,2);
+  assert.equal(g.bursts.at(-1).b.type,'bomb');
 });

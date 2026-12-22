@@ -192,10 +192,10 @@ BalloonPop.Art = (() => {
   // Эффекты на краях поля сохраняют контраст вокруг самих целей.
   function ripple(c,w,retro,skin){
     if(w.delay>0){
-      if(w.ghost)drawBall(c,w.ghost,retro,false,0,skin);
+      if(w.ghost?.type==='bomb')drawBall(c,w.ghost,retro,false,0,skin);
       return;
     }
-    const f=1-w.life/.46,r=w.r*(reduced?1:1-(1-f)**3);
+    const f=1-w.life/.46;
     c.save();c.translate(w.x,w.y);c.globalAlpha=1-f;
     if(w.type==='bolt'){
       const dx=w.links[0].x-w.x,dy=w.links[0].y-w.y;
@@ -220,33 +220,7 @@ BalloonPop.Art = (() => {
       c.restore();return;
     }
     c.lineCap='round';
-    for(const target of w.links){
-      const k=reduced?1:Math.min(1,f*4);
-      const dx=(target.x-w.x)*k,dy=(target.y-w.y)*k;
-      c.beginPath();c.moveTo(0,0);c.lineTo(dx,dy);
-      c.lineWidth=8;c.strokeStyle=retro?lcd:target.color;c.stroke();
-      c.lineWidth=3;c.strokeStyle=retro?'#ffe191':'white';c.stroke();
-      sparkle(c,dx,dy,9,c.strokeStyle);
-    }
-    if(w.type!=='pulse'){
-      if(w.type==='vortex'){
-        c.strokeStyle=retro?lcd:'#9dffff';c.lineWidth=6;
-        c.beginPath();c.arc(0,0,w.r*(reduced ? .5 : 1-f),0,TAU);c.stroke();
-      }
-      c.restore();return;
-    }
-    circle(c,0,0,r,retro?'#ffd66c42':'#a983ff55');
-    c.strokeStyle=retro?lcd:'#6541e9';c.lineWidth=9;
-    if(retro)c.setLineDash([12,7]);
-    c.stroke();
-    c.strokeStyle=retro?'#ffe191':'#fff79c';c.lineWidth=3;c.stroke();
-    c.beginPath();c.arc(0,0,r*.82,0,TAU);c.stroke();
-    if(!reduced)for(let i=0;i<12;i++){
-      c.rotate(TAU/12);
-      c.translate(0,r*.92);
-      path(c,'M-3 -10L4 -16L1 -8H6L-4 4L-1 -5H-6Z',retro?lcd:'#fff99a',retro?null:'#6a28d7',1.3);
-      c.translate(0,-r*.92);
-    }
+    BalloonPop.Special.links(c,w,retro,f);
     c.restore();
   }
 
@@ -453,6 +427,7 @@ BalloonPop.Art = (() => {
       if(mark)path(c,mark,null,lcd,4);
     }
     const light=retro?'#ffd66c':'#fff';
+    if(!popping)BalloonPop.Special.flight(c,b,retro,t);
     if(type==='vortex'){
       c.rotate(reduced?0:-t*3);
       path(c,'M1 0C6 -5 11 4 4 9C-8 17 -20 1 -11 -10C0 -24 22 -13 19 5Q17 17 4 21',null,retro?lcd:light,5);
@@ -473,10 +448,18 @@ BalloonPop.Art = (() => {
       circle(c,-16,10,5,light);circle(c,16,10,5,light);
     }
     if(type==='heart'){
+      if(!reduced){
+        const beat=1+.13*Math.pow(Math.max(0,Math.sin(t*5)),6);
+        c.scale(beat,beat);
+      }
       path(c,'M0 19L-16 3C-29 -12 -10 -24 0 -12C10 -24 29 -12 16 3Z',light,retro?lcd:'#ac1444',3);
       path(c,'M0 -7V8M-7 0H7',null,retro?lcd:'#e91e56',4);
     }
     if(type==='pulse'){
+      if(!reduced){
+        const beat=1+.12*Math.sin(t*6);
+        c.scale(beat,beat);
+      }
       circle(c,0,0,15,retro?lcd:'#381d79');
       sparkle(c,0,0,14,light);
       c.beginPath();c.arc(0,0,21,0,TAU);c.strokeStyle=retro?lcd:'#ffe34a';c.lineWidth=3;c.stroke();
@@ -541,7 +524,12 @@ BalloonPop.Art = (() => {
       if(shade&&!reduced){
         c.fillStyle='rgba(10,14,44,'+(.32*shade)+')';c.fillRect(0,0,g.w,g.h);
       }
-      for(const burst of g.bursts)pop(c,burst.b,burst.age,retro,this.skin,g.zen);
+      BalloonPop.Special.backdrop(c,g,retro);
+      for(const {b,age} of g.bursts){
+        if(age<0){drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);continue;}
+        if(b.type!=='bomb')pop(c,b,age,retro,this.skin,g.zen);
+        if(b.type!=='normal')BalloonPop.Special.impact(c,b,age,retro);
+      }
       for(const b of g.balls)trail(c,b,retro);
       for (const b of g.balls) if(!BalloonPop.Round.foreground(b.type))drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);
       for (const b of g.balls) if(BalloonPop.Round.foreground(b.type))drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);

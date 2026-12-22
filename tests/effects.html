@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balloon Pop · Спецшары</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101933;color:#f8fbff;font:600 16px/1.35 "Segoe UI",sans-serif}
+main{width:min(100%,650px);margin:auto;padding:12px}nav,header,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{margin-bottom:10px}small{color:#93ebdd;letter-spacing:1px}button,select{font:inherit;padding:10px;border:none;border-radius:12px;color:#192947;background:#e4ebff;cursor:pointer}
+select{flex:1;min-width:0}#go{background:#89ebd7}section{margin:12px 0;position:relative;overflow:hidden;height:clamp(335px,calc(100dvh - 211px),760px);border-radius:18px;background:#1d2c50}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#play{pointer-events:auto;touch-action:none;cursor:crosshair}
+#hearts,#score{position:absolute;top:10px;padding:5px 12px;border-radius:18px;background:#111936bf;pointer-events:none}
+#hearts{left:10px;color:#ff789b}#score{right:10px}#hint{font-size:14px;color:#c3d0f0;flex:1}#theme{font-size:14px}#fx[hidden]{display:none}
+</style>
+<main><header><small>BALLOON POP · 08.01</small><button id="theme">Modern</button></header>
+<nav><select id="type" aria-label="Спецшар"></select><button id="go">Запустить</button></nav>
+<section><canvas id="sky"></canvas><canvas id="weather"></canvas><canvas id="play"></canvas>
+<span id="hearts"></span><span id="score"></span><canvas id="fx"></canvas></section>
+<footer><span id="hint"></span><button id="reset">Сброс</button></footer></main>
+<script>/*ENGINE*/</script>
+<script>
+const $=id=>document.getElementById(id);
+const {Art,Scenery,Special,Round}=BalloonPop;
+const field=new Art.Field($('play')),sky=new Scenery($('sky'),$('weather'));
+field.cascade='Цепь';
+const types={
+  bolt:['Молния','Разряд проходит через все цели. Бомба обезврежена.'],
+  vortex:['Вихрь','Вихрь собирает соседей. Попробуйте затем нажать фиолетовый взрыв.'],
+  ice:['Заморозка','Следите за инеем у краёв поля и его таянием.'],
+  bomb:['Бомба','Фитиль, вспышка и дым. Здесь можно без риска нажать на бомбу.'],
+  pulse:['Взрыв','Золотое кольцо показывает радиус действия.'],
+  rocket:['Фейерверк','Три искры летят к ближайшим целям.'],
+  rainbow:['Радуга','Волна соединяет шары цвета ближайшей обычной цели.'],
+  heart:['Жизнь','Сердце летит к индикатору жизней.'],
+  gold:['Золото','Золотые искры указывают на счёт.'],
+  neon:['Неон','Светящийся ромб разлетается на грани.'],
+  frozen:['Броня','Первое нажатие раскалывает броню, второе лопает шар.']
+};
+for(const [id,[name]] of Object.entries(types))$('type').add(new Option(name,id));
+let g,retro=false,focus,last=performance.now();
+function reset(){
+  const type=$('type').value;
+  $('hint').textContent=types[type][1];
+  g=new Round(20,()=>{},()=>.4);
+  field.size(g);sky.layout(20,retro,false);
+  g.emit=()=>{};g.spawnIn=90;g.time=44;
+  const add=(name,u,y,i)=>{
+    const b=g.ball(name,g.w*u,y);
+    b.vy=0;b.amp=0;b.phase=i;
+    b.color=Round.powers[name]||({heart:'#ee2265'})[name]||b.color;
+    if(name==='normal')b.color=Round.colors[i%3];
+    b.r=Math.min(g.w*.075,35);
+    g.balls.push(b);return b;
+  };
+  [[.17,160],[.62,121],[.84,232],[.25,351],[.76,395],[.38,514],[.14,596],[.69,605]].forEach(([u,y],i)=>{
+    add(i===6&&type==='bolt'?'bomb':i===4&&type==='vortex'?'pulse':'normal',u,y,i);
+  });
+  focus=add(type,.5,318,9);focus.r*=1.32;
+}
+$('type').onchange=reset;$('reset').onclick=reset;
+$('theme').onclick=()=>{retro=!retro;$('theme').textContent=retro?'Retro':'Modern';reset();};
+$('go').onclick=()=>{if(!g.balls.includes(focus))reset();g.pop(g.balls.indexOf(focus));};
+$('play').onpointerdown=e=>{
+  const r=$('play').getBoundingClientRect();
+  g.input((e.clientX-r.left)*g.w/r.width,(e.clientY-r.top)*g.h/r.height);
+};
+function tick(now){
+  const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
+  g.time=44;g.step(dt);g.time=44-(now/1000)%8;
+  field.draw(g,retro);
+  $('hearts').textContent='♥'.repeat(g.lives);$('score').textContent='Счёт '+g.score;
+  Special.rewards($('fx'),$('play'),g,retro,$('hearts'),$('score'));
+  requestAnimationFrame(tick);
+}
+window.onresize=reset;reset();requestAnimationFrame(tick);
+</script></html>

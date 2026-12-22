@@ -298,6 +298,7 @@
   }
   function screen(next) {
     page = next;
+    show('rewardFx',false);
     show('loading',false);
     const menu=page==='menu' || page==='help', dialog=page!=='menu' && page!=='game';
     show('menu',menu); show('arena',!menu); show('overlay',dialog);
@@ -614,6 +615,8 @@
     music.update(round,retro(),progress.data.music);
     field.draw(round,retro());
     hud();
+    if(!round.zen)BalloonPop.Special.rewards($('rewardFx'),pad,round,retro(),
+      $('hearts').children[round.lives-1]||$('hearts'),$('points').textContent?$('points'):$('mission'));
     frame=requestAnimationFrame(tick);
   }
 
