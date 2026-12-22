@@ -4,6 +4,7 @@ BalloonPop.Workshop=(()=>{
     'Ромашка Яблоко Мёд Пчела Солнце Волна Ракушка Краб Кит Якорь Такси Ракета Кофе Планета Авиация Снежок Ёлочка Пингвин Лёд Лиса Луна Комета Маска Музыка Салют Корона Тритон Замок Эверест Звездопад Искра Огонь Алмаз Вишня Радуга Вулкан Клевер Призрак Сатурн Кубок Снайпер Громовержец Виртуоз Марафонец Легенда',
     'Daisy Apple Honey Bee Sun Wave Seashell Crab Whale Anchor Taxi Rocket Coffee Planet Flight Snow Pine Penguin Ice Fox Moon Comet Mask Music Fireworks Crown Trident Castle Everest Starlight Spark Flame Diamond Cherry Rainbow Volcano Clover Ghost Saturn Cup Sniper Thunder Virtuoso Marathon Legend'
   ].map(s=>s.split(' '));
+  const symbols=Array.from('🌼🍎🍯🐝☀🌊🐚🦀🐋⚓🚕🚀☕🌎✈⛄🌲🐧❄🦊🌙☄🎭🎵🎆👑🔱🏰🏔🌠✨🔥💎🍒🌈🌋🍀👻🪐🏆🎯⚡🎩🏅🏆');
   const materials=['Классика Стекло Хром Неон Кристалл Космос Шёлк Золото','Classic Glass Chrome Neon Crystal Cosmos Silk Gold'];
   const effects=['Капли Конфетти Искры Звёзды Пиксели','Drops Confetti Sparks Stars Pixels'];
   const costs={material:[0,0,3,7,12,18,24,30],effect:[0,0,2,6,10]};
@@ -35,5 +36,5 @@ BalloonPop.Workshop=(()=>{
     const max=Math.floor(p.worldStars(w)/5);
     return p.data.views[w]<0?max:Math.min(max,p.data.views[w]);
   }
-  return {items,count,costs,allowed,stage,materials,effects};
+  return {symbols,items,count,costs,allowed,stage,materials,effects};
 })();

@@ -1,4 +1,4 @@
-// Запуск из Rev_09_03 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_10 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
@@ -667,7 +667,7 @@ test('Параллакс симметричен по краям, ближний 
 
 test('GitHub Pages запускает игру без SDK и отделяет тестовый прогресс',async()=>{
   for(const preview of [true,false]){
-    const scope={BalloonPop:{},location:{hostname:'likeohnomore.github.io',pathname:'/Balloon-Pop/rev-09-03/',
+    const scope={BalloonPop:{},location:{hostname:'likeohnomore.github.io',pathname:'/Balloon-Pop/rev-10-game/',
       protocol:'https:',search:preview?'?preview=1':''},window:{},navigator:{language:'ru'},URLSearchParams,
       document:{documentElement:{hasAttribute:()=>false}}};
     vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/platform.js'),'utf8'),scope);
@@ -676,5 +676,14 @@ test('GitHub Pages запускает игру без SDK и отделяет т
     assert.equal(p.sdk.local,true);
     assert.equal(p.preview,preview);
     assert.equal(new Progress(p,()=>{}).key.includes('.preview.'),preview);
+  }
+});
+
+test('У каждого достижения есть значок с тем же номером в обеих локализациях',async()=>{
+  const p=await init(platform()), shop=vm.runInContext('BalloonPop.Workshop',context);
+  for(const lang of [0,1]){
+    const items=shop.items(p,lang);
+    assert.equal(items.length,shop.symbols.length);
+    items.forEach(item=>assert.ok(shop.symbols[item.id-1]&&item.name));
   }
 });

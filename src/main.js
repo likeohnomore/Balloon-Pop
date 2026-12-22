@@ -165,7 +165,7 @@
         options.map((name,i)=>card(i,name,i*5+' ★',progress.data.views[world]===i,stars>=i*5)).join('');
     }else{
       caption=(lang?'Achievements: ':'Достижения: ')+count+'/'+album().length;
-      html=album().map(a=>'<div class="'+(a.open?'done':'')+'"><b>'+(a.open?'✓ ':'')+a.name+'</b><small>'+a.hint+'</small></div>').join('');
+      html=album().map(a=>'<div class="'+(a.open?'done':'')+'">'+(a.open&&!retro()?medal(a.id):'')+'<b>'+(a.open?'✓ ':'')+a.name+'</b><small>'+a.hint+'</small></div>').join('');
     }
     $('caption').innerHTML=caption;
     grid.innerHTML=html;
@@ -186,7 +186,11 @@
   }
   $('studioClose').onclick=()=>$('studio').close();
   $('studio').onclose=()=>{sample.run(false);cancelAnimationFrame(previewFrame);redraw();};
-  $('studioOpen').onclick=$('rewards').onclick=openStudio;
+  $('studioOpen').onclick=openStudio;
+  $('rewards').onclick=()=>{
+    if($('rewards').classList.contains('unlocked'))tab=3;
+    openStudio();
+  };
   $('studio').addEventListener('click',e=>{
     const button=e.target.closest('button');
     if(!button||button.disabled)return;
@@ -202,6 +206,12 @@
     const key=Object.keys(d)[0];
     $('studio').querySelector('[data-'+key+'="'+d[key]+'"]')?.focus({preventScroll:true});
   });
+  function medal(id){
+    const symbols=shop.symbols;
+    const petals=Array.from({length:10},(_,i)=>'<ellipse cx="50" cy="29" rx="9" ry="17" transform="rotate('+i*36+' 50 50)" fill="#fffdf3" stroke="#d7edef"/>').join('');
+    const flower='<svg viewBox="0 0 100 100">'+petals+'<circle cx="50" cy="50" r="16" stroke="#ee9416" fill="#ffd746"/></svg>';
+    return '<span class="award" aria-hidden="true">'+(id===1?flower:symbols[id-1]||'★')+'</span>';
+  }
   function rewards(previous,total){
     progress.collect(round);
     const old=previous.filter(a=>a.open).length;
@@ -213,7 +223,16 @@
     }
     const now=progress.worldStars(round.config.world);
     if(Math.floor((now-progress.total+total)/5)<Math.floor(now/5))prizes.push(en()?'New scenery':'Новый пейзаж');
-    $('rewards').textContent=(prizes.length?(en()?'Unlocked: ':'Открыто: ')+prizes.join(' · ')+' › ':'')+(en()?'Workshop':'Мастерская');
+    const button=$('rewards');
+    button.classList.toggle('unlocked',!!fresh.length&&!retro());
+    if(fresh.length&&!retro()){
+      button.innerHTML=medal(fresh[0].id)+'<span><small>'+local('Новый значок','New badge')+'</small><b>'+fresh[0].name+'</b></span>';
+      const detail=document.createElement('span');
+      detail.textContent=[...prizes.slice(1),local('Мастерская ›','Workshop ›')].join(' · ');
+      button.append(detail);
+      return;
+    }
+    button.textContent=(prizes.length?(en()?'Unlocked: ':'Открыто: ')+prizes.join(' · ')+' › ':'')+(en()?'Workshop':'Мастерская');
   }
   const modes=BalloonPop.Modes;
   let extra='',chosen=null,archivePage=0,dailyClock=0;
@@ -331,6 +350,11 @@
     const sample=initialWave(), event=Flow.waveConfig(sample).event;
     $('wavePick').textContent=t.preview+' · '+t.wave+' '+sample+(event?' · '+t.events[event]:'');
     const {theme}=progress.data;
+    const map=!retro()&&!continuous&&!extra;
+    show('journey',map);
+    $('menu').classList.toggle('map',map);
+    if(map && $('levels').parentElement!==$('journey'))$('journey').append($('levels'));
+    if(!map && $('levels').parentElement!==$('tour'))$('target').before($('levels'));
     showBackdrop();
     const cfg=config(),w=cfg.world;
     const starCount=progress.worldStars(w), allowed=progress.open(selected);
@@ -344,6 +368,7 @@
     all('.tile').forEach((el,k)=>{
       const i=w*5+k, locked=!progress.open(i), count=progress.count(i);
       el.dataset.level=i;
+      el.classList.toggle('cleared',count>0);
       el.setAttribute('aria-pressed',String(i===selected));
       el.classList.toggle('locked',locked);
       el.innerHTML='<b>'+(k+1)+'</b>'+(locked?icon('lock'):'')+'<span class="rating">'+rating(count)+'</span>';
@@ -386,10 +411,10 @@
           '<progress max="'+g.config.goals[g.earned]+'" value="'+g.value+'"></progress>':'');
       return;
     }
-    const best=progress.records[i];
+    const levelBest=progress.records[i];
     element.innerHTML='<h3>'+mission(i)+'</h3><div class="goals">'+
-      levels[i].goals.map((goal,j)=>'<div><span>'+icon('star',best>=goal?'':'off')+'×'+(j+1)+'</span><b>'+goal+'</b></div>').join('')+'</div>'+
-      '<small>'+t.best+' · '+best+'</small>';
+      levels[i].goals.map((goal,j)=>'<div><span>'+icon('star',levelBest>=goal?'':'off')+'×'+(j+1)+'</span><b>'+goal+'</b></div>').join('')+'</div>'+
+      '<small>'+t.best+' · '+levelBest+'</small>';
   }
   function help(){
     $('method').textContent=continuous?t.runIntro:t.tapHelp;
@@ -640,7 +665,6 @@
   equip();
   style();
   selected=progress.initialLevel;
-  continuous=platform.preview;
   let lastDay=modes.today();
   setInterval(()=>{
     const today=modes.today();
