@@ -1,4 +1,4 @@
-// Запуск из Rev_09_01 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_09_02 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
@@ -637,5 +637,30 @@ test('Пейзажи Modern плавно меняются и приглушаю�
     assert.notDeepEqual(a,frame(3,true));
     assert.deepEqual(a,frame(1,true));
     assert.ok(a.every((v,i)=>v>=0&&v<=1&&b[i]<=v*.5));
+  }
+});
+
+test('Параллакс симметричен по краям, ближний план движется сильнее',()=>{
+  const game={Art:{circle(){}}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/depth.js'),'utf8'),{BalloonPop:game});
+  let stack=0,x;
+  const ctx=new Proxy({save(){stack++},restore(){stack--},translate(v){if(stack===1)x.push(v)}},
+    {get:(obj,key)=>obj[key]??(()=>{})});
+  for(let world=0;world<5;world++)for(let style=0;style<3;style++){
+    const frame=(clock,menu)=>{
+      x=[];
+      game.depth(ctx,{clock,menu,w:480,h:800,world,illustrated:{style}});
+      assert.equal(stack,0);
+      assert.equal(x.length,4);
+      return x;
+    };
+    const start=frame(0,true);
+    for(const menu of [true,false]){
+      const delta=frame(Math.PI/.64,menu).map((v,i)=>v-start[i]);
+      assert.ok(delta[0]>0&&delta[0]<delta[1]);
+      assert.ok(Math.abs(delta[0]-delta[2])<1e-6);
+      assert.equal(delta[1],menu?8:3);
+      assert.equal(delta[1],delta[3]);
+    }
   }
 });

@@ -1847,7 +1847,10 @@ BalloonPop.Scenery = (() => {
       const c=fx.getContext('2d');c.clearRect(0,0,w,h);c.save();
       c.globalAlpha=menu?1:.8;
       if(this.illustrated){
-        if(!reduced)BalloonPop.ambient(c,this);
+        if(!reduced){
+          BalloonPop.ambient(c,this);
+          BalloonPop.depth(c,this);
+        }
         this.upgrades(c);
         c.restore();
         return;
