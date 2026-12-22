@@ -313,6 +313,9 @@ BalloonPop.Round = (() => {
       }
       this.sound(b.type,this.combo,delay);
       if(single)this.labels.push({x:b.x, y:clamp(b.y,65,H-32), delay, life:.66, text:label, bad});
+      this.spray(b,delay,bad);
+    }
+    spray(b,delay,bad){
       for (let i = 0; i < 13; i++) {
         const a = i * 2.4, speed = 80 + this.random() * 130;
         this.particles.push({x:b.x, y:b.y, vx:Math.cos(a) * speed, vy:Math.sin(a) * speed,
@@ -320,11 +323,21 @@ BalloonPop.Round = (() => {
       }
     }
 
+    emit(dt){
+      this.spawnIn-=dt*(this.finale?1.45:1);
+      if(this.elapsed>=this.nextPulse)this.spawnPulse();
+      if(this.elapsed>=this.nextGroup && this.time>2.7 && this.special!=='storm'){
+        Flow.group(this);
+        this.nextGroup+=this.wave?Math.max(4.4,8.5-this.wave*.23):8.5;
+        this.spawnIn=Math.max(this.spawnIn,.55);
+      }
+      if(this.spawnIn<=0)this.spawn();
+    }
     step(dt){
       if(this.ended)return;
       const previous=this.elapsed;
-      this.time=Math.max(0,this.time-dt);
-      for(const [at,type] of [[11,'bolt'],[25,'heart']]){
+      if(!this.zen)this.time=Math.max(0,this.time-dt);
+      if(!this.zen&&!this.daily)for(const [at,type] of [[11,'bolt'],[25,'heart']]){
         if(previous>=at||this.elapsed<at||(type==='heart'&&this.wave&&this.wave%3!==1))continue;
         const b=this.ball(type,this.w*(type==='bolt' ? .43:.57),H+32);
         Object.assign(b,{color:type==='bolt'?Round.powers.bolt:'#ee2265',r:32*this.scale,vy:130});
@@ -336,14 +349,7 @@ BalloonPop.Round = (() => {
       this.flare=this.fever?Math.max(0,this.flare-dt):0;
       const motion=dt*(this.slow>0 ? .49:1);
       this.festival=Math.max(0,this.festival-dt);
-      this.spawnIn-=dt*(this.finale?1.45:1);
-      if(this.elapsed>=this.nextPulse)this.spawnPulse();
-      if(this.elapsed>=this.nextGroup && this.time>2.7 && this.special!=='storm'){
-        Flow.group(this);
-        this.nextGroup+=this.wave?Math.max(4.4,8.5-this.wave*.23):8.5;
-        this.spawnIn=Math.max(this.spawnIn,.55);
-      }
-      if(this.spawnIn<=0)this.spawn();
+      this.emit(dt);
       const gust=this.wind;
       const storm=this.special==='hurricane';
       this.windOffset+=(gust*Math.min(this.w*(storm ? .26:.145),(storm?225:114)*this.scale)-this.windOffset)*motion*(storm?2.45:1.5);

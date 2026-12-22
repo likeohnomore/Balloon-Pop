@@ -79,6 +79,12 @@ BalloonPop.Sound = class Sound {
     const c=this.ctx;
     if(this.silent||!this.master||c.state==='closed'||this.voices.size>96)return;
     const t=c.currentTime+delay;
+    if(type==='zen'){
+      const note=[392,440,523,659,784,659,587,523,440,392,330,294][combo%12];
+      this.tone(t,note,note,.78,.095,'sine');
+      this.tone(t+.04,note*2,note*2,.48,.018,'sine');
+      return;
+    }
     if(type==='record'||type==='wave'||type==='win'){
       const notes=type==='wave'?[523,784]:type==='win'?[392,523,659,784,1047]:[659,784,988,1319];
       notes.forEach((f,i)=>this.tone(t+i*.092,f,f,i===notes.length-1 ? .46:.2,retro ? .032:.102,retro?'square':'sine'));

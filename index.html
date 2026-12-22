@@ -17,6 +17,7 @@
   <script defer src="src/flow.js"></script>
   <script defer src="src/sprites.js"></script>
   <script defer src="src/round.js"></script>
+  <script defer src="src/modes.js"></script>
   <script defer src="src/art.js"></script>
   <script defer src="src/scenery.js"></script>
   <script defer src="src/main.js"></script>
@@ -65,13 +66,21 @@
     <p id="caption"></p>
     <div id="choicesGrid"></div>
   </dialog>
+  <dialog class="panel dialog" id="archive" aria-labelledby="archiveTitle">
+    <header><h2 id="archiveTitle"></h2><button class="round" id="archiveClose">×</button></header>
+    <label id="jump"><span></span><input id="pickDay" type="date"></label>
+    <div id="days"></div>
+    <div class="actions"><button id="older" class="secondary"></button><button id="newer" class="secondary"></button></div>
+  </dialog>
   <section id="menu" hidden>
     <h1><canvas id="brand" role="img" aria-label="Balloon Pop: Modern &amp; Retro"></canvas></h1>
     <div class="panel choose">
       <div class="toggle" id="modes">
         <button id="campaign"><i data-icon="flag"></i><span data-text="campaign"></span></button>
         <button id="endless"><i data-icon="loop"></i><span data-text="endless"></span></button>
+        <button id="daily"></button><button id="zen">Zen</button>
       </div>
+      <div id="extra" hidden></div>
       <div id="tour">
       <div id="worldNav">
         <button id="prev" data-title="previous" data-icon="next"></button>

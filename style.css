@@ -544,3 +544,24 @@ html[lang=ru] .retro #modes #endless{font-size:.87rem}
 #choicesGrid small{font-size:max(11px,.76rem)}
 #rewards{width:100%;margin:.6rem 0;font-size:.95rem;color:var(--deep)}
 @media(max-width:550px){#choicesGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#modes{display:grid;grid-template-columns:1fr 1fr}
+#extra{text-align:center;margin-bottom:.75rem}
+#extra p{margin:.48rem 0;color:var(--sub)}
+#extra label{display:flex;align-items:center;justify-content:center;gap:.35rem;font-size:.88rem;margin:.5rem auto}
+#extra input{width:1.2rem;height:1.2rem;accent-color:var(--deep)}
+#extra .actions{margin-top:.65rem}
+#zenNav,#archive header,#days button{display:flex;justify-content:space-between;align-items:center}
+#zenNav button{width:3rem;height:2.4rem}
+#archive{position:fixed;inset:0;margin:auto;padding:1rem;width:min(32rem,96vw);color:var(--ink)}
+#archive::backdrop{background:#09244399}
+#archive header h2{font-size:1.3rem}
+#days button{width:100%;margin:.42rem 0;padding:.58rem .8rem;text-align:left;background:var(--track);border-radius:.7rem}
+#days span{font-size:.84rem;color:var(--sub)}
+#days b{display:block;color:var(--ink);font-size:1rem}
+#archive button:disabled{opacity:.42}
+@media(max-height:740px) and (max-aspect-ratio:6/5){#brand{width:12rem;height:5.73rem}}
+@media(max-height:580px) and (min-aspect-ratio:6/5){.choose{max-height:96dvh;overflow-y:auto}.choose,.choose *{touch-action:pan-y}#modes button{height:max(2rem,26px)}}
+
+#jump{display:flex;align-items:center;justify-content:space-between;margin:.6rem 0}
+#pickDay{color:var(--ink);background:var(--track);font:inherit;border:1px solid var(--line);border-radius:.5rem;padding:.38em}

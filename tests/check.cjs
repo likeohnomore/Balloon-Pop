@@ -1,9 +1,9 @@
-// Запуск из Rev_06 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_07 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
 const context=vm.createContext({setTimeout,clearTimeout,console,URLSearchParams});
-for(const name of ['levels','lang','workshop','flow','round','platform','progress','sprites']){
+for(const name of ['levels','lang','workshop','flow','round','modes','platform','progress','sprites']){
   const filename=path.resolve(__dirname,'..','src',name+'.js');
   vm.runInContext(fs.readFileSync(filename,'utf8'),context,{filename});
 }
@@ -464,4 +464,66 @@ test('Промах не даёт Снайпера, молния учитывае
   for(let i=0;i<20;i++)put(g,'normal',150+i*9);
   put(g,'bomb',110);g.pop(0);p.collect(g);
   assert.equal(p.data.feats.precise,0);assert.equal(p.data.feats.lightning,20);
+});
+
+const Modes=vm.runInContext('BalloonPop.Modes',context);
+const monday=Modes.today(new Date(2026,11,21));
+test('Местная дата переключает правила в полночь, семь дней дают семь вариантов',()=>{
+  assert.equal(Modes.today(new Date(2026,11,20,23,59)),monday-1);
+  for(let i=0;i<7;i++)assert.equal(Modes.challenge(monday+i).kind,i);
+  assert.equal(Modes.challenge(monday+7).kind,0);
+});
+function replay(day,active){
+  const g=new Modes.Session(()=>{},{day}),log=[];
+  const emit=g.spawn.bind(g);
+  g.spawn=()=>{
+    emit();const b=g.balls.at(-1);
+    log.push([b.type,b.color,b.base,b.vy,b.r,b.phase]);
+  };
+  g.spawn();
+  for(let t=0;t<5410&&!g.ended;t++){
+    g.step(1/120);
+    if(active&&!g.ended){
+      for(let j=g.balls.length-1;j>=0;j--){
+        const b=g.balls[j];
+        if(b&&b.type!=='bomb'&&b.y<600)g.pop(j);
+      }
+    }
+  }
+  assert.ok(g.ended);
+  return {log,g};
+}
+test('Действия игрока не меняют расклад. Все семь целей достижимы',()=>{
+  for(let i=0;i<7;i++){
+    const {g,log}=replay(monday+i,true);
+    assert.deepEqual(log,replay(monday+i,false).log);
+    assert.ok(g.score>=g.daily.goal,'day '+i+' score '+g.score);
+    assert.equal(g.earned,0);
+    if(i===0)assert.ok(log.every(([type])=>type==='gold'||type==='bomb'));
+    if(i===2)assert.ok(log.filter(([type])=>type==='bolt').length>=8);
+    if(i===5)assert.ok(!log.some(([type])=>type==='bomb'));
+    if(i===6)assert.equal(g.lives,1);
+  }
+  assert.notDeepEqual(replay(monday,false).log,replay(monday+7,false).log);
+});
+test('Воскресная бомба завершает попытку, при повторе снова есть жизнь',()=>{
+  const g=new Modes.Session(()=>{},{day:monday+6});
+  put(g,'bomb',100);g.pop(0);assert.ok(g.ended);
+  assert.equal(new Modes.Session(()=>{},{day:monday+6}).lives,1);
+});
+test('Zen не заканчивается, не начисляет очков и не создаёт опасных целей',()=>{
+  const counts=[];
+  for(let speed=0;speed<3;speed++){
+    let notes=0;
+    const g=new Modes.Session(type=>{assert.equal(type,'zen');notes++;},{world:2,speed});
+    for(let i=0;i<7200;i++){
+      g.step(1/30);
+      if(i%90===0&&g.balls.length)g.pop(0);
+      assert.ok(g.balls.every(b=>b.type==='normal'));
+    }
+    assert.ok(notes>50);assert.equal(g.lives,3);assert.equal(g.score,0);
+    assert.ok(!g.ended&&!g.fever&&!g.finale);assert.equal(g.labels.length,0);
+    assert.equal(g.towers.length,0);counts.push(g.spawned);
+  }
+  assert.ok(counts[0]<counts[1]&&counts[1]<counts[2]);
 });

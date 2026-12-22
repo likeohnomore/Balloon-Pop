@@ -22,6 +22,15 @@ BalloonPop.Music=(()=>{
       const s=this.sound,c=s.ctx;
       if(!enabled||s.silent||!s.master||c.state!=='running')return;
       if(this.next<c.currentTime)this.next=c.currentTime+.012;
+      if(game.zen){
+        if(this.next<c.currentTime+.085){
+          const bass=[0,-5,-3,-5][Math.floor(this.index/4)%4];
+          s.tone(this.next,hz(bass-12),hz(bass-12),2.6,.038,'sine',s.musicBus);
+          s.tone(this.next+.05,hz(bass+7),hz(bass+7),2.2,.015,'sine',s.musicBus);
+          this.next+=2.1;this.index++;
+        }
+        return;
+      }
       const intense=game.festival>0||game.finale||!!game.special;
       const bpm=104+Math.min(14,(game.wave||game.config.world)*2)+(intense?23:0)+game.stage*3;
       const step=30/bpm;

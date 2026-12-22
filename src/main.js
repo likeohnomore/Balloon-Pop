@@ -13,7 +13,7 @@
   function blockBrowser(event) { event.preventDefault(); }
   for(const name of ['contextmenu','selectstart','dragstart','touchmove','wheel','gesturestart','gesturechange']) {
     document.addEventListener(name,e=>{
-      if((name==='wheel'||name==='touchmove')&&e.target.closest?.('.dialog'))return;
+      if((name==='wheel'||name==='touchmove')&&e.target.closest?.('.dialog,.choose'))return;
       blockBrowser(e);
     },{passive:false});
   }
@@ -29,7 +29,7 @@
   const samples=[1,5,10,15,20,25,30];
   let continuous=false,sampleIndex=0,lastWorld=-1;
   const initialWave=()=>platform.preview?samples[sampleIndex]:1;
-  const scene=()=>round?round.scene:continuous?Flow.waveConfig(initialWave()).world*5:selected;
+  const scene=()=>round?round.scene:extra==='zen'?calm.world*5:extra==='daily'?modes.challenge(dayNumber()).world*5:continuous?Flow.waveConfig(initialWave()).world*5:selected;
   const platform = new Platform(setBlock);
   const field = new Art.Field($('field'));
   const scenery=new Scenery($('sky'),$('weather'));
@@ -43,7 +43,7 @@
   const effect = (type, combo, delay) => audio.play(type, combo, retro(), delay);
   const style = () => document.body.classList.toggle('retro',retro());
   const checkpoint = () => {
-    if (round && !round.ended && (page==='game' || page==='pause')) {
+    if (!extra && round && !round.ended && (page==='game' || page==='pause')) {
       progress.store(round.snapshot(), '.round');
       lastSavedSecond = Math.ceil(round.time);
     }
@@ -214,6 +214,88 @@
     if(Math.floor((now-progress.total+total)/5)<Math.floor(now/5))prizes.push(en()?'New scenery':'Новый пейзаж');
     $('rewards').textContent=(prizes.length?(en()?'Unlocked: ':'Открыто: ')+prizes.join(' · ')+' › ':'')+(en()?'Workshop':'Мастерская');
   }
+  const modes=BalloonPop.Modes;
+  let extra='',chosen=null,archivePage=0,dailyClock=0;
+  const dayNumber=()=>chosen??modes.today();
+  const dayName=d=>modes.format(d,t.lang);
+  const local=(ru,eng)=>en()?eng:ru;
+  const best=d=>Number(progress.load('.day.'+d))||0;
+  let calm={world:0,speed:1,hide:false};
+  function renderExtra(){
+    const daily=extra==='daily';
+    $('daily').textContent=local('Испытание дня','Daily challenge');
+    $('daily').setAttribute('aria-pressed',String(daily));
+    $('zen').setAttribute('aria-pressed',String(extra==='zen'));
+    show('extra',!!extra);
+    if(!extra)return;
+    const el=$('extra');
+    if(daily){
+      const d=dayNumber(),q=modes.challenge(d);
+      el.innerHTML='<h3>'+dayName(d)+' · 45 '+t.sec+'</h3><h2>'+q[t.lang]+'</h2><p>'+
+        (en()?q.description:q.info)+'</p><b>'+local('Цель','Goal')+' '+q.goal+' · '+t.best+' '+best(d)+'</b>'+
+        '<div class="actions"><button id="today" class="secondary">'+local('Сегодня','Today')+
+        '</button><button id="history" class="secondary">'+local('Архив','Archive')+'</button></div>';
+      $('today').onclick=()=>{chosen=null;select(selected);};
+      $('history').onclick=openArchive;
+    }else{
+      el.innerHTML='<h2>Zen</h2><p>'+local('Без бомб, очков и таймера. Лопайте шары в своём ритме.','No bombs, score or timer. Pop at your own pace.')+
+        '</p><div id="zenNav"><button id="zenPrev">◀</button><b>'+worldName(calm.world)+'</b><button id="zenNext">▶</button></div>'+
+        '<div class="toggle">'+(en()?['Slow','Gentle','Brisk']:['Медленно','Плавно','Бодро']).map((v,i)=>'<button data-speed="'+i+'" aria-pressed="'+(i===calm.speed)+'">'+v+'</button>').join('')+
+        '</div><label><input id="quiet" type="checkbox" '+(calm.hide?'checked':'')+'>'+local('Скрыть кнопки · пауза вверху справа','Hide buttons · tap top right to pause')+'</label>';
+      $('zenPrev').onclick=()=>changeZen(-1);$('zenNext').onclick=()=>changeZen(1);
+      all('[data-speed]').forEach(b=>b.onclick=()=>{calm.speed=Number(b.dataset.speed);saveZen();renderExtra();});
+      $('quiet').onchange=()=>{calm.hide=$('quiet').checked;saveZen();};
+    }
+  }
+  function saveZen(){progress.store(calm,'.zen');}
+  function changeZen(n){calm.world=(calm.world+n+5)%5;saveZen();select(selected);}
+  function openArchive(){
+    archivePage=Math.max(0,Math.floor((modes.today()-dayNumber())/7));
+    const input=$('pickDay'),iso=d=>new Date(d*86400000).toISOString().slice(0,10);
+    $('jump').firstElementChild.textContent=local('Выбрать дату','Pick a date');
+    input.min=iso(modes.first);input.max=iso(modes.today());input.value=iso(dayNumber());
+    input.onchange=()=>{
+      if(input.value&&input.validity.valid){
+        chosen=input.valueAsNumber/86400000;
+        $('archive').close();select(selected);
+      }
+    };
+    $('archive').showModal();listDays();
+  }
+  function listDays(){
+    const now=modes.today(),start=now-archivePage*7;
+    $('archiveTitle').textContent=local('Архив испытаний','Challenge archive');
+    $('archiveClose').setAttribute('aria-label',t.close);
+    $('older').textContent=local('Раньше','Older');$('newer').textContent=local('Позже','Newer');
+    $('older').disabled=start-7<modes.first;$('newer').disabled=archivePage===0;
+    $('days').innerHTML='';
+    for(let d=start;d>=Math.max(modes.first,start-6);d--){
+      const q=modes.challenge(d),b=document.createElement('button'),score=best(d);
+      b.innerHTML='<span>'+dayName(d)+'<b>'+q[t.lang]+'</b></span><strong>'+(score>=q.goal?'✓ ':'')+score+' / '+q.goal+'</strong>';
+      b.onclick=()=>{chosen=d;$('archive').close();select(selected);};
+      $('days').append(b);
+    }
+    $('archive').scrollTop=0;
+  }
+  function startExtra(){
+    dailyClock=0;
+    equip();music.reset();lastHud='';
+    round=new modes.Session(effect,extra==='zen'?calm:{day:dayNumber()});
+    if(round.daily){chosen=round.daily.day;round.recordTarget=best(chosen);}
+    $('hint').textContent=round.daily?(en()?round.daily.description:round.daily.info):'';
+    screen('game');round.spawn();field.draw(round,retro());audio.unlock();
+  }
+  function finishDaily(){
+    const q=round.daily,record=best(q.day),score=round.score;
+    if(score>record)progress.store(score,'.day.'+q.day);
+    show('resultStars',false);show('rewards',false);show('next',false);
+    $('resultLevel').textContent=dayName(q.day)+' · '+q[t.lang];
+    $('resultTitle').textContent=score>=q.goal?local('Испытание пройдено!','Challenge complete!'):local('Попытка завершена','Round over');
+    $('resultScore').textContent=score+' / '+q.goal;
+    $('summary').textContent=(score>record?t.record:t.best)+' · '+Math.max(score,record);
+    $('retry').className='primary';
+    targets('result',0);screen('result');if(score>=q.goal)celebrate();
+  }
   function screen(next) {
     page = next;
     show('loading',false);
@@ -222,10 +304,13 @@
     $('menu').inert = dialog;
     $('arena').inert = dialog;
     for (const id of ['help','pause','result']) show(id+'Card',page===id);
-    show('tools', page!=='help' && page!=='result');
+    const zen=!!round?.zen;
+    show('hud',!zen);show('notices',!zen);
+    show('tools',page!=='help'&&page!=='result'&&!(zen&&calm.hide&&page==='game'));
+    if(zen)show('hint',false);
     show('studioOpen',page==='menu');
     show('music',page==='menu'||page==='pause');
-    show('help',page==='menu'); show('pause',page==='game');
+    show('help',page==='menu'&&!extra); show('pause',page==='game');
     if (page==='menu') renderMenu();
     if (page==='game' || page==='pause') hud();
     muteIcon();
@@ -234,9 +319,11 @@
   }
   function renderMenu(){
     $('studioOpen').textContent=en()?'Workshop':'Мастерская';
-    $('campaign').setAttribute('aria-pressed',String(!continuous));
+    renderExtra();
+    show('help',!extra&&page==='menu');
+    $('campaign').setAttribute('aria-pressed',String(!continuous&&!extra));
     $('endless').setAttribute('aria-pressed',String(continuous));
-    show('tour',!continuous); show('marathon',continuous);
+    show('tour',!continuous&&!extra); show('marathon',continuous);
     $('highScore').textContent=progress.data.bestRun;
     show('testWave',platform.preview&&continuous);
     const sample=initialWave(), event=Flow.waveConfig(sample).event;
@@ -262,6 +349,11 @@
     all('[data-theme]').forEach(el => el.setAttribute('aria-pressed',String(theme===el.dataset.theme)));
     $('objective').textContent=mission(selected);
     $('length').textContent=cfg.duration+' '+t.sec;
+    if(extra){
+      $('play').disabled=false;
+      $('play').innerHTML=icon('play')+'<span>'+t.play+'</span>';
+      title($('play'),t.play+' · '+$(extra).textContent);return;
+    }
     const action=continuous||allowed?t.play:progress.worldOpen(w)?t.openAfter(levels[selected-1].id):t.gate(w);
     $('play').disabled=!allowed&&!continuous;
     $('play').innerHTML=icon(allowed||continuous?'play':'lock')+'<span>'+action+'</span>';
@@ -276,6 +368,10 @@
   }
   function targets(id,i){
     const element=$(id+'Card').querySelector('.targets');
+    element.hidden=!!round?.zen;
+    if(round?.daily&&id==='pause'){
+      element.textContent=t.best+' · '+best(round.daily.day);return;
+    }
     if(continuous||id==='result'){
       const g=round;
       const boxes=ids=>'<div class="runStats">'+ids.map(([key,value])=>'<span>'+key+'<b>'+value+'</b></span>').join('')+'</div>';
@@ -283,7 +379,7 @@
         Flow.events.map((key,n)=>'<span><b>'+(n+1)*5+'</b> '+t.events[key]+'</span>').join('')+'</div>':
         boxes([continuous?[t.wave,g.wave]:[t.totalPops,g.counters.pops],
           [t.comboBest,g.counters.chain],[t.bestBurst,g.bestBurst]])+
-        (!continuous&&g.earned<5&&g.lives?
+        (!continuous&&!extra&&g.earned<5&&g.lives?
           '<progress max="'+g.config.goals[g.earned]+'" value="'+g.value+'"></progress>':'');
       return;
     }
@@ -307,6 +403,7 @@
   }
 
   function hud(){
+    if(round.zen)return;
     const {score,combo,lives,time,slow,wind,value,earned,config:cfg}=round;
     const sec=Math.ceil(time), nextGoal=cfg.goals?.[Math.min(4,earned)];
     const g=round, wave=g.wave;
@@ -327,7 +424,14 @@
     if(key===lastHud)return;
     lastHud=key;
     $('arena').classList.toggle('runningWaves',!!wave);
-    if(wave){
+    if(g.daily){
+      $('number').textContent=g.daily[t.lang];
+      $('mission').textContent=score+' / '+g.daily.goal;
+      $('points').textContent='';
+      $('earned').textContent=score>=g.daily.goal?'✓':'';
+      $('earned').classList.remove('danger');
+      title($('earned'),t.best+' '+g.recordTarget);
+    }else if(wave){
       $('number').textContent=t.wave+' '+wave;
       $('mission').textContent=t.score+' '+score;
       $('points').textContent='';
@@ -383,6 +487,10 @@
     $('pausedLevel').textContent=worldName(cfg.world)+' · '+(continuous?t.wave+' '+round.wave:cfg.id);
     $('pauseTip').textContent=continuous?(t.details[round.special]||t.penalty)+' '+t.best+' · '+
       Math.max(progress.data.bestRun,round.score):hint(selected);
+    if(extra){
+      $('pausedLevel').textContent=round.zen?'Zen':round.daily[t.lang];
+      $('pauseTip').textContent=round.zen?worldName(cfg.world):dayName(round.daily.day)+' · '+round.score+' / '+round.daily.goal;
+    }
     targets('pause',selected);
     screen('pause');
   }
@@ -405,6 +513,8 @@
   }
   function end() {
     if (page!=='game') return;
+    if(round.daily)return finishDaily();
+    show('rewards',true);
     const {level,lives,value,earned:count,config:cfg}=round;
     const previous=album(),total=progress.total;
     show('resultStars',!continuous);
@@ -484,6 +594,11 @@
     let dt=Math.min(.25, Math.max(0,(now-last)/1000));
     last=now;
     // Мелкие шаги сохраняют плавность порывов ветра и ускорения.
+    if(round.daily){
+      dailyClock+=dt;
+      while(dailyClock>=1/120&&!round.ended){round.step(1/120);dailyClock-=1/120;}
+      dt=0;
+    }
     while (dt>0 && !round.ended) {
       const step=Math.min(1/120,dt);
       round.step(step);
@@ -516,8 +631,24 @@
   style();
   selected=progress.initialLevel;
   continuous=platform.preview;
-  $('campaign').onclick=()=>{continuous=false;select(selected);};
-  $('endless').onclick=()=>{continuous=true;select(selected);};
+  let lastDay=modes.today();
+  setInterval(()=>{
+    const today=modes.today();
+    if(today===lastDay)return;
+    lastDay=today;
+    if(page==='menu'&&extra==='daily'&&chosen===null)select(selected);
+    if($('archive').open)listDays();
+  },30000);
+  const savedZen=progress.load('.zen');
+  if(savedZen&&[0,1,2,3,4].includes(savedZen.world)&&[0,1,2].includes(savedZen.speed))calm=savedZen;
+  for(const id of ['campaign','endless','daily','zen'])$(id).onclick=()=>{
+    extra=['daily','zen'].includes(id)?id:'';
+    if(extra==='daily')chosen=null;
+    continuous=id==='endless';select(selected);
+  };
+  $('archiveClose').onclick=()=>$('archive').close();
+  $('older').onclick=()=>{archivePage++;listDays();};
+  $('newer').onclick=()=>{archivePage--;listDays();};
   function chooseWave(d){
     sampleIndex=(sampleIndex+d+samples.length)%samples.length;
     renderMenu();redraw();
@@ -537,9 +668,9 @@
     style(); renderMenu(); redraw();
   }; });
   $('play').onclick=()=>{
-    if (page!=='menu' || locks.size || (!continuous&&!progress.open(selected))) return;
+    if (page!=='menu' || locks.size || (!extra&&!continuous&&!progress.open(selected))) return;
     platform.fullscreen();
-    start(selected);
+    if(extra)startExtra();else start(selected);
   };
   $('waveHelp').onclick=$('help').onclick=$('target').onclick=help;
   $('music').onclick=()=>{
@@ -550,7 +681,7 @@
   $('pause').onclick=pause;
   $('resume').onclick=resume;
   $('leave').onclick=$('back').onclick=home;
-  $('retry').onclick=()=>again(selected);
+  $('retry').onclick=()=>round.daily?startExtra():again(selected);
   $('next').onclick=()=>again(selected+1);
   $('mute').onclick=()=>{
     progress.settings({muted:!progress.data.muted});
@@ -558,7 +689,7 @@
     if (playing) audio.unlock();
   };
   window.addEventListener('keydown',e=>{
-    if ($('studio').open)return;
+    if ($('studio').open||$('archive').open)return;
     if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || locks.size) return;
     if (e.code==='KeyP' || e.code==='Escape') {
       if (page==='game') pause();
@@ -571,6 +702,7 @@
     if(!playing || e.button!==0)return;
     e.preventDefault();
     const rect=pad.getBoundingClientRect();
+    if(round.zen&&calm.hide&&e.clientX>rect.right-64&&e.clientY<rect.top+64)return pause();
     const record=round.newBest;
     round.input((e.clientX-rect.left)*round.w/rect.width,(e.clientY-rect.top)*round.h/rect.height);
     if(round.ended)return end();

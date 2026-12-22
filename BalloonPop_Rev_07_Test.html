@@ -552,7 +552,29 @@ html[lang=ru] .retro #modes #endless{font-size:.87rem}
 #choicesGrid small{font-size:max(11px,.76rem)}
 #rewards{width:100%;margin:.6rem 0;font-size:.95rem;color:var(--deep)}
 @media(max-width:550px){#choicesGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#modes{display:grid;grid-template-columns:1fr 1fr}
+#extra{text-align:center;margin-bottom:.75rem}
+#extra p{margin:.48rem 0;color:var(--sub)}
+#extra label{display:flex;align-items:center;justify-content:center;gap:.35rem;font-size:.88rem;margin:.5rem auto}
+#extra input{width:1.2rem;height:1.2rem;accent-color:var(--deep)}
+#extra .actions{margin-top:.65rem}
+#zenNav,#archive header,#days button{display:flex;justify-content:space-between;align-items:center}
+#zenNav button{width:3rem;height:2.4rem}
+#archive{position:fixed;inset:0;margin:auto;padding:1rem;width:min(32rem,96vw);color:var(--ink)}
+#archive::backdrop{background:#09244399}
+#archive header h2{font-size:1.3rem}
+#days button{width:100%;margin:.42rem 0;padding:.58rem .8rem;text-align:left;background:var(--track);border-radius:.7rem}
+#days span{font-size:.84rem;color:var(--sub)}
+#days b{display:block;color:var(--ink);font-size:1rem}
+#archive button:disabled{opacity:.42}
+@media(max-height:740px) and (max-aspect-ratio:6/5){#brand{width:12rem;height:5.73rem}}
+@media(max-height:580px) and (min-aspect-ratio:6/5){.choose{max-height:96dvh;overflow-y:auto}.choose,.choose *{touch-action:pan-y}#modes button{height:max(2rem,26px)}}
+
+#jump{display:flex;align-items:center;justify-content:space-between;margin:.6rem 0}
+#pickDay{color:var(--ink);background:var(--track);font:inherit;border:1px solid var(--line);border-radius:.5rem;padding:.38em}
 </style>
+
 
 
 
@@ -611,13 +633,21 @@ html[lang=ru] .retro #modes #endless{font-size:.87rem}
     <p id="caption"></p>
     <div id="choicesGrid"></div>
   </dialog>
+  <dialog class="panel dialog" id="archive" aria-labelledby="archiveTitle">
+    <header><h2 id="archiveTitle"></h2><button class="round" id="archiveClose">×</button></header>
+    <label id="jump"><span></span><input id="pickDay" type="date"></label>
+    <div id="days"></div>
+    <div class="actions"><button id="older" class="secondary"></button><button id="newer" class="secondary"></button></div>
+  </dialog>
   <section id="menu" hidden>
     <h1><canvas id="brand" role="img" aria-label="Balloon Pop: Modern &amp; Retro"></canvas></h1>
     <div class="panel choose">
       <div class="toggle" id="modes">
         <button id="campaign"><i data-icon="flag"></i><span data-text="campaign"></span></button>
         <button id="endless"><i data-icon="loop"></i><span data-text="endless"></span></button>
+        <button id="daily"></button><button id="zen">Zen</button>
       </div>
+      <div id="extra" hidden></div>
       <div id="tour">
       <div id="worldNav">
         <button id="prev" data-title="previous" data-icon="next"></button>
@@ -1336,6 +1366,12 @@ const BalloonPop = (() => {
     const c=this.ctx;
     if(this.silent||!this.master||c.state==='closed'||this.voices.size>96)return;
     const t=c.currentTime+delay;
+    if(type==='zen'){
+      const note=[392,440,523,659,784,659,587,523,440,392,330,294][combo%12];
+      this.tone(t,note,note,.78,.095,'sine');
+      this.tone(t+.04,note*2,note*2,.48,.018,'sine');
+      return;
+    }
     if(type==='record'||type==='wave'||type==='win'){
       const notes=type==='wave'?[523,784]:type==='win'?[392,523,659,784,1047]:[659,784,988,1319];
       notes.forEach((f,i)=>this.tone(t+i*.092,f,f,i===notes.length-1 ? .46:.2,retro ? .032:.102,retro?'square':'sine'));
@@ -1414,6 +1450,15 @@ BalloonPop.Music=(()=>{
       const s=this.sound,c=s.ctx;
       if(!enabled||s.silent||!s.master||c.state!=='running')return;
       if(this.next<c.currentTime)this.next=c.currentTime+.012;
+      if(game.zen){
+        if(this.next<c.currentTime+.085){
+          const bass=[0,-5,-3,-5][Math.floor(this.index/4)%4];
+          s.tone(this.next,hz(bass-12),hz(bass-12),2.6,.038,'sine',s.musicBus);
+          s.tone(this.next+.05,hz(bass+7),hz(bass+7),2.2,.015,'sine',s.musicBus);
+          this.next+=2.1;this.index++;
+        }
+        return;
+      }
       const intense=game.festival>0||game.finale||!!game.special;
       const bpm=104+Math.min(14,(game.wave||game.config.world)*2)+(intense?23:0)+game.stage*3;
       const step=30/bpm;
@@ -1923,6 +1968,9 @@ BalloonPop.sprites = {
       }
       this.sound(b.type,this.combo,delay);
       if(single)this.labels.push({x:b.x, y:clamp(b.y,65,H-32), delay, life:.66, text:label, bad});
+      this.spray(b,delay,bad);
+    }
+    spray(b,delay,bad){
       for (let i = 0; i < 13; i++) {
         const a = i * 2.4, speed = 80 + this.random() * 130;
         this.particles.push({x:b.x, y:b.y, vx:Math.cos(a) * speed, vy:Math.sin(a) * speed,
@@ -1930,11 +1978,21 @@ BalloonPop.sprites = {
       }
     }
 
+    emit(dt){
+      this.spawnIn-=dt*(this.finale?1.45:1);
+      if(this.elapsed>=this.nextPulse)this.spawnPulse();
+      if(this.elapsed>=this.nextGroup && this.time>2.7 && this.special!=='storm'){
+        Flow.group(this);
+        this.nextGroup+=this.wave?Math.max(4.4,8.5-this.wave*.23):8.5;
+        this.spawnIn=Math.max(this.spawnIn,.55);
+      }
+      if(this.spawnIn<=0)this.spawn();
+    }
     step(dt){
       if(this.ended)return;
       const previous=this.elapsed;
-      this.time=Math.max(0,this.time-dt);
-      for(const [at,type] of [[11,'bolt'],[25,'heart']]){
+      if(!this.zen)this.time=Math.max(0,this.time-dt);
+      if(!this.zen&&!this.daily)for(const [at,type] of [[11,'bolt'],[25,'heart']]){
         if(previous>=at||this.elapsed<at||(type==='heart'&&this.wave&&this.wave%3!==1))continue;
         const b=this.ball(type,this.w*(type==='bolt' ? .43:.57),H+32);
         Object.assign(b,{color:type==='bolt'?Round.powers.bolt:'#ee2265',r:32*this.scale,vy:130});
@@ -1946,14 +2004,7 @@ BalloonPop.sprites = {
       this.flare=this.fever?Math.max(0,this.flare-dt):0;
       const motion=dt*(this.slow>0 ? .49:1);
       this.festival=Math.max(0,this.festival-dt);
-      this.spawnIn-=dt*(this.finale?1.45:1);
-      if(this.elapsed>=this.nextPulse)this.spawnPulse();
-      if(this.elapsed>=this.nextGroup && this.time>2.7 && this.special!=='storm'){
-        Flow.group(this);
-        this.nextGroup+=this.wave?Math.max(4.4,8.5-this.wave*.23):8.5;
-        this.spawnIn=Math.max(this.spawnIn,.55);
-      }
-      if(this.spawnIn<=0)this.spawn();
+      this.emit(dt);
       const gust=this.wind;
       const storm=this.special==='hurricane';
       this.windOffset+=(gust*Math.min(this.w*(storm ? .26:.145),(storm?225:114)*this.scale)-this.windOffset)*motion*(storm?2.45:1.5);
@@ -2018,6 +2069,90 @@ BalloonPop.sprites = {
     }
   }
   return Round;
+})();
+</script>
+<script>BalloonPop.Modes=(()=>{
+  'use strict';
+  const unit=86400000;
+  const today=(d=new Date())=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/unit;
+  const first=Date.UTC(2026,0,1)/unit;
+  const format=(day,lang)=>new Date(day*unit).toLocaleDateString(lang==='ru'?'ru-RU':'en-GB',
+    {day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+  const rules=[
+    ['Золотая лихорадка','Только золото и бомбы.','Gold rush','Only gold and bombs.',6000,0],
+    ['Невесомость','Медленный поток. Собирайте цепочки взрывов.','Weightless','Slow balloons. Link the blasts.',4200,1],
+    ['Бесконечная гроза','Ловите молнии, когда экран заполнен.','Thunderstorm','Wait for a crowd before striking.',5400,4],
+    ['Великаны и крохи','Размеры шаров чередуются.','Big and small','Alternating balloon sizes.',3800,3],
+    ['Разгон','Скорость растёт до конца раунда.','Acceleration','Balloons accelerate throughout the round.',3900,2],
+    ['Фестиваль','Много шаров, ни одной бомбы.','Festival','A dense stream without bombs.',6900,4],
+    ['Последний шанс','Одна жизнь. Берегитесь бомб!','Last chance','One life. Avoid bombs!',3500,0]
+  ];
+  function challenge(day){
+    const kind=(day+3)%7;
+    const [ru,info,en,description,goal,world]=rules[kind];
+    return {day,kind,ru,en,info,description,goal,world};
+  }
+  // One independent stream per balloon. Popping and particle effects cannot change future spawns.
+  function randomFor(day,index){
+    let state=(Math.imul(day,2654435761)^Math.imul(index+1,2246822519))>>>0;
+    return ()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
+  }
+  class Session extends BalloonPop.Round {
+    constructor(sound,{day,world=0,speed=1}){
+      const daily=day==null?null:challenge(day);
+      super((daily?daily.world:world)*5,sound);
+      this.daily=daily;this.zen=!daily;this.speed=speed;
+      this.lives=daily?.kind===6?1:3;
+      this._waveConfig={...this.config,city:false,windy:false,task:'score',duration:45};
+    }
+    get finale(){return false;}
+    get stage(){return this.zen?0:super.stage;}
+    get fever(){return !this.zen&&super.fever;}
+    get earned(){return 0;}
+    get value(){return this.score;}
+    spawn(){
+      const i=this.spawned++,kind=this.daily?.kind;
+      const rng=this.zen?Math.random:randomFor(this.daily.day,i);
+      const roll=rng();
+      let type='normal';
+      if(this.daily){
+        if(kind===0)type=i>1&&roll<.22?'bomb':'gold';
+        else if(kind===2&&i%11===7)type='bolt';
+        else if(kind===1&&i%6===4)type='pulse';
+        else if(kind===5)type=['normal','neon','normal','gold','normal','rocket'][i%6];
+        else if(i>1&&roll<(kind===6 ? .21:.12))type='bomb';
+        else if(roll>.8)type='gold';
+      }
+      const saved=this.random;
+      this.random=rng;
+      const b=this.ball(type,0,0);
+      this.random=saved;
+      if(type==='pulse'||type==='bolt')b.color=BalloonPop.Round.powers[type];
+      if(kind===3)b.r*=i%2 ? .72:1.42;
+      const pad=Math.min(this.w*.46,b.r+b.amp);
+      const lane=(i*3+Math.floor(rng()*2))%7;
+      b.x=b.base=pad+(this.w-2*pad)*(lane+.5)/7;
+      b.y=i?this.h+b.r:this.h*.74;
+      const speed=[.66,1,1.42][this.speed];
+      b.vy=this.zen?(74+36*rng())*speed:
+        kind===1?73+40*rng():kind===4?95+2.35*i:122+93*rng();
+      this.balls.push(b);
+      this.spawnIn=this.zen?1.15/speed:[.54,.48,.39,.61,.52,.33,.61][kind];
+    }
+    emit(dt){
+      this.spawnIn-=dt;
+      if(this.spawnIn<=1e-8){
+        const remainder=this.spawnIn;
+        this.spawn();this.spawnIn+=remainder;
+      }
+    }
+    award(b,delay,single){
+      if(!this.zen)return super.award(b,delay,single);
+      this.sound('zen',this.counters.pops++,0);
+      this.spray(b,0,false);
+    }
+  }
+  return {today,first,format,challenge,Session};
 })();
 </script>
 <script>BalloonPop.Art = (() => {
@@ -2958,7 +3093,7 @@ BalloonPop.Scenery = (() => {
   function blockBrowser(event) { event.preventDefault(); }
   for(const name of ['contextmenu','selectstart','dragstart','touchmove','wheel','gesturestart','gesturechange']) {
     document.addEventListener(name,e=>{
-      if((name==='wheel'||name==='touchmove')&&e.target.closest?.('.dialog'))return;
+      if((name==='wheel'||name==='touchmove')&&e.target.closest?.('.dialog,.choose'))return;
       blockBrowser(e);
     },{passive:false});
   }
@@ -2974,7 +3109,7 @@ BalloonPop.Scenery = (() => {
   const samples=[1,5,10,15,20,25,30];
   let continuous=false,sampleIndex=0,lastWorld=-1;
   const initialWave=()=>platform.preview?samples[sampleIndex]:1;
-  const scene=()=>round?round.scene:continuous?Flow.waveConfig(initialWave()).world*5:selected;
+  const scene=()=>round?round.scene:extra==='zen'?calm.world*5:extra==='daily'?modes.challenge(dayNumber()).world*5:continuous?Flow.waveConfig(initialWave()).world*5:selected;
   const platform = new Platform(setBlock);
   const field = new Art.Field($('field'));
   const scenery=new Scenery($('sky'),$('weather'));
@@ -2988,7 +3123,7 @@ BalloonPop.Scenery = (() => {
   const effect = (type, combo, delay) => audio.play(type, combo, retro(), delay);
   const style = () => document.body.classList.toggle('retro',retro());
   const checkpoint = () => {
-    if (round && !round.ended && (page==='game' || page==='pause')) {
+    if (!extra && round && !round.ended && (page==='game' || page==='pause')) {
       progress.store(round.snapshot(), '.round');
       lastSavedSecond = Math.ceil(round.time);
     }
@@ -3159,6 +3294,88 @@ BalloonPop.Scenery = (() => {
     if(Math.floor((now-progress.total+total)/5)<Math.floor(now/5))prizes.push(en()?'New scenery':'Новый пейзаж');
     $('rewards').textContent=(prizes.length?(en()?'Unlocked: ':'Открыто: ')+prizes.join(' · ')+' › ':'')+(en()?'Workshop':'Мастерская');
   }
+  const modes=BalloonPop.Modes;
+  let extra='',chosen=null,archivePage=0,dailyClock=0;
+  const dayNumber=()=>chosen??modes.today();
+  const dayName=d=>modes.format(d,t.lang);
+  const local=(ru,eng)=>en()?eng:ru;
+  const best=d=>Number(progress.load('.day.'+d))||0;
+  let calm={world:0,speed:1,hide:false};
+  function renderExtra(){
+    const daily=extra==='daily';
+    $('daily').textContent=local('Испытание дня','Daily challenge');
+    $('daily').setAttribute('aria-pressed',String(daily));
+    $('zen').setAttribute('aria-pressed',String(extra==='zen'));
+    show('extra',!!extra);
+    if(!extra)return;
+    const el=$('extra');
+    if(daily){
+      const d=dayNumber(),q=modes.challenge(d);
+      el.innerHTML='<h3>'+dayName(d)+' · 45 '+t.sec+'</h3><h2>'+q[t.lang]+'</h2><p>'+
+        (en()?q.description:q.info)+'</p><b>'+local('Цель','Goal')+' '+q.goal+' · '+t.best+' '+best(d)+'</b>'+
+        '<div class="actions"><button id="today" class="secondary">'+local('Сегодня','Today')+
+        '</button><button id="history" class="secondary">'+local('Архив','Archive')+'</button></div>';
+      $('today').onclick=()=>{chosen=null;select(selected);};
+      $('history').onclick=openArchive;
+    }else{
+      el.innerHTML='<h2>Zen</h2><p>'+local('Без бомб, очков и таймера. Лопайте шары в своём ритме.','No bombs, score or timer. Pop at your own pace.')+
+        '</p><div id="zenNav"><button id="zenPrev">◀</button><b>'+worldName(calm.world)+'</b><button id="zenNext">▶</button></div>'+
+        '<div class="toggle">'+(en()?['Slow','Gentle','Brisk']:['Медленно','Плавно','Бодро']).map((v,i)=>'<button data-speed="'+i+'" aria-pressed="'+(i===calm.speed)+'">'+v+'</button>').join('')+
+        '</div><label><input id="quiet" type="checkbox" '+(calm.hide?'checked':'')+'>'+local('Скрыть кнопки · пауза вверху справа','Hide buttons · tap top right to pause')+'</label>';
+      $('zenPrev').onclick=()=>changeZen(-1);$('zenNext').onclick=()=>changeZen(1);
+      all('[data-speed]').forEach(b=>b.onclick=()=>{calm.speed=Number(b.dataset.speed);saveZen();renderExtra();});
+      $('quiet').onchange=()=>{calm.hide=$('quiet').checked;saveZen();};
+    }
+  }
+  function saveZen(){progress.store(calm,'.zen');}
+  function changeZen(n){calm.world=(calm.world+n+5)%5;saveZen();select(selected);}
+  function openArchive(){
+    archivePage=Math.max(0,Math.floor((modes.today()-dayNumber())/7));
+    const input=$('pickDay'),iso=d=>new Date(d*86400000).toISOString().slice(0,10);
+    $('jump').firstElementChild.textContent=local('Выбрать дату','Pick a date');
+    input.min=iso(modes.first);input.max=iso(modes.today());input.value=iso(dayNumber());
+    input.onchange=()=>{
+      if(input.value&&input.validity.valid){
+        chosen=input.valueAsNumber/86400000;
+        $('archive').close();select(selected);
+      }
+    };
+    $('archive').showModal();listDays();
+  }
+  function listDays(){
+    const now=modes.today(),start=now-archivePage*7;
+    $('archiveTitle').textContent=local('Архив испытаний','Challenge archive');
+    $('archiveClose').setAttribute('aria-label',t.close);
+    $('older').textContent=local('Раньше','Older');$('newer').textContent=local('Позже','Newer');
+    $('older').disabled=start-7<modes.first;$('newer').disabled=archivePage===0;
+    $('days').innerHTML='';
+    for(let d=start;d>=Math.max(modes.first,start-6);d--){
+      const q=modes.challenge(d),b=document.createElement('button'),score=best(d);
+      b.innerHTML='<span>'+dayName(d)+'<b>'+q[t.lang]+'</b></span><strong>'+(score>=q.goal?'✓ ':'')+score+' / '+q.goal+'</strong>';
+      b.onclick=()=>{chosen=d;$('archive').close();select(selected);};
+      $('days').append(b);
+    }
+    $('archive').scrollTop=0;
+  }
+  function startExtra(){
+    dailyClock=0;
+    equip();music.reset();lastHud='';
+    round=new modes.Session(effect,extra==='zen'?calm:{day:dayNumber()});
+    if(round.daily){chosen=round.daily.day;round.recordTarget=best(chosen);}
+    $('hint').textContent=round.daily?(en()?round.daily.description:round.daily.info):'';
+    screen('game');round.spawn();field.draw(round,retro());audio.unlock();
+  }
+  function finishDaily(){
+    const q=round.daily,record=best(q.day),score=round.score;
+    if(score>record)progress.store(score,'.day.'+q.day);
+    show('resultStars',false);show('rewards',false);show('next',false);
+    $('resultLevel').textContent=dayName(q.day)+' · '+q[t.lang];
+    $('resultTitle').textContent=score>=q.goal?local('Испытание пройдено!','Challenge complete!'):local('Попытка завершена','Round over');
+    $('resultScore').textContent=score+' / '+q.goal;
+    $('summary').textContent=(score>record?t.record:t.best)+' · '+Math.max(score,record);
+    $('retry').className='primary';
+    targets('result',0);screen('result');if(score>=q.goal)celebrate();
+  }
   function screen(next) {
     page = next;
     show('loading',false);
@@ -3167,10 +3384,13 @@ BalloonPop.Scenery = (() => {
     $('menu').inert = dialog;
     $('arena').inert = dialog;
     for (const id of ['help','pause','result']) show(id+'Card',page===id);
-    show('tools', page!=='help' && page!=='result');
+    const zen=!!round?.zen;
+    show('hud',!zen);show('notices',!zen);
+    show('tools',page!=='help'&&page!=='result'&&!(zen&&calm.hide&&page==='game'));
+    if(zen)show('hint',false);
     show('studioOpen',page==='menu');
     show('music',page==='menu'||page==='pause');
-    show('help',page==='menu'); show('pause',page==='game');
+    show('help',page==='menu'&&!extra); show('pause',page==='game');
     if (page==='menu') renderMenu();
     if (page==='game' || page==='pause') hud();
     muteIcon();
@@ -3179,9 +3399,11 @@ BalloonPop.Scenery = (() => {
   }
   function renderMenu(){
     $('studioOpen').textContent=en()?'Workshop':'Мастерская';
-    $('campaign').setAttribute('aria-pressed',String(!continuous));
+    renderExtra();
+    show('help',!extra&&page==='menu');
+    $('campaign').setAttribute('aria-pressed',String(!continuous&&!extra));
     $('endless').setAttribute('aria-pressed',String(continuous));
-    show('tour',!continuous); show('marathon',continuous);
+    show('tour',!continuous&&!extra); show('marathon',continuous);
     $('highScore').textContent=progress.data.bestRun;
     show('testWave',platform.preview&&continuous);
     const sample=initialWave(), event=Flow.waveConfig(sample).event;
@@ -3207,6 +3429,11 @@ BalloonPop.Scenery = (() => {
     all('[data-theme]').forEach(el => el.setAttribute('aria-pressed',String(theme===el.dataset.theme)));
     $('objective').textContent=mission(selected);
     $('length').textContent=cfg.duration+' '+t.sec;
+    if(extra){
+      $('play').disabled=false;
+      $('play').innerHTML=icon('play')+'<span>'+t.play+'</span>';
+      title($('play'),t.play+' · '+$(extra).textContent);return;
+    }
     const action=continuous||allowed?t.play:progress.worldOpen(w)?t.openAfter(levels[selected-1].id):t.gate(w);
     $('play').disabled=!allowed&&!continuous;
     $('play').innerHTML=icon(allowed||continuous?'play':'lock')+'<span>'+action+'</span>';
@@ -3221,6 +3448,10 @@ BalloonPop.Scenery = (() => {
   }
   function targets(id,i){
     const element=$(id+'Card').querySelector('.targets');
+    element.hidden=!!round?.zen;
+    if(round?.daily&&id==='pause'){
+      element.textContent=t.best+' · '+best(round.daily.day);return;
+    }
     if(continuous||id==='result'){
       const g=round;
       const boxes=ids=>'<div class="runStats">'+ids.map(([key,value])=>'<span>'+key+'<b>'+value+'</b></span>').join('')+'</div>';
@@ -3228,7 +3459,7 @@ BalloonPop.Scenery = (() => {
         Flow.events.map((key,n)=>'<span><b>'+(n+1)*5+'</b> '+t.events[key]+'</span>').join('')+'</div>':
         boxes([continuous?[t.wave,g.wave]:[t.totalPops,g.counters.pops],
           [t.comboBest,g.counters.chain],[t.bestBurst,g.bestBurst]])+
-        (!continuous&&g.earned<5&&g.lives?
+        (!continuous&&!extra&&g.earned<5&&g.lives?
           '<progress max="'+g.config.goals[g.earned]+'" value="'+g.value+'"></progress>':'');
       return;
     }
@@ -3252,6 +3483,7 @@ BalloonPop.Scenery = (() => {
   }
 
   function hud(){
+    if(round.zen)return;
     const {score,combo,lives,time,slow,wind,value,earned,config:cfg}=round;
     const sec=Math.ceil(time), nextGoal=cfg.goals?.[Math.min(4,earned)];
     const g=round, wave=g.wave;
@@ -3272,7 +3504,14 @@ BalloonPop.Scenery = (() => {
     if(key===lastHud)return;
     lastHud=key;
     $('arena').classList.toggle('runningWaves',!!wave);
-    if(wave){
+    if(g.daily){
+      $('number').textContent=g.daily[t.lang];
+      $('mission').textContent=score+' / '+g.daily.goal;
+      $('points').textContent='';
+      $('earned').textContent=score>=g.daily.goal?'✓':'';
+      $('earned').classList.remove('danger');
+      title($('earned'),t.best+' '+g.recordTarget);
+    }else if(wave){
       $('number').textContent=t.wave+' '+wave;
       $('mission').textContent=t.score+' '+score;
       $('points').textContent='';
@@ -3328,6 +3567,10 @@ BalloonPop.Scenery = (() => {
     $('pausedLevel').textContent=worldName(cfg.world)+' · '+(continuous?t.wave+' '+round.wave:cfg.id);
     $('pauseTip').textContent=continuous?(t.details[round.special]||t.penalty)+' '+t.best+' · '+
       Math.max(progress.data.bestRun,round.score):hint(selected);
+    if(extra){
+      $('pausedLevel').textContent=round.zen?'Zen':round.daily[t.lang];
+      $('pauseTip').textContent=round.zen?worldName(cfg.world):dayName(round.daily.day)+' · '+round.score+' / '+round.daily.goal;
+    }
     targets('pause',selected);
     screen('pause');
   }
@@ -3350,6 +3593,8 @@ BalloonPop.Scenery = (() => {
   }
   function end() {
     if (page!=='game') return;
+    if(round.daily)return finishDaily();
+    show('rewards',true);
     const {level,lives,value,earned:count,config:cfg}=round;
     const previous=album(),total=progress.total;
     show('resultStars',!continuous);
@@ -3429,6 +3674,11 @@ BalloonPop.Scenery = (() => {
     let dt=Math.min(.25, Math.max(0,(now-last)/1000));
     last=now;
     // Мелкие шаги сохраняют плавность порывов ветра и ускорения.
+    if(round.daily){
+      dailyClock+=dt;
+      while(dailyClock>=1/120&&!round.ended){round.step(1/120);dailyClock-=1/120;}
+      dt=0;
+    }
     while (dt>0 && !round.ended) {
       const step=Math.min(1/120,dt);
       round.step(step);
@@ -3461,8 +3711,24 @@ BalloonPop.Scenery = (() => {
   style();
   selected=progress.initialLevel;
   continuous=platform.preview;
-  $('campaign').onclick=()=>{continuous=false;select(selected);};
-  $('endless').onclick=()=>{continuous=true;select(selected);};
+  let lastDay=modes.today();
+  setInterval(()=>{
+    const today=modes.today();
+    if(today===lastDay)return;
+    lastDay=today;
+    if(page==='menu'&&extra==='daily'&&chosen===null)select(selected);
+    if($('archive').open)listDays();
+  },30000);
+  const savedZen=progress.load('.zen');
+  if(savedZen&&[0,1,2,3,4].includes(savedZen.world)&&[0,1,2].includes(savedZen.speed))calm=savedZen;
+  for(const id of ['campaign','endless','daily','zen'])$(id).onclick=()=>{
+    extra=['daily','zen'].includes(id)?id:'';
+    if(extra==='daily')chosen=null;
+    continuous=id==='endless';select(selected);
+  };
+  $('archiveClose').onclick=()=>$('archive').close();
+  $('older').onclick=()=>{archivePage++;listDays();};
+  $('newer').onclick=()=>{archivePage--;listDays();};
   function chooseWave(d){
     sampleIndex=(sampleIndex+d+samples.length)%samples.length;
     renderMenu();redraw();
@@ -3482,9 +3748,9 @@ BalloonPop.Scenery = (() => {
     style(); renderMenu(); redraw();
   }; });
   $('play').onclick=()=>{
-    if (page!=='menu' || locks.size || (!continuous&&!progress.open(selected))) return;
+    if (page!=='menu' || locks.size || (!extra&&!continuous&&!progress.open(selected))) return;
     platform.fullscreen();
-    start(selected);
+    if(extra)startExtra();else start(selected);
   };
   $('waveHelp').onclick=$('help').onclick=$('target').onclick=help;
   $('music').onclick=()=>{
@@ -3495,7 +3761,7 @@ BalloonPop.Scenery = (() => {
   $('pause').onclick=pause;
   $('resume').onclick=resume;
   $('leave').onclick=$('back').onclick=home;
-  $('retry').onclick=()=>again(selected);
+  $('retry').onclick=()=>round.daily?startExtra():again(selected);
   $('next').onclick=()=>again(selected+1);
   $('mute').onclick=()=>{
     progress.settings({muted:!progress.data.muted});
@@ -3503,7 +3769,7 @@ BalloonPop.Scenery = (() => {
     if (playing) audio.unlock();
   };
   window.addEventListener('keydown',e=>{
-    if ($('studio').open)return;
+    if ($('studio').open||$('archive').open)return;
     if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || locks.size) return;
     if (e.code==='KeyP' || e.code==='Escape') {
       if (page==='game') pause();
@@ -3516,6 +3782,7 @@ BalloonPop.Scenery = (() => {
     if(!playing || e.button!==0)return;
     e.preventDefault();
     const rect=pad.getBoundingClientRect();
+    if(round.zen&&calm.hide&&e.clientX>rect.right-64&&e.clientY<rect.top+64)return pause();
     const record=round.newBest;
     round.input((e.clientX-rect.left)*round.w/rect.width,(e.clientY-rect.top)*round.h/rect.height);
     if(round.ended)return end();
