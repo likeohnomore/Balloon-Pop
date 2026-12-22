@@ -1,0 +1,166 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balloon Pop · Звуковая лаборатория</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#211637;color:#fff9eb;font:600 16px "Segoe UI",Arial,sans-serif}
+body:before{content:"";position:fixed;inset:0;background:linear-gradient(#19103533,#23133488),url(PAINT) left 75%/500% auto;z-index:-1}
+@media(min-aspect-ratio:1/1){body:before{background:linear-gradient(#19103544,#23133488),url(WIDE) center top/100% 500%}}
+main{width:min(94%,690px);margin:clamp(12px,4vh,48px) auto;background:linear-gradient(145deg,#493375,#241740);border:2px solid #ffdc8a;border-radius:28px;padding:clamp(13px,3vw,28px);box-shadow:0 6px #211637,0 22px 65px #16123366;text-align:center}
+header,nav,.row,.vol,.cards{display:flex;align-items:center;gap:8px}header{justify-content:space-between;text-align:left}header canvas{width:24%;aspect-ratio:444/212}h1{font-size:clamp(19px,4vw,30px);margin:4px 0;letter-spacing:-.04em}small{color:#ffdc8a;letter-spacing:.16em;font-size:11px}
+button,input{cursor:pointer;touch-action:manipulation}button{color:inherit;background:#ffffff13;border:1px solid #ffffff25;border-radius:14px;padding:12px 6px;font:inherit;flex:1;transition:background .15s}
+button:hover{background:#ffffff24}button:active{transform:translateY(2px)}button:focus-visible{outline:3px solid #6cffe6}
+nav{background:#201535;border-radius:16px;padding:4px;margin:16px 0 12px;gap:2px}nav button{font-size:clamp(12px,2.4vw,15px);border:none;background:none}nav button[aria-pressed=true]{background:#684f99;box-shadow:inset 0 1px #ffffff42}
+.cards>div{flex:1;min-width:0;background:#ffffff0b;border-radius:18px;border:2px solid transparent;overflow:hidden}
+.cards .active{border-color:#ffdc8a;background:#ffffff20}
+.listen{border:none;background:transparent;width:100%;display:grid;justify-items:center;gap:3px;padding:8px 0;font-size:clamp(12px,2.4vw,18px)}
+.listen b{font-size:19px;color:#ffdf89}.listen canvas{width:88%;height:44px}
+.pick{width:100%;border:0;border-radius:0;font-size:13px;color:#eee6ff}.pick[aria-pressed=true]{background:#11695f;color:white}
+#compare{background:linear-gradient(#ffed99,#ffac36);color:#372041;font-weight:900;box-shadow:0 4px #ac531e;font-size:17px}
+#stop{flex:0 0 26%}.row{margin-top:14px}
+p{font-size:14px;line-height:1.4;margin:12px 0;color:#e5ddfa}
+#now{color:#ffdc8a;min-height:1.35em}.vol{justify-content:center;font-size:13px;margin:12px auto}input{width:47%;accent-color:#ffc656}
+#field{width:100%;display:block;touch-action:manipulation;border-radius:15px;cursor:crosshair;background:linear-gradient(#62d1fb,#c6f7fa);height:clamp(110px,19vh,162px)}
+#summary{padding-top:12px;border-top:1px solid #ffffff26;margin-bottom:0}
+#copy{font-size:13px;padding:8px 16px;margin-top:8px}
+@media(max-width:500px){.cards{gap:4px}.listen canvas{height:34px}.pick{padding:10px 0;font-size:12px}#stop{font-size:14px}p{font-size:13px}header canvas{width:22%}small{font-size:9px}#compare{font-size:15px}}
+</style>
+<main><header><div><small>BALLOON POP · REV 11</small><h1>Звуковая лаборатория</h1></div><canvas id="logo"></canvas></header>
+<p>Послушайте три варианта подряд. Какой хочется услышать ещё раз?</p>
+<nav aria-label="Сценарий"><button>Один хлопок</button><button>Серия</button><button>Цепочка</button></nav>
+<div class="cards"></div>
+<div class="row"><button id="compare">▶ Послушать все</button><button id="stop">■ Стоп</button></div>
+<p id="now" role="status">Начните с кнопки «Послушать все»</p>
+<label class="vol">Громкость <input type="range" min="0" max="100" value="40"><output>40%</output></label>
+<canvas id="field" aria-label="Лопайте шарики выбранным звуком"></canvas>
+<p>Лопайте шарики сами. Для смены звука нажмите A, B или C.</p>
+<p id="summary"></p><button id="copy">Скопировать выбор</button>
+</main><script>
+/*ENGINE*/
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+const names=['Натуральный','Сочный','Музыкальный'],letters='ABC',modes=['Хлопок','Серия','Цепочка'];
+let scene=0,style=0,ctx,gain,manual=0,epoch=0;
+const voices=new Set(),cache=new Map(),timers=[],choices=[null,null,null];
+try{const saved=JSON.parse(localStorage.getItem('pop.lab.11'));choices.forEach((_,i)=>{if([0,1,2].includes(saved?.[i]))choices[i]=saved[i]})}catch{}
+const report=()=>modes.map((m,i)=>m+' '+(letters[choices[i]]||'—')).join(' · ');
+function status(t){$('#now').textContent=t}
+function update(){
+ all('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',i===scene));
+ all('.pick').forEach((b,i)=>{const on=choices[scene]===i;b.setAttribute('aria-pressed',on);b.textContent=on?'✓ Мой выбор':'♡ Выбрать'});
+ $('#summary').textContent=report();
+}
+function select(i){
+ style=i;all('.cards>div').forEach((b,j)=>b.classList.toggle('active',i===j));
+}
+function stop(){
+ epoch++;timers.splice(0).forEach(clearTimeout);
+ for(const s of voices){s.stop();s.disconnect()}voices.clear();
+ status('Остановлено');manual=0;
+}
+function later(fn,ms){timers.push(setTimeout(fn,ms))}
+function volume(){
+ const v=Number($('input').value);$('output').textContent=v+'%';
+ if(gain)gain.gain.setTargetAtTime(v/100,ctx.currentTime,.008);
+}
+$('input').oninput=volume;
+function enable(){
+ if(!ctx){
+   ctx=new (window.AudioContext||window.webkitAudioContext)();
+   gain=ctx.createGain();gain.gain.value=Number($('input').value)/100;
+   const limit=ctx.createDynamicsCompressor();limit.threshold.value=-6;limit.ratio.value=12;
+   limit.attack.value=.002;limit.release.value=.09;gain.connect(limit);limit.connect(ctx.destination);
+ }
+ return ctx.state==='running'?Promise.resolve():ctx.resume();
+}
+function play(data,time){
+ const b=ctx.createBuffer(1,data.length,rate);b.getChannelData(0).set(data);
+ const s=ctx.createBufferSource();s.buffer=b;s.connect(gain);voices.add(s);
+ s.onended=()=>{voices.delete(s);s.disconnect()};s.start(time);
+}
+function clip(i){
+ const key=scene*3+i;if(!cache.has(key))cache.set(key,render(i,scene));
+ return cache.get(key);
+}
+function error(){status('Звук недоступен. Попробуйте открыть страницу в другом браузере.')}
+async function listen(ids){
+ stop();const token=epoch;
+ try{
+  await enable();if(token!==epoch)return;
+  const samples=ids.map(clip),start=ctx.currentTime+.04;
+  const gap=[1.15,1.9,1.58][scene];
+  ids.forEach((i,j)=>{
+   const at=start+j*gap;
+   play(samples[j],at);
+   later(()=>{select(i);status(letters[i]+' · '+names[i]+' · '+modes[scene])},(at-ctx.currentTime)*1000);
+   scores[scene].forEach((t,k)=>later(()=>burst(k%5),(at+t-ctx.currentTime)*1000));
+  });
+  later(()=>status('Повторите любой вариант или отметьте любимый'),((ids.length-1)*gap+scores[scene].at(-1)+.6)*1000);
+ }catch{error()}
+}
+$('#compare').onclick=()=>listen([0,1,2]);$('#stop').onclick=stop;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+window.addEventListener('pagehide',stop);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+for(const [i,name] of names.entries()){
+ const card=document.createElement('div');
+ card.innerHTML='<button class="listen"><b>▶ '+letters[i]+'</b>'+name+'<canvas></canvas></button><button class="pick"></button>';
+ $('.cards').append(card);
+ card.firstChild.onclick=()=>listen([i]);
+ card.lastChild.onclick=()=>{
+  stop();select(i);choices[scene]=choices[scene]===i?null:i;
+  try{localStorage.setItem('pop.lab.11',JSON.stringify(choices))}catch{}
+  update();status(choices[scene]===null?'Выбор снят':'Выбрано '+letters[i]+' · '+modes[scene]);
+ };
+}
+all('nav button').forEach((b,i)=>b.onclick=()=>{
+ stop();scene=i;select(choices[i]??style);update();waves();status('Сравните A, B и C или повторите один вариант');
+});
+$('#copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(report());status('Выбор скопирован')}
+ catch{const range=document.createRange();range.selectNodeContents($('#summary'));getSelection().removeAllRanges();getSelection().addRange(range);status('Выделенный текст можно скопировать вручную')}
+};
+function waves(){
+ all('.listen canvas').forEach((c,i)=>{
+  const data=clip(i),g=c.getContext('2d');c.width=320;c.height=88;
+  g.fillStyle=['#7bdefd','#ffac8b','#a8f4c6'][i];
+  const end=Math.floor(rate*(scores[scene].at(-1)+.25));
+  for(let j=0;j<64;j++){
+   let peak=0;for(let k=Math.floor(j*end/64);k<(j+1)*end/64;k++)peak=Math.max(peak,Math.abs(data[k]));
+   let h=2+84*peak;g.fillRect(j*5,44-h/2,3,h);
+  }
+ });
+}
+const field=$('#field'),sizes=[.83,1.1,.74,1.16,.94],colors=['#ff436e','#388cff','#ffbd15','#a16aff','#0ecaa4'];
+const popped=Array(5).fill(-1000),positions=[];
+let frame=0;
+function burst(i){popped[i]=performance.now();if(!frame)frame=requestAnimationFrame(draw)}
+function draw(){
+ frame=0;const now=performance.now(),w=field.clientWidth,h=field.clientHeight,g=field.getContext('2d');
+ if(field.width!==w*2||field.height!==h*2){field.width=w*2;field.height=h*2}
+ g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,w,h);
+ sizes.forEach((s,i)=>{
+  const x=w*(i+.5)/5,y=h*(i%2?.51:.38),r=Math.min(w*.077,h*.29)*s;
+  positions[i]={x,y,r};
+  const u=(now-popped[i])/270;
+  if(u>=1){BalloonPop.Art.balloon(g,x,y,r,colors[i],'normal',i%2?.08:-.08,.72);return}
+  if(!frame)frame=requestAnimationFrame(draw);
+  if(!BalloonPop.Art.reduced){
+   for(let j=0;j<10;j++){
+    const a=j*2.4,d=r*(.58+.9*u);
+    g.fillStyle=j%3?colors[i]:'#fff';g.beginPath();g.arc(x+Math.cos(a)*d,y+Math.sin(a)*d,r*.14*(1-u),0,7);g.fill();
+   }
+  }
+ });
+}
+field.onpointerdown=async e=>{
+ const box=field.getBoundingClientRect();
+ const i=positions.findIndex(({x,y,r})=>Math.hypot(e.clientX-box.left-x,e.clientY-box.top-y)<r+6);
+ if(i<0||performance.now()-popped[i]<270)return;
+ if(timers.length)stop();
+ const token=epoch;
+ try{await enable();if(token!==epoch)return;
+  play(render(style,0,manual++%9,sizes[i]),ctx.currentTime);burst(i);
+  status('Свободная игра · '+letters[style]+' · '+names[style])
+ }catch{error()}
+};
+function resize(){BalloonPop.Art.logo($('#logo'),false);if(!frame)draw()}
+window.onresize=resize;update();select(choices[0]??0);waves();resize();
+</script></html>
