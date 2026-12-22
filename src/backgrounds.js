@@ -25,6 +25,8 @@ BalloonPop.backgrounds = (() => {
     const x = (wide ? 0 : start)+(sw-cw)*(world===3 ? .85 : .15);
     const y = (wide ? start : 0)+(sh-ch)*.92;
     ctx.drawImage(img,x,y,cw,ch,0,0,w,h);
-    return true;
+    // Project normalized illustration coordinates onto the visible crop.
+    return {wide,style,left:((wide?0:start)-x)*scale,top:((wide?start:0)-y)*scale,
+      width:sw*scale,height:sh*scale};
   };
 })();

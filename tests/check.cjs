@@ -1,4 +1,4 @@
-// Запуск из Rev_09 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_09_01 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
@@ -614,5 +614,28 @@ test('Стиль Modern сохраняется независимо от Retro',
     const restored=await init(platform(false,db));
     restored.settings({theme:'modern'});
     assert.equal(restored.data.backdrop,backdrop);
+  }
+});
+
+test('Пейзажи Modern плавно меняются и приглушаются в раунде',()=>{
+  const game={Art:{circle:()=>record()}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/ambient.js'),'utf8'),{BalloonPop:game});
+  let samples;
+  const record=()=>samples.push(ctx.globalAlpha);
+  const ctx={save(){},restore(){},translate(){},scale(){},beginPath(){},moveTo(){},lineTo(){},
+    stroke:record,fillRect:record,createRadialGradient:()=>({addColorStop(){}})};
+  for(const wide of [true,false])for(let style=0;style<3;style++)for(let world=0;world<5;world++){
+    const w=wide?800:400,h=wide?400:800;
+    const illustrated={wide,style,width:w,height:h,left:0,top:0};
+    function frame(clock,menu){
+      samples=[];
+      game.ambient(ctx,{illustrated,world,clock,menu,w,h});
+      return samples;
+    }
+    const a=frame(1,true),b=frame(1,false);
+    assert.ok(a.length&&a.length<=24);
+    assert.notDeepEqual(a,frame(3,true));
+    assert.deepEqual(a,frame(1,true));
+    assert.ok(a.every((v,i)=>v>=0&&v<=1&&b[i]<=v*.5));
   }
 });

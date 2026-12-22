@@ -1599,7 +1599,7 @@ BalloonPop.Scenery = (() => {
       if(!this.active)return;
       if(this.last===null)this.last=now;
       const dt=now-this.last;
-      if(dt>=32) {
+      if(dt>=(this.illustrated&&!this.stage?60:32)) {
         this.clock+=Math.min(.1,dt/1000);
         this.last=now;
         this.animate();
@@ -1846,7 +1846,12 @@ BalloonPop.Scenery = (() => {
       const {fx,clock:t,w,h,s,color:f,world,retro,menu}=this;
       const c=fx.getContext('2d');c.clearRect(0,0,w,h);c.save();
       c.globalAlpha=menu?1:.8;
-      if(this.illustrated){this.upgrades(c);c.restore();return;}
+      if(this.illustrated){
+        if(!reduced)BalloonPop.ambient(c,this);
+        this.upgrades(c);
+        c.restore();
+        return;
+      }
       if(world<3){
         for(let i=0;i<4;i++){
           const x=frac(i*.28+t*(.008+i*.002))*(w+240*s)-120*s,y=h*(.19+i*.116);
