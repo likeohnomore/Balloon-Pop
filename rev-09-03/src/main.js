@@ -1,0 +1,748 @@
+(async () => {
+  'use strict';
+  const {levels, worlds, gate, Platform, Progress, Round, Sound, Art, Scenery, language} = BalloonPop;
+  const $ = id => document.getElementById(id);
+  const all = selector => [...document.querySelectorAll(selector)];
+  const show = (id, yes) => { $(id).hidden = !yes; };
+  const icon = (name, state='') => '<svg class="icon '+name+' '+state+'" aria-hidden="true"><use href="#i-'+name+'"></use></svg>';
+  const rating = n => Array.from({length:5},(_,i) => icon('star',i<n?'':'off')).join('');
+  function title(el, text) {
+    el.title = text;
+    el.setAttribute('aria-label', text);
+  }
+  function blockBrowser(event) { event.preventDefault(); }
+  for(const name of ['contextmenu','selectstart','dragstart','touchmove','wheel','gesturestart','gesturechange']) {
+    document.addEventListener(name,e=>{
+      if((name==='wheel'||name==='touchmove')&&e.target.closest?.('.dialog,.choose'))return;
+      blockBrowser(e);
+    },{passive:false});
+  }
+  document.addEventListener('keydown', e => {
+    if(e.target.id==='backdrop')return;
+    if (['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','PageUp','PageDown','Home','End'].includes(e.code) ||
+        (e.code === 'Space' && e.target.tagName !== 'BUTTON')) e.preventDefault();
+  });
+
+  const locks = new Set();
+  const audio = new Sound();
+  const music = new BalloonPop.Music(audio);
+  const {Flow}=BalloonPop;
+  const samples=[1,5,10,15,20,25,30];
+  let continuous=false,sampleIndex=0,lastWorld=-1;
+  const initialWave=()=>platform.preview?samples[sampleIndex]:1;
+  const scene=()=>round?round.scene:extra==='zen'?calm.world*5:extra==='daily'?modes.challenge(dayNumber()).world*5:continuous?Flow.waveConfig(initialWave()).world*5:selected;
+  const platform = new Platform(setBlock);
+  const field = new Art.Field($('field'));
+  const scenery=new Scenery($('sky'),$('weather'));
+  const config=()=>levels[selected];
+  const mission=i=>t.missions[levels[i].task][1].replace('{n}',levels[i].goals[0]);
+  const hint=i=>t.hints[levels[i].task] || t.features[levels[i].world];
+  const worldName=w=>worlds[w][t.lang];
+  let progress, t, round, selected = 0, page = 'loading', ready = false, inTransition = false;
+  let playing = false, last = 0, lastSavedSecond = 0, frame = 0, lastHud = '';
+  const retro = () => progress.data.theme === 'retro';
+  const effect = (type, combo, delay) => audio.play(type, combo, retro(), delay);
+  const style = () => document.body.classList.toggle('retro',retro());
+  const checkpoint = () => {
+    if (!extra && round && !round.ended && (page==='game' || page==='pause')) {
+      progress.store(round.snapshot(), '.round');
+      lastSavedSecond = Math.ceil(round.time);
+    }
+  };
+
+  function setBlock(key, on) {
+    if (on) locks.add(key); else locks.delete(key);
+    if (!ready) return;
+    if (on) { checkpoint(); if(round?.wave)progress.rememberRun(round.score); progress.flush(); }
+    sync();
+  }
+  function sync() {
+    const blocked = locks.size > 0;
+    const active = page==='game' && !blocked && !inTransition;
+    $('app').inert = ['account','ad','sdk'].some(key => locks.has(key)) || inTransition;
+    scenery.run(!blocked && (active||page==='menu'));
+    $('arena').classList.toggle('live',active);
+    audio.silence(!active || progress.data.muted);
+    audio.music(progress.data.music);
+    if (playing === active) return;
+    playing = active;
+    platform.gameplay(active);
+    if (active) {
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+    } else cancelAnimationFrame(frame);
+  }
+  function visibility() {
+    setBlock('hidden',document.hidden);
+    if (!document.hidden && document.hasFocus()) setBlock('focus',false);
+  }
+  document.addEventListener('visibilitychange',visibility);
+  window.addEventListener('blur', () => setBlock('focus',true));
+  window.addEventListener('focus', () => setBlock('focus',false));
+  window.addEventListener('pagehide', () => setBlock('page',true));
+  window.addEventListener('pageshow', () => { setBlock('page',false); visibility(); });
+  window.addEventListener('pointerdown', () => {
+    if (locks.has('focus') && !document.hidden) setBlock('focus',false);
+    if (playing) audio.unlock();
+  },true);
+  visibility();
+
+  function muteIcon() {
+    const muted = progress.data.muted;
+    const enabled=progress.data.music;
+    $('music').setAttribute('aria-pressed',String(enabled));
+    title($('music'),enabled?t.musicOff:t.musicOn);
+    title($('mute'), muted?t.soundOn:t.soundOff);
+    $('mute').setAttribute('aria-pressed',String(muted));
+    $('mute').innerHTML = icon(muted?'mute':'sound');
+  }
+  function notifyStorage(key) {
+    $('storageNote').textContent = key ? t[key] : '';
+    show('storageNote', Boolean(key));
+  }
+  function redraw() {
+    const menu = page==='menu' || page==='help';
+    show('decor',menu);
+    document.body.classList.toggle('dark',levels[scene()].night);
+    lastWorld=levels[scene()].world;
+    show('fadeSky',false);
+    if(menu){
+      Art.logo($('brand'),retro());
+      Art.decor($('decor'),retro(),document.querySelector('.choose').getBoundingClientRect(),
+        $('brand').getBoundingClientRect());
+    }
+    landscape(scene(),menu);
+    if (round && !menu) {
+      field.size(round);
+      field.draw(round,retro());
+    }
+    if (page==='help') all('[data-ball]').forEach(el => Art.sample(el,el.dataset.ball,retro()));
+  }
+  const shop=BalloonPop.Workshop;
+  const en=()=>Number(t.lang==='en');
+  const album=()=>shop.items(progress,en());
+  const sample=new Scenery($('sampleSky'),$('sampleFx'));
+  let tab=0,world=0,previewFrame=0;
+  function equip(){
+    field.skin=progress.choice('material');
+    field.effect=progress.choice('effect');
+  }
+  function landscape(i,menu){
+    scenery.layout(i,retro(),menu,shop.stage(progress,levels[i].world),progress.data.backdrop);
+  }
+  function preview(now){
+    const sec=tab===0?(Art.reduced?0:now/1000):Art.reduced?1.18:(now/1000)%1.9;
+    Art.preview($('sampleBall'),retro(),field.skin,field.effect,sec,tab===1);
+    if(!Art.reduced&&$('studio').open&&tab<2)previewFrame=requestAnimationFrame(preview);
+  }
+  function display(){
+    const lang=en(),count=shop.count(progress);
+    const tabs=lang?['Material','Pop','Worlds','Mastery']:['Материал','Хлопок','Миры','Мастерство'];
+    $('studioTitle').textContent=(lang?'Workshop':'Мастерская')+' · '+progress.total+' ★';
+    $('studioClose').setAttribute('aria-label',t.close);
+    $('tabs').innerHTML=tabs.map((name,i)=>'<button data-tab="'+i+'" aria-pressed="'+(i===tab)+'">'+name+'</button>').join('');
+    const grid=$('choicesGrid');
+    grid.dataset.tab=tab;
+    let caption='',html='';
+    const card=(id,name,hint,on,enabled)=>'<button data-id="'+id+'" aria-pressed="'+on+'" '+(enabled?'':'disabled')+'><b>'+name+'</b><small>'+hint+'</small></button>';
+    if(tab<2){
+      const key=tab?'effect':'material';
+      const names=(tab?shop.effects:shop.materials)[lang].split(' ');
+      caption=platform.preview?(lang?'Playtest · all styles available':'Тест · все стили доступны'):
+        (lang?'Achievements: ':'Достижения: ')+count+'/'+album().length;
+      html=names.map((name,i)=>{
+        const ok=shop.allowed(progress,key,i),on=progress.choice(key)===i;
+        const hint=on?(lang?'✓ Equipped':'✓ Выбрано'):ok?(lang?'Select':'Выбрать'):(lang?'Earn ':'Ещё ')+(shop.costs[key][i]-count)+(lang?' badges':' нагр.');
+        return card(i,name,hint,on,ok);
+      }).join('');
+    }else if(tab===2){
+      const stars=progress.worldStars(world);
+      const landmarks=lang?['Windmill','Sailboat','Airship','Lodge','Big top']:['Мельница','Парусник','Дирижабль','Шале','Шатёр'];
+      const options=lang?['Original',world<3?'Birds':'Stars',landmarks[world],'Kites','Twilight','Lights']:
+        ['Исходный',world<3?'Птицы':'Звёзды',landmarks[world],'Змеи','Сумерки','Огоньки'];
+      caption='<button data-step="-1">◀</button>'+worldName(world)+' · '+stars+'/25 ★<button data-step="1">▶</button>';
+      html=card(-1,lang?'Auto':'Авто',options[Math.floor(stars/5)],progress.data.views[world]===-1,true)+
+        options.map((name,i)=>card(i,name,i*5+' ★',progress.data.views[world]===i,stars>=i*5)).join('');
+    }else{
+      caption=(lang?'Achievements: ':'Достижения: ')+count+'/'+album().length;
+      html=album().map(a=>'<div class="'+(a.open?'done':'')+'"><b>'+(a.open?'✓ ':'')+a.name+'</b><small>'+a.hint+'</small></div>').join('');
+    }
+    $('caption').innerHTML=caption;
+    grid.innerHTML=html;
+    $('bench').hidden=tab===3;
+    $('sampleBall').hidden=tab===2;
+    cancelAnimationFrame(previewFrame);
+    sample.run(false);
+    if(tab<3){
+      sample.layout(world*5,retro(),true,shop.stage(progress,world),progress.data.backdrop);
+      sample.run(true);
+      if(tab<2)preview(0);
+    }
+  }
+  function openStudio(){
+    equip();
+    world=levels[scene()].world;
+    $('studio').showModal();display();$('studio').scrollTop=0;
+  }
+  $('studioClose').onclick=()=>$('studio').close();
+  $('studio').onclose=()=>{sample.run(false);cancelAnimationFrame(previewFrame);redraw();};
+  $('studioOpen').onclick=$('rewards').onclick=openStudio;
+  $('studio').addEventListener('click',e=>{
+    const button=e.target.closest('button');
+    if(!button||button.disabled)return;
+    const d=button.dataset;
+    if('tab' in d)tab=Number(d.tab);
+    else if('step' in d)world=(world+Number(d.step)+5)%5;
+    else if('id' in d){
+      if(tab===2)progress.settings({world,view:Number(d.id)});
+      else progress.settings({[tab?'effect':'material']:Number(d.id)});
+      equip();
+    }else return;
+    display();
+    const key=Object.keys(d)[0];
+    $('studio').querySelector('[data-'+key+'="'+d[key]+'"]')?.focus({preventScroll:true});
+  });
+  function rewards(previous,total){
+    progress.collect(round);
+    const old=previous.filter(a=>a.open).length;
+    const fresh=album().filter((a,i)=>a.open&&!previous[i].open);
+    const prizes=fresh.map(a=>a.name);
+    for(const key of ['material','effect']){
+      const names=(key==='material'?shop.materials:shop.effects)[en()].split(' ');
+      shop.costs[key].forEach((cost,i)=>{if(old<cost&&old+fresh.length>=cost)prizes.push(names[i]);});
+    }
+    const now=progress.worldStars(round.config.world);
+    if(Math.floor((now-progress.total+total)/5)<Math.floor(now/5))prizes.push(en()?'New scenery':'Новый пейзаж');
+    $('rewards').textContent=(prizes.length?(en()?'Unlocked: ':'Открыто: ')+prizes.join(' · ')+' › ':'')+(en()?'Workshop':'Мастерская');
+  }
+  const modes=BalloonPop.Modes;
+  let extra='',chosen=null,archivePage=0,dailyClock=0;
+  const dayNumber=()=>chosen??modes.today();
+  const dayName=d=>modes.format(d,t.lang);
+  const local=(ru,eng)=>en()?eng:ru;
+  const best=d=>Number(progress.load('.day.'+d))||0;
+  let calm={world:0,speed:1,hide:false};
+  function renderExtra(){
+    const daily=extra==='daily';
+    $('daily').textContent=local('Испытание дня','Daily challenge');
+    $('daily').setAttribute('aria-pressed',String(daily));
+    $('zen').setAttribute('aria-pressed',String(extra==='zen'));
+    show('extra',!!extra);
+    if(!extra)return;
+    const el=$('extra');
+    if(daily){
+      const d=dayNumber(),q=modes.challenge(d);
+      el.innerHTML='<h3>'+dayName(d)+' · 45 '+t.sec+'</h3><h2>'+q[t.lang]+'</h2><p>'+
+        (en()?q.description:q.info)+'</p><b>'+local('Цель','Goal')+' '+q.goal+' · '+t.best+' '+best(d)+'</b>'+
+        '<div class="actions"><button id="today" class="secondary">'+local('Сегодня','Today')+
+        '</button><button id="history" class="secondary">'+local('Архив','Archive')+'</button></div>';
+      $('today').onclick=()=>{chosen=null;select(selected);};
+      $('history').onclick=openArchive;
+    }else{
+      el.innerHTML='<h2>Zen</h2><p>'+local('Без бомб, очков и таймера. Лопайте шары в своём ритме.','No bombs, score or timer. Pop at your own pace.')+
+        '</p><div id="zenNav"><button id="zenPrev">◀</button><b>'+worldName(calm.world)+'</b><button id="zenNext">▶</button></div>'+
+        '<div class="toggle">'+(en()?['Slow','Gentle','Brisk']:['Медленно','Плавно','Бодро']).map((v,i)=>'<button data-speed="'+i+'" aria-pressed="'+(i===calm.speed)+'">'+v+'</button>').join('')+
+        '</div><label><input id="quiet" type="checkbox" '+(calm.hide?'checked':'')+'>'+local('Скрыть кнопки · пауза вверху справа','Hide buttons · tap top right to pause')+'</label>';
+      $('zenPrev').onclick=()=>changeZen(-1);$('zenNext').onclick=()=>changeZen(1);
+      all('[data-speed]').forEach(b=>b.onclick=()=>{calm.speed=Number(b.dataset.speed);saveZen();renderExtra();});
+      $('quiet').onchange=()=>{calm.hide=$('quiet').checked;saveZen();};
+    }
+  }
+  function saveZen(){progress.store(calm,'.zen');}
+  function changeZen(n){calm.world=(calm.world+n+5)%5;saveZen();select(selected);}
+  function openArchive(){
+    archivePage=Math.max(0,Math.floor((modes.today()-dayNumber())/7));
+    const input=$('pickDay'),iso=d=>new Date(d*86400000).toISOString().slice(0,10);
+    $('jump').firstElementChild.textContent=local('Выбрать дату','Pick a date');
+    input.min=iso(modes.first);input.max=iso(modes.today());input.value=iso(dayNumber());
+    input.onchange=()=>{
+      if(input.value&&input.validity.valid){
+        chosen=input.valueAsNumber/86400000;
+        $('archive').close();select(selected);
+      }
+    };
+    $('archive').showModal();listDays();
+  }
+  function listDays(){
+    const now=modes.today(),start=now-archivePage*7;
+    $('archiveTitle').textContent=local('Архив испытаний','Challenge archive');
+    $('archiveClose').setAttribute('aria-label',t.close);
+    $('older').textContent=local('Раньше','Older');$('newer').textContent=local('Позже','Newer');
+    $('older').disabled=start-7<modes.first;$('newer').disabled=archivePage===0;
+    $('days').innerHTML='';
+    for(let d=start;d>=Math.max(modes.first,start-6);d--){
+      const q=modes.challenge(d),b=document.createElement('button'),score=best(d);
+      b.innerHTML='<span>'+dayName(d)+'<b>'+q[t.lang]+'</b></span><strong>'+(score>=q.goal?'✓ ':'')+score+' / '+q.goal+'</strong>';
+      b.onclick=()=>{chosen=d;$('archive').close();select(selected);};
+      $('days').append(b);
+    }
+    $('archive').scrollTop=0;
+  }
+  function startExtra(){
+    dailyClock=0;
+    equip();music.reset();lastHud='';
+    round=new modes.Session(effect,extra==='zen'?calm:{day:dayNumber()});
+    if(round.daily){chosen=round.daily.day;round.recordTarget=best(chosen);}
+    $('hint').textContent=round.daily?(en()?round.daily.description:round.daily.info):'';
+    screen('game');round.spawn();field.draw(round,retro());audio.unlock();
+  }
+  function finishDaily(){
+    const q=round.daily,record=best(q.day),score=round.score;
+    if(score>record)progress.store(score,'.day.'+q.day);
+    show('resultStars',false);show('rewards',false);show('next',false);
+    $('resultLevel').textContent=dayName(q.day)+' · '+q[t.lang];
+    $('resultTitle').textContent=score>=q.goal?local('Испытание пройдено!','Challenge complete!'):local('Попытка завершена','Round over');
+    $('resultScore').textContent=score+' / '+q.goal;
+    $('summary').textContent=(score>record?t.record:t.best)+' · '+Math.max(score,record);
+    $('retry').className='primary';
+    targets('result',0);screen('result');if(score>=q.goal)celebrate();
+  }
+  function screen(next) {
+    page = next;
+    show('rewardFx',false);
+    show('loading',false);
+    const menu=page==='menu' || page==='help', dialog=page!=='menu' && page!=='game';
+    show('menu',menu); show('arena',!menu); show('overlay',dialog);
+    $('menu').inert = dialog;
+    $('arena').inert = dialog;
+    for (const id of ['help','pause','result']) show(id+'Card',page===id);
+    const zen=!!round?.zen;
+    show('hud',!zen);show('notices',!zen);
+    show('tools',page!=='help'&&page!=='result'&&!(zen&&calm.hide&&page==='game'));
+    if(zen)show('hint',false);
+    show('studioOpen',page==='menu');
+    show('music',page==='menu'||page==='pause');
+    show('help',page==='menu'&&!extra); show('pause',page==='game');
+    if (page==='menu') renderMenu();
+    if (page==='game' || page==='pause') hud();
+    muteIcon();
+    redraw();
+    sync();
+  }
+  function renderMenu(){
+    $('studioOpen').textContent=en()?'Workshop':'Мастерская';
+    renderExtra();
+    show('help',!extra&&page==='menu');
+    $('campaign').setAttribute('aria-pressed',String(!continuous&&!extra));
+    $('endless').setAttribute('aria-pressed',String(continuous));
+    show('tour',!continuous&&!extra); show('marathon',continuous);
+    $('highScore').textContent=progress.data.bestRun;
+    show('testWave',platform.preview&&continuous);
+    const sample=initialWave(), event=Flow.waveConfig(sample).event;
+    $('wavePick').textContent=t.preview+' · '+t.wave+' '+sample+(event?' · '+t.events[event]:'');
+    const {theme}=progress.data;
+    showBackdrop();
+    const cfg=config(),w=cfg.world;
+    const starCount=progress.worldStars(w), allowed=progress.open(selected);
+    $('worldNum').textContent=(platform.preview?t.preview+' · ':'')+t.world+' '+(w+1)+' / 5';
+    $('worldName').textContent=worldName(w);
+    $('total').textContent=starCount+' / 25';
+    $('fill').style.width=starCount*4+'%';
+    document.querySelector('.progressTrack i').hidden=w===worlds.length-1;
+    $('access').textContent=w===4?t.star+' '+progress.total+' / 125':starCount>=gate?t.unlocked:t.unlock;
+    title($('total').parentElement,t.star+' '+starCount+'/25');
+    all('.tile').forEach((el,k)=>{
+      const i=w*5+k, locked=!progress.open(i), count=progress.count(i);
+      el.dataset.level=i;
+      el.setAttribute('aria-pressed',String(i===selected));
+      el.classList.toggle('locked',locked);
+      el.innerHTML='<b>'+(k+1)+'</b>'+(locked?icon('lock'):'')+'<span class="rating">'+rating(count)+'</span>';
+      title(el,t.level+' '+levels[i].id+' · '+mission(i)+' · '+t.star+' '+count+'/5');
+    });
+    all('[data-theme]').forEach(el => el.setAttribute('aria-pressed',String(theme===el.dataset.theme)));
+    $('objective').textContent=mission(selected);
+    $('length').textContent=cfg.duration+' '+t.sec;
+    if(extra){
+      $('play').disabled=false;
+      $('play').innerHTML=icon('play')+'<span>'+t.play+'</span>';
+      title($('play'),t.play+' · '+$(extra).textContent);return;
+    }
+    const action=continuous||allowed?t.play:progress.worldOpen(w)?t.openAfter(levels[selected-1].id):t.gate(w);
+    $('play').disabled=!allowed&&!continuous;
+    $('play').innerHTML=icon(allowed||continuous?'play':'lock')+'<span>'+action+'</span>';
+    title($('play'),action+' · '+(continuous?t.run:t.level+' '+cfg.id));
+  }
+  function select(i){
+    selected=i;renderMenu();redraw();
+  }
+  function changeWorld(step){
+    const w=(config().world+step+worlds.length)%worlds.length;
+    select(progress.suggest(w));
+  }
+  function targets(id,i){
+    const element=$(id+'Card').querySelector('.targets');
+    element.hidden=!!round?.zen;
+    if(round?.daily&&id==='pause'){
+      element.textContent=t.best+' · '+best(round.daily.day);return;
+    }
+    if(continuous||id==='result'){
+      const g=round;
+      const boxes=ids=>'<div class="runStats">'+ids.map(([key,value])=>'<span>'+key+'<b>'+value+'</b></span>').join('')+'</div>';
+      element.innerHTML=id==='help'?'<div class="eventList">'+
+        Flow.events.map((key,n)=>'<span><b>'+(n+1)*5+'</b> '+t.events[key]+'</span>').join('')+'</div>':
+        boxes([continuous?[t.wave,g.wave]:[t.totalPops,g.counters.pops],
+          [t.comboBest,g.counters.chain],[t.bestBurst,g.bestBurst]])+
+        (!continuous&&!extra&&g.earned<5&&g.lives?
+          '<progress max="'+g.config.goals[g.earned]+'" value="'+g.value+'"></progress>':'');
+      return;
+    }
+    const best=progress.records[i];
+    element.innerHTML='<h3>'+mission(i)+'</h3><div class="goals">'+
+      levels[i].goals.map((goal,j)=>'<div><span>'+icon('star',best>=goal?'':'off')+'×'+(j+1)+'</span><b>'+goal+'</b></div>').join('')+'</div>'+
+      '<small>'+t.best+' · '+best+'</small>';
+  }
+  function help(){
+    $('method').textContent=continuous?t.runIntro:t.tapHelp;
+    $('feature').textContent=continuous?t.runHelp:t.streak;
+    $('tip').textContent=continuous?t.runTip:t.tip;
+    const labels={normal:'+10',gold:'+50',ice:'+20 · '+t.effects.ice,
+      frozen:'+25 · '+t.effects.frozen,neon:'+30',bomb:t.minus,
+      bolt:'+50 · '+t.effects.bolt,heart:'+20 · '+t.effects.heart,vortex:'+20 · '+t.effects.vortex,rocket:'+30 · '+t.effects.rocket,rainbow:'+30 · '+t.effects.rainbow,pulse:'+30 · '+t.effects.pulse};
+    $('types').innerHTML=Object.entries(labels).map(([type,label])=>
+      '<div><canvas aria-hidden="true" data-ball="'+type+'"></canvas><b>'+t[type]+
+      '</b><small>'+label+'</small></div>').join('');
+    targets('help',selected);
+    screen('help');
+  }
+
+  function hud(){
+    if(round.zen)return;
+    const {score,combo,lives,time,slow,wind,value,earned,config:cfg}=round;
+    const sec=Math.ceil(time), nextGoal=cfg.goals?.[Math.min(4,earned)];
+    const g=round, wave=g.wave;
+    const elapsed=g.elapsed;
+    const close=g.recordTarget-score;
+    const event=wave?g.special:'';
+    const announce=wave&&elapsed<1.6?(event?t.events[event]:t.wave+' '+wave+' · '+worldName(cfg.world)):'';
+    const teach=g.clock<9&&g.balls.some(b=>b.type==='vortex'&&b.y<680);
+    const age=g.clock-g.stageAt;
+    const milestone=g.stage>=3&&age>=0&&age<1?t.stages[g.stage]+' · '+Round.thresholds[g.stage-1]:'';
+    const banner=teach?t.pullTip:wave&&g.clock-g.recordAt<2?t.record:
+      announce||(g.finale&&sec===9?t.finale:milestone);
+    BalloonPop.Combo.badge($('combo'),g,t);
+    const near=wave&&g.recordTarget&&close===0?t.equal:
+      wave&&close>0&&close<=500?t.near+' · '+close:'';
+    const eventLabel=event?t.events[event]+' · '+Math.ceil(Flow.bonusTime-elapsed)+' '+t.sec:'';
+    const notice=g.clock-g.lifeAt<1.25?t.minus:
+      eventLabel&&near?(Math.floor(elapsed/2)%2?eventLabel:near):eventLabel||near;
+    const intro=elapsed<1.5 && score===0 && (!wave||wave===initialWave());
+    const key=[wave,value,score,combo,lives,sec,Math.ceil(slow),wind,g.misses,notice,banner,intro].join('.');
+    if(key===lastHud)return;
+    lastHud=key;
+    $('arena').classList.toggle('runningWaves',!!wave);
+    if(g.daily){
+      $('number').textContent=g.daily[t.lang];
+      $('mission').textContent=score+' / '+g.daily.goal;
+      $('points').textContent='';
+      $('earned').textContent=score>=g.daily.goal?'✓':'';
+      $('earned').classList.remove('danger');
+      title($('earned'),t.best+' '+g.recordTarget);
+    }else if(wave){
+      $('number').textContent=t.wave+' '+wave;
+      $('mission').textContent=t.score+' '+score;
+      $('points').textContent='';
+      $('earned').textContent=t.escaped+' '+g.misses+'/5';
+      $('earned').classList.toggle('danger',g.misses===4);
+      title($('earned'),t.penalty);
+    }else{
+    $('earned').classList.remove('danger');
+    $('number').textContent=cfg.id;
+    $('mission').textContent=t.missions[cfg.task][0]+' '+value+' / '+nextGoal;
+    $('points').textContent=cfg.task==='score'||cfg.task==='survive'?'':t.score+' '+score;
+    $('earned').innerHTML=rating(earned);
+    title($('earned'),t.star+' '+earned+'/5');
+    }
+    $('hearts').innerHTML=Array.from({length:Math.max(3,lives)},(_,n)=>icon('heart',n<lives?'':'off')).join('');
+    title($('hearts'),t.lives+' '+lives);
+    $('arena').classList.toggle('fever',round.fever);
+    $('arena').classList.toggle('finale',round.finale);
+    show('rush',!!banner);
+    $('rush').textContent=banner;
+    $('rush').classList.toggle('comboStage',!!milestone&&banner===milestone);
+    $('rush').classList.toggle('record',g.newBest&&g.clock-g.recordAt<2);
+    show('notice',!!notice&&!banner&&!intro);
+    show('sceneName',!!wave&&!slow&&$('notice').hidden);
+    $('sceneName').classList.toggle('intro',intro);
+    $('sceneName').textContent=wave?(intro?$('hint').textContent:worldName(cfg.world)):'';
+    $('notice').textContent=notice;
+    $('notice').classList.toggle('warning',g.clock-g.lifeAt<1.25);
+    $('gust').textContent=wind?(wind>0?'→→':'←←'):'';
+    $('timer').textContent=sec+' '+t.sec;
+    $('time').classList.toggle('urgent',round.finale);
+    $('meter').firstElementChild.style.transform='scaleX('+sec/cfg.duration+')';
+    show('slow',slow>0);
+    if(slow>0)$('slow').textContent=t.slow+' · '+Math.ceil(slow)+' '+t.sec;
+    show('hint',intro&&!wave);
+  }
+
+  function start(i) {
+    if(!continuous&&!progress.open(i))return home();
+    selected=i;
+    equip();
+    const wave=initialWave();
+    round=continuous?Round.endless(effect,progress.data.bestRun,Math.random,wave):new Round(i,effect);
+    $('hint').textContent=continuous?t.details[round.special]||t.penalty:hint(i);
+    lastHud='';
+    music.reset();
+    screen('game');
+    round.spawn();
+    field.draw(round,retro());
+    audio.unlock();
+    checkpoint();
+  }
+  function showPause(){
+    const cfg=round.config;
+    $('pausedLevel').textContent=worldName(cfg.world)+' · '+(continuous?t.wave+' '+round.wave:cfg.id);
+    $('pauseTip').textContent=continuous?(t.details[round.special]||t.penalty)+' '+t.best+' · '+
+      Math.max(progress.data.bestRun,round.score):hint(selected);
+    if(extra){
+      $('pausedLevel').textContent=round.zen?'Zen':round.daily[t.lang];
+      $('pauseTip').textContent=round.zen?worldName(cfg.world):dayName(round.daily.day)+' · '+round.score+' / '+round.daily.goal;
+    }
+    targets('pause',selected);
+    screen('pause');
+  }
+  function pause() {
+    if(page!=='game')return;
+    checkpoint();
+    showPause();
+  }
+  function resume() {
+    if (page!=='pause') return;
+    screen('game');
+    audio.unlock();
+  }
+  function home() {
+    if(round?.wave){progress.rememberRun(round.score);progress.collect(round);}
+    progress.store(null,'.round');
+    round=null;
+    style();
+    screen('menu');
+  }
+  function end() {
+    if (page!=='game') return;
+    if(round.daily)return finishDaily();
+    show('rewards',true);
+    const {level,lives,value,earned:count,config:cfg}=round;
+    const previous=album(),total=progress.total;
+    show('resultStars',!continuous);
+    if(continuous){
+      const won=round.score>round.recordTarget;
+      progress.rememberRun(round.score);
+      progress.store(null,'.round');
+      $('resultLevel').textContent=t.run+' · '+worldName(cfg.world);
+      $('resultTitle').textContent=won?(round.recordTarget?t.record:t.firstRecord):t.endRun;
+      $('resultScore').textContent=t.score+' '+round.score;
+      $('summary').textContent=t.personal+' · '+progress.data.bestRun;
+      rewards(previous,total);
+      targets('result',0);
+      show('next',false);
+      $('retry').className='primary';
+      hud();screen('result');
+      if(won)celebrate();
+      return;
+    }
+    const w=cfg.world,wasOpen=progress.worldOpen(w+1);
+    const record=progress.finish(level,value);
+    const newWorld=!wasOpen&&progress.worldOpen(w+1);
+    const last=level===levels.length-1, allClear=levels.every((_,i)=>progress.count(i)>0);
+    const canNext=count>0 && !last && progress.open(level+1);
+    $('resultLevel').textContent=worldName(w)+' · '+cfg.id;
+    $('resultTitle').textContent=!count?(lives?t.out:t.lost):allClear&&last?t.finish:
+      newWorld?t.unlocked:count===5?t.perfect:t.won;
+    $('resultStars').innerHTML=rating(count);
+    title($('resultStars'),t.star+' '+count+'/5');
+    $('resultScore').textContent=t.missions[cfg.task][0]+' '+value;
+    const summary=[record?t.record:t.best+' '+progress.records[level]];
+    if(cfg.task==='survive'&&!lives) summary.push(t.keep);
+    else if(count<5)summary.push((count?t.more:t.need)+' '+(cfg.goals[count]-value));
+    if(cfg.slot===4 && !last && !progress.worldOpen(w+1))summary.push(t.gate(w+1));
+    $('summary').textContent=summary.join(' · ');
+    rewards(previous,total);
+    targets('result',level);
+    show('next',canNext);
+    $('next').querySelector('span').textContent=cfg.slot===4?t.nextWorld:t.next;
+    $('retry').className=canNext?'secondary':'primary';
+    hud();
+    screen('result');
+    if(count)celebrate();
+  }
+  function celebrate(){
+    if(progress.data.muted||locks.size)return;
+    audio.silence(false);audio.unlock();effect('win',0);
+  }
+  async function again(i) {
+    if(page!=='result'||inTransition||locks.size||(!continuous&&!progress.open(i)))return;
+    inTransition=true;
+    sync();
+    try { if(i!==round.level&&!continuous)await platform.interstitial(); }
+    finally { inTransition=false; start(i); }
+  }
+  // Переход меняет только пейзаж. Таймер, шары и комбо идут непрерывно.
+  function updateWorld(){
+    if(lastWorld!==round.config.world){
+      const old=$('fadeSky'),sky=$('sky');
+      if(!Art.reduced){
+        old.width=sky.width;old.height=sky.height;
+        old.getContext('2d').drawImage(sky,0,0);
+        show('fadeSky',true);
+      }
+      lastWorld=round.config.world;
+      document.body.classList.toggle('dark',round.config.night);
+      landscape(round.scene,false);
+    }
+    if(!$('fadeSky').hidden){
+      $('fadeSky').style.opacity=Math.max(0,1-round.elapsed/1.35);
+      if(round.elapsed>=1.35){show('fadeSky',false);$('fadeSky').width=1;}
+    }
+  }
+  function tick(now) {
+    if (!playing) return;
+    const before=round.wave;
+    let dt=Math.min(.25, Math.max(0,(now-last)/1000));
+    last=now;
+    // Мелкие шаги сохраняют плавность порывов ветра и ускорения.
+    if(round.daily){
+      dailyClock+=dt;
+      while(dailyClock>=1/120&&!round.ended){round.step(1/120);dailyClock-=1/120;}
+      dt=0;
+    }
+    while (dt>0 && !round.ended) {
+      const step=Math.min(1/120,dt);
+      round.step(step);
+      dt-=step;
+    }
+    if (round.ended) return end();
+    if(before!==round.wave){
+      progress.rememberRun(round.score);
+      effect('wave',0);
+      checkpoint();
+    }else if(Math.ceil(round.time)!==lastSavedSecond)checkpoint();
+    if(round.wave)updateWorld();
+    music.update(round,retro(),progress.data.music);
+    field.draw(round,retro());
+    hud();
+    if(!round.zen)BalloonPop.Special.rewards($('rewardFx'),pad,round,retro(),
+      $('hearts').children[round.lives-1]||$('hearts'),$('points').textContent?$('points'):$('mission'));
+    frame=requestAnimationFrame(tick);
+  }
+
+  await platform.init();
+  t=language(platform.lang);
+  field.cascade=t.cascade;
+  document.documentElement.lang=t.lang;
+  all('[data-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.icon);});
+  all('[data-title]').forEach(el=>title(el,t[el.dataset.title]));
+  all('[data-text]').forEach(el=>{el.textContent=t[el.dataset.text];});
+  title($('field'),t.live);
+  progress = new Progress(platform, notifyStorage);
+  await progress.init();
+  equip();
+  style();
+  selected=progress.initialLevel;
+  continuous=platform.preview;
+  let lastDay=modes.today();
+  setInterval(()=>{
+    const today=modes.today();
+    if(today===lastDay)return;
+    lastDay=today;
+    if(page==='menu'&&extra==='daily'&&chosen===null)select(selected);
+    if($('archive').open)listDays();
+  },30000);
+  const savedZen=progress.load('.zen');
+  if(savedZen&&[0,1,2,3,4].includes(savedZen.world)&&[0,1,2].includes(savedZen.speed))calm=savedZen;
+  for(const id of ['campaign','endless','daily','zen'])$(id).onclick=()=>{
+    extra=['daily','zen'].includes(id)?id:'';
+    if(extra==='daily')chosen=null;
+    continuous=id==='endless';select(selected);
+  };
+  $('archiveClose').onclick=()=>$('archive').close();
+  $('older').onclick=()=>{archivePage++;listDays();};
+  $('newer').onclick=()=>{archivePage--;listDays();};
+  function chooseWave(d){
+    sampleIndex=(sampleIndex+d+samples.length)%samples.length;
+    renderMenu();redraw();
+  }
+  $('wavePrev').onclick=()=>chooseWave(-1);
+  $('waveNext').onclick=()=>chooseWave(1);
+  $('prev').onclick=()=>changeWorld(-1);
+  $('forward').onclick=()=>changeWorld(1);
+  for(let i=0;i<5;i++){
+    const button=document.createElement('button');
+    button.className='tile'; button.dataset.level=i;
+    button.onclick=()=>select(config().world*5+i);
+    $('levels').append(button);
+  }
+  function showBackdrop(){
+    const i=progress.data.backdrop;
+    const name=local(['Игрушечный мир','Бумажный театр','Свет и воздух'],['Toy world','Paper theatre','Light and air'])[i];
+    $('backdropName').textContent=name;
+    $('backdrop').value=i;
+    $('backdrop').setAttribute('aria-label',local('Стиль фона','Background style'));
+    $('backdrop').setAttribute('aria-valuetext',name);
+  }
+  $('backdrop').oninput=e=>{
+    progress.settings({backdrop:Number(e.target.value)});
+    showBackdrop();
+    redraw();
+  };
+  all('[data-theme]').forEach(el=>{ el.onclick=()=>{
+    progress.settings({theme:el.dataset.theme});
+    style(); renderMenu(); redraw();
+  }; });
+  $('play').onclick=()=>{
+    if (page!=='menu' || locks.size || (!extra&&!continuous&&!progress.open(selected))) return;
+    platform.fullscreen();
+    if(extra)startExtra();else start(selected);
+  };
+  $('waveHelp').onclick=$('help').onclick=$('target').onclick=help;
+  $('music').onclick=()=>{
+    progress.settings({music:!progress.data.music});
+    muteIcon();audio.music(progress.data.music);
+  };
+  $('close').onclick=$('ok').onclick=()=>screen('menu');
+  $('pause').onclick=pause;
+  $('resume').onclick=resume;
+  $('leave').onclick=$('back').onclick=home;
+  $('retry').onclick=()=>round.daily?startExtra():again(selected);
+  $('next').onclick=()=>again(selected+1);
+  $('mute').onclick=()=>{
+    progress.settings({muted:!progress.data.muted});
+    muteIcon(); sync();
+    if (playing) audio.unlock();
+  };
+  window.addEventListener('keydown',e=>{
+    if ($('studio').open||$('archive').open)return;
+    if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || locks.size) return;
+    if (e.code==='KeyP' || e.code==='Escape') {
+      if (page==='game') pause();
+      else if (page==='pause') resume();
+      else if (page==='help') screen('menu');
+    } else if (e.code==='KeyM' && !$('tools').hidden) $('mute').click();
+  });
+  const pad=$('field');
+  pad.addEventListener('pointerdown',e=>{
+    if(!playing || e.button!==0)return;
+    e.preventDefault();
+    const rect=pad.getBoundingClientRect();
+    if(round.zen&&calm.hide&&e.clientX>rect.right-64&&e.clientY<rect.top+64)return pause();
+    const record=round.newBest;
+    round.input((e.clientX-rect.left)*round.w/rect.width,(e.clientY-rect.top)*round.h/rect.height);
+    if(round.ended)return end();
+    if(!record&&round.newBest)progress.rememberRun(round.score);
+    hud();checkpoint();
+  });
+  function resized(){redraw();if($('studio').open)display();}
+  window.addEventListener('resize',resized);
+  document.addEventListener('fullscreenchange',resized);
+  ready=true;
+  const suspended=Round.restore(progress.load('.round'),i=>progress.open(i),effect);
+  if(suspended){
+    round=suspended;
+    continuous=!!round.wave;
+    if(!continuous)selected=round.level;
+    $('hint').textContent=continuous?t.details[round.special]||t.penalty:hint(selected);
+    showPause();
+  }else screen('menu');
+  platform.ready();
+})();
