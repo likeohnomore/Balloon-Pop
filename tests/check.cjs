@@ -1,4 +1,4 @@
-// Запуск из Rev_09_02 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_09_03 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
@@ -662,5 +662,19 @@ test('Параллакс симметричен по краям, ближний 
       assert.equal(delta[1],menu?8:3);
       assert.equal(delta[1],delta[3]);
     }
+  }
+});
+
+test('GitHub Pages запускает игру без SDK и отделяет тестовый прогресс',async()=>{
+  for(const preview of [true,false]){
+    const scope={BalloonPop:{},location:{hostname:'likeohnomore.github.io',pathname:'/Balloon-Pop/rev-09-03/',
+      protocol:'https:',search:preview?'?preview=1':''},window:{},navigator:{language:'ru'},URLSearchParams,
+      document:{documentElement:{hasAttribute:()=>false}}};
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/platform.js'),'utf8'),scope);
+    const p=new scope.BalloonPop.Platform(()=>{});
+    await p.init();
+    assert.equal(p.sdk.local,true);
+    assert.equal(p.preview,preview);
+    assert.equal(new Progress(p,()=>{}).key.includes('.preview.'),preview);
   }
 });

@@ -38,7 +38,8 @@ BalloonPop.Platform = (() => {
 
     async init() {
       const query = new URLSearchParams(location.search);
-      const local = location.protocol === 'file:' || ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+      const pages = location.hostname === 'likeohnomore.github.io' && location.pathname.startsWith('/Balloon-Pop/');
+      const local = pages || location.protocol === 'file:' || ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
       try {
         if (window.YaGames || !local || query.get('sdk') === '1') {
           if (!window.YaGames) await timeout(script(), 6500);

@@ -461,6 +461,9 @@
     $('rush').classList.toggle('comboStage',!!milestone&&banner===milestone);
     $('rush').classList.toggle('record',g.newBest&&g.clock-g.recordAt<2);
     show('notice',!!notice&&!banner&&!intro);
+    show('sceneName',!!wave&&!slow&&$('notice').hidden);
+    $('sceneName').classList.toggle('intro',intro);
+    $('sceneName').textContent=wave?(intro?$('hint').textContent:worldName(cfg.world)):'';
     $('notice').textContent=notice;
     $('notice').classList.toggle('warning',g.clock-g.lifeAt<1.25);
     $('gust').textContent=wind?(wind>0?'→→':'←←'):'';
@@ -469,7 +472,7 @@
     $('meter').firstElementChild.style.transform='scaleX('+sec/cfg.duration+')';
     show('slow',slow>0);
     if(slow>0)$('slow').textContent=t.slow+' · '+Math.ceil(slow)+' '+t.sec;
-    show('hint',intro);
+    show('hint',intro&&!wave);
   }
 
   function start(i) {

@@ -103,7 +103,7 @@ i{display:inline-flex;font-style:normal}
 .actions{gap:.5rem}
 .actions .primary{font-size:1.04rem;letter-spacing:0;margin-top:1.03rem;height:2.95rem}
 #arena[inert] #slow{display:none}
-#arena{position:relative;width:min(100%,200vh);height:100%;margin:auto;display:flex;flex-direction:column}
+#arena{position:relative;width:100%;height:100%;margin:auto;display:flex;flex-direction:column}
 #field{flex:1;width:100%;height:0;min-height:0;cursor:crosshair;touch-action:none}
 #hud{padding:var(--top) var(--right) 0 var(--left);font-size:clamp(13px,1.13rem,23px)}
 #stats,#status{width:min(660px,100%);margin:auto;justify-content:space-between}
@@ -138,7 +138,7 @@ body.retro{
 .retro #meter div{background:var(--ink)}
 .retro #brand{filter:none}
 .retro .toggle button[aria-pressed=true] .icon{stroke:var(--lit)}
-@media (min-aspect-ratio:2/1){#arena{box-shadow:0 0 0 150vw #16385b2e;border-inline:2px dashed #fff8}}
+
 @media (max-width:960px),(max-height:590px){
   #stats{width:min(560px,calc(100% - 104px));margin-left:0}
   #tools .round{height:42px;width:42px}
@@ -245,9 +245,9 @@ body.retro{
 #points{font-size:.94em}
 #combo{font-size:.91em}
 #gust{color:var(--deep);font-size:1.13em}
-body.dark:not(.retro) #status{color:#fff;text-shadow:0 2px 3px #111633}
-body.dark:not(.retro) #time.urgent{color:#ffb5a2}
-body.dark:not(.retro) #gust{color:#ffe464}
+
+
+
 #number{white-space:nowrap}
 #hint{position:absolute;left:50%;top:31%;transform:translateX(-50%);text-align:center;pointer-events:none;max-width:90%;width:max-content;padding:.55em 1em;color:var(--panel);background:var(--ink);opacity:.9;border-radius:var(--button);font-size:clamp(12px,.95rem,18px)}
 #arena[inert] #hint{display:none}
@@ -488,7 +488,7 @@ body:not(.retro) .finale #time.urgent{color:#fff}
  .runningWaves #number,.runningWaves #earned{font-size:.8em}
 }
 
-.runningWaves #hint{top:calc(var(--top) + clamp(82px,6.6rem,156px));font-size:clamp(11px,.94rem,16px)}
+
 .runningWaves #earned{letter-spacing:-.02em}
 @media(max-width:540px){
   .runningWaves #number,.runningWaves #earned{font-size:.77em}
@@ -515,9 +515,7 @@ html[lang=ru] .retro #modes #endless{font-size:.87rem}
  .runningWaves #mission{grid-column:1/-1;grid-row:1;font-size:1.03em}
  .runningWaves #number,.runningWaves #earned{font-size:.88em}
 }
-@media(max-height:580px) and (min-aspect-ratio:6/5){
- .runningWaves #hint{top:76px}
-}
+
 
 .dialog{max-height:94dvh;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
 .dialog *{touch-action:pan-y}
@@ -594,6 +592,27 @@ body:not(.retro) .backdrop+#play{margin-top:.4rem}
 @media(max-height:580px) and (min-aspect-ratio:6/5){
   :root:has(body:not(.retro) #menu:not([hidden])){font-size:min(2.81vh,1.81vw)}
 }
+
+/* The bottom edge of the HUD is the actual escape line. */
+#hud,.runningWaves #notices{background:var(--track)}
+#hud{padding-bottom:.42em;border-bottom:3px solid var(--ink)}
+.runningWaves #hud{padding-bottom:0;border-bottom:0}
+.runningWaves #notices{border-bottom:3px solid var(--ink)}
+#sceneName{font-size:.87em;color:var(--sub);letter-spacing:.1em;text-transform:uppercase}
+#arena:not(.fever):not(.finale) #meter div{background:var(--deep)}
+.retro #arena #meter div{background:var(--ink)}
+#arena #status{min-height:2.4em}
+@media (pointer:fine), (min-width:1024px) and (min-height:600px){
+  #app{--arena-width:min(100%,max(500px,88dvh),900px)}
+  #app:has(#arena.live) #tools{right:max(var(--right),calc((100% - var(--arena-width))/2 - 7.8rem))}
+  #arena{width:var(--arena-width);box-shadow:0 0 0 150vmax #102b4952,0 0 0 2px var(--ink)}
+}
+@media (max-height:580px) and (min-aspect-ratio:6/5){
+  #arena #status{min-height:2em}
+  #hud{padding-bottom:.22em}
+}
+
+#sceneName.intro{font-size:1em;line-height:1.08;letter-spacing:0;text-transform:none;text-align:center;padding:0 .4em;color:var(--ink)}
 
 html,body{overflow:auto;position:static;background:#111932;color:#f4f8ff;touch-action:pan-y}
 main{width:min(650px,100%);margin:auto;padding:12px;font:600 16px/1.3 "Segoe UI",sans-serif}
