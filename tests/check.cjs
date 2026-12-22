@@ -1,4 +1,4 @@
-// Запуск из Rev_07 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_08 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
@@ -526,4 +526,32 @@ test('Zen не заканчивается, не начисляет очков и
     assert.equal(g.towers.length,0);counts.push(g.spawned);
   }
   assert.ok(counts[0]<counts[1]&&counts[1]<counts[2]);
+});
+
+test('Упругость следует движению, не меняя координаты и зону попадания',()=>{
+  const {Flow}=vm.runInContext('BalloonPop',context);
+  const g=make(),b=g.ball('normal',200,300);
+  const before=JSON.stringify(b);
+  for(let i=0;i<60;i++)Flow.flex(b,2,-3,1/120,0);
+  const p=Flow.pose(b);
+  assert.ok(p.lean.value>0&&p.stretch.value>0&&p.links[5].value<0);
+  for(let i=0;i<90;i++)Flow.flex(b,-2,-1,1/120,1);
+  assert.ok(p.lean.value<0&&p.links[5].value>0);
+  assert.equal(JSON.stringify(b),before);
+});
+test('Хлопок сразу убирает цель, не закрывает соседнюю и не попадает в сохранение',()=>{
+  const g=make();put(g,'normal',200);put(g,'gold',200);g.input(200,320);
+  assert.equal(g.balls.length,1);assert.equal(g.score,50);
+  assert.equal(g.bursts.length,1);assert.equal(g.particles.length,5);
+  assert.equal(g.snapshot().bursts,undefined);
+  g.input(200,320);assert.equal(g.score,70);
+  g.resize(800,720);assert.equal(g.bursts[0].b.x,400);
+  advance(g,.7);assert.equal(g.bursts.length+g.particles.length,0);
+});
+test('Молния откладывает итог цепи до последнего удара',()=>{
+  const g=make();put(g,'bolt',100);
+  for(let i=0;i<10;i++)put(g,'normal',120+i*20);
+  g.pop(0);assert.equal(g.counters.pops,11);
+  assert.ok(g.labels[0].delay>g.waves.at(-1).delay);
+  advance(g,2);assert.equal(g.bursts.length+g.labels.length+g.waves.length,0);
 });

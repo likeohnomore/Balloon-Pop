@@ -15,7 +15,7 @@ BalloonPop.Round = (() => {
         score:0,combo:0,lives:3,time:levels[level].duration,slow:0,shake:0,
         emptyHits:0,bestBolt:0,bombHits:0,bestBurst:0,festival:0,stageAt:-20,wave:0,misses:0,recordTarget:0,recordAt:-20,lifeAt:-20,
         speeds:[],groups:0,nextGroup:3.6,windOffset:0,spawned:0,spawnIn:0,nextPulse:PULSE_TIMES[0]+random()*1.5,
-        bag:[], balls:[],particles:[],labels:[],waves:[],flare:0,
+        bag:[], balls:[],bursts:[],particles:[],labels:[],waves:[],flare:0,
         counters:Object.fromEntries(counters.map(k=>[k,0]))});
     }
     static endless(sound,record=0,random=Math.random,first=1){
@@ -77,6 +77,7 @@ BalloonPop.Round = (() => {
         b.base=clamp(b.base*k,b.r+b.amp,w-b.r-b.amp);
         b.x=clamp(b.x*k,b.r,w-b.r);
       }
+      for(const {b} of this.bursts){b.x*=k;b.r*=ratio;}
       for(const p of [...this.waves,...this.labels,...this.particles]){
         p.x*=k;
         for(const end of p.links||[])end.x*=k;
@@ -207,6 +208,7 @@ BalloonPop.Round = (() => {
       // Фиксируем цели в момент касания. Даже на пересечении двух волн
       // один шар учитывается только один раз. Задержка касается лишь эффектов.
       const queue=[first], seen=new Set(queue),times=new Map();
+      let lastStrike=0;
       for(const [indexInChain,source] of queue.entries()){
         if(source.type==='bolt'){
           // Snapshot once. Each jump selects the nearest remaining visible centre.
@@ -222,6 +224,7 @@ BalloonPop.Round = (() => {
             pool.splice(pool.indexOf(next),1);
             hop++;
             const delay=start+hop*dt;
+            lastStrike=delay;
             this.waves.push({type:'bolt',x:from.x,y:from.y,links:[{x:next.x,y:next.y}],
               life:.46,delay,ghost:{...next}});
             seen.add(next);
@@ -268,7 +271,7 @@ BalloonPop.Round = (() => {
       this.balls=this.balls.filter(b=>!seen.has(b));
       const before=this.score;
       const interval=Math.min(.045,.42/queue.length);
-      queue.forEach((b,i)=>this.award(b,times.get(b)??i*interval,queue.length===1));
+      queue.forEach((b,i)=>this.award(b,times.get(b)??i*interval,queue.length===1,times.has(b)));
       if(this.newBest&&before<=this.recordTarget){
         this.recordAt=this.clock;
         this.sound('record',0,.12);
@@ -276,7 +279,7 @@ BalloonPop.Round = (() => {
       if(queue.length>1){
         this.bestBurst=Math.max(this.bestBurst,queue.length);
         this.labels.push({x:first.x,y:clamp(first.y,90,H-38),text:'+'+(this.score-before),
-          count:queue.length,life:.85,delay:.04});
+          count:queue.length,life:.85,delay:lastStrike?lastStrike+.08:.04});
       }
     }
     crack(b,delay){
@@ -284,7 +287,7 @@ BalloonPop.Round = (() => {
       for(let i=0;i<9;i++)this.particles.push({x:b.x,y:b.y,vx:Math.cos(i*.7)*190,
         vy:Math.sin(i*.7)*190,life:.30,color:'#ddffff',r:5,delay});
     }
-    award(b,delay,single){
+    award(b,delay,single,waiting=false){
       if(b.shell)this.crack(b,delay);
       const bad=b.type==='bomb';
       let label;
@@ -312,14 +315,19 @@ BalloonPop.Round = (() => {
         if(b.type==='gold')this.shake=.06;
       }
       this.sound(b.type,this.combo,delay);
-      if(single)this.labels.push({x:b.x, y:clamp(b.y,65,H-32), delay, life:.66, text:label, bad});
-      this.spray(b,delay,bad);
+      if(single)this.labels.push({x:b.x, y:clamp(b.y,65,H-32), delay:delay+.085, life:.66, text:label, bad});
+      this.spray(b,waiting?delay:0,bad);
     }
     spray(b,delay,bad){
+      if(!bad)this.bursts.push({b,age:-delay});
+      // Consume the same random draws as Rev_07 so visuals do not change gameplay.
       for (let i = 0; i < 13; i++) {
         const a = i * 2.4, speed = 80 + this.random() * 130;
-        this.particles.push({x:b.x, y:b.y, vx:Math.cos(a) * speed, vy:Math.sin(a) * speed,
-          delay, life:.32 + this.random() * .28, color:bad ? '#ff455e' : b.color, r:3 + this.random() * 4});
+        const life=.23+this.random()*.16,r=2.5+this.random()*3;
+        if(i>=5)continue;
+        const k=this.zen ? .65:1;
+        this.particles.push({x:b.x,y:b.y,vx:Math.cos(a)*speed*k,vy:Math.sin(a)*speed*k,
+          delay:delay+(bad?0:.075),life,color:bad?'#ff455e':b.color,r,normal:b.type==='normal'});
       }
     }
 
@@ -355,6 +363,7 @@ BalloonPop.Round = (() => {
       this.windOffset+=(gust*Math.min(this.w*(storm ? .26:.145),(storm?225:114)*this.scale)-this.windOffset)*motion*(storm?2.45:1.5);
       for(let i=this.balls.length-1;i>=0;i--){
         const b=this.balls[i];
+        const ox=b.x,oy=b.y;
         Flow.travel(this,b,motion);
         if(b.pull){
           const p=b.pull;
@@ -364,6 +373,7 @@ BalloonPop.Round = (() => {
           b.y+=(p.y-b.y)*Math.min(1,weight*dt*9);
           if(p.left<=0)delete b.pull;
         }
+        Flow.flex(b,b.x-ox,b.y-oy,dt,gust);
         if(b.y< -b.r){
           this.balls.splice(i,1);
           if(b.type!=='bomb')this.combo=0;
@@ -374,6 +384,8 @@ BalloonPop.Round = (() => {
           }
         }
       }
+      for(const burst of this.bursts)burst.age+=dt;
+      this.bursts=this.bursts.filter(burst=>burst.age<.5);
       for(const w of this.waves){if(w.delay>0)w.delay-=dt;else w.life-=dt;}
       this.waves=this.waves.filter(w=>w.life>0);
       for (const p of this.particles) {
@@ -389,7 +401,7 @@ BalloonPop.Round = (() => {
     }
 
     snapshot(){
-      const {sound,random,particles,labels,waves,flare,_waveConfig,...state}=this;
+      const {sound,random,bursts,particles,labels,waves,flare,_waveConfig,...state}=this;
       return state;
     }
     static restore(s,canOpen,sound){

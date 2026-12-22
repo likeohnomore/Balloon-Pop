@@ -73,8 +73,8 @@ BalloonPop.Modes=(()=>{
         this.spawn();this.spawnIn+=remainder;
       }
     }
-    award(b,delay,single){
-      if(!this.zen)return super.award(b,delay,single);
+    award(b,delay,single,waiting){
+      if(!this.zen)return super.award(b,delay,single,waiting);
       this.sound('zen',this.counters.pops++,0);
       this.spray(b,0,false);
     }
