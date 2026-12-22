@@ -1,12 +1,7 @@
 <!doctype html>
-<html lang="ru" data-playtest>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#4ec4ff">
-  <title>Balloon Pop: Modern &amp; Retro</title>
-  <link rel="icon" href="data:,">
-  <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balloon Pop · Серии</title>
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
 :root{
   font-size:min(19px,2.2vh,3.72vw);
   --ink:#16375c;--sub:#496a8b;--panel:#fbfeff;--edge:#fff;--line:#c8e3f4;
@@ -585,187 +580,41 @@ body:not(.retro) #combo[data-rank="6"]::before{background:#80328c;border-color:#
 body:not(.retro) #combo[data-rank="7"]::before{background:linear-gradient(120deg,#37238c,#992484);border-color:#f6cbff;box-shadow:0 0 .45em #b663ff}
 #combo:is([data-rank="6"],[data-rank="7"])::after{background:linear-gradient(to right,#ffea71 var(--charge),#ffffff66 var(--charge))}
 .retro .fever #combo::after{background:linear-gradient(to right,var(--ink) var(--charge),var(--track) var(--charge))}
+
+.backdrop{display:flex;align-items:center;gap:.65rem;color:var(--ink);font-weight:800;font-size:max(.86rem,12px)}
+#backdrop{flex:1;min-width:0;width:0;height:max(1.7rem,26px);accent-color:#8750e9;cursor:pointer;touch-action:pan-y;margin:0}
+.retro .backdrop{display:none}
+.choose{max-height:96dvh;overflow-y:auto}
+.choose,.choose *{touch-action:pan-y}
+
+#backdropName{width:48%;text-align:left}
+.backdrop{margin-top:.4rem}
+body:not(.retro) .backdrop+#play{margin-top:.4rem}
+:root:has(body:not(.retro) #menu:not([hidden])){font-size:min(19px,1.93vh,3.55vw)}
+@media(max-height:580px) and (min-aspect-ratio:6/5){
+  :root:has(body:not(.retro) #menu:not([hidden])){font-size:min(2.81vh,1.81vw)}
+}
+
+html,body{overflow:auto;position:static;background:#111932;color:#f4f8ff;touch-action:pan-y}
+main{width:min(650px,100%);margin:auto;padding:12px;font:600 16px/1.3 "Segoe UI",sans-serif}
+header,footer,nav,#line{display:flex;align-items:center;justify-content:space-between;gap:6px}
+header{margin-bottom:14px}small{color:#8cebd9;letter-spacing:1px}
+button{color:#e1eeff;background:#293553;border-radius:10px;padding:10px}
+nav button{flex:1;padding:12px 0}
+button[aria-pressed=true],#again{background:#96efdf;color:#10243b}
+section{position:relative;overflow:hidden;height:clamp(300px,calc(100dvh - 265px),710px);border-radius:16px;margin:12px 0}
+section canvas{position:absolute;inset:0;width:100%;height:100%}
+#line{background:#223052;padding:11px 16px;border-radius:12px;margin-top:12px}
+#combo{font-size:18px}
+#note{font-size:14px;color:#c6d6f1;flex:1}
+body.retro canvas{image-rendering:pixelated}
+@media(max-width:440px){header small{font-size:11px}button{font-size:14px}main{padding:9px}}
 </style>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-</head>
-<body>
-<svg width="0" height="0" aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 22V3m0 1C10-2 14 9 21 3v11c-7 6-11-5-16 1"/></symbol>
-    <symbol id="i-loop" viewBox="0 0 24 24"><path d="M12 12C8 5 2 5 2 12s6 7 10 0 10-7 10 0-6 7-10 0Z" stroke-width="2.8"/></symbol>
-    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17V6L20 3v12M9 9l11-3"/><g fill="currentColor"><ellipse cx="6" cy="18" rx="3" ry="2.25"/><ellipse cx="17" cy="16" rx="3" ry="2.25"/></g></symbol>
-    <symbol id="i-cup" viewBox="0 0 48 48"><path d="M12 9H4Q4 24 17 24M35 9H44Q44 24 31 24" stroke-width="3"/><path fill="#ffb629" d="M21 25H27V36L35 39V42H13V39L21 36Z"/><path fill="#ffda42" d="M10 5H38L36 16Q34 28 24 30Q14 28 12 16Z"/><path d="M15 8L17 17" stroke="#fff9cd" stroke-width="3"/><path d="M24 10L26 14L31 15L27 19L28 23L24 21L20 23L21 18L17 15L22 14Z" fill="#fff3ba" stroke="#e29416" stroke-width="1.3"/></symbol>
-    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
-    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
-    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 1.5l3.2 6.7 7.3 1-5.3 5.2 1.3 7.3-6.5-3.5-6.5 3.5 1.3-7.3-5.3-5.2 7.3-1z" stroke-width="1.7"/></symbol>
-    <symbol id="i-lock" viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3" stroke-width="3"/><rect x="4" y="10" width="16" height="11" rx="3" fill="currentColor"/><path d="M12 14v3" stroke="white"/></symbol>
-    <symbol id="i-modern" viewBox="0 0 24 24"><path d="M3 16a9 9 0 1 1 18 0" stroke="var(--coral)" stroke-width="4"/><path d="M6 16a6 6 0 1 1 12 0" stroke="var(--gold)" stroke-width="3"/><path d="M9 16a3 3 0 1 1 6 0" stroke="var(--mint)" stroke-width="3"/><path d="M3 19h5m8 0h5" stroke-width="4"/></symbol>
-    <symbol id="i-retro" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" stroke="none" d="M7 1h10v3h3v3h2v9h-3v3h-5v2h2v3h-4v-3h-2v-2H5v-3H2V7h2V4h3zm0 5v3H5v3h3V9h3V6z"/></symbol>
-    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z" stroke-width="3" fill="currentColor"/></symbol>
-    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="5"/></symbol>
-    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" stroke-width="3"/></symbol>
-    <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19" stroke-width="3.2"/></symbol>
-    <symbol id="i-best" viewBox="0 0 24 24"><path d="M6 5H2q0 8 7 8M18 5h4q0 8-7 8M12 15v5M7 21h10"/><path d="M6 3h12v5q0 7-6 7T6 8z" fill="var(--gold)"/></symbol>
-    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21C-8 9 5-2 12 6 19-2 32 9 12 21Z" stroke-width="1.6"/></symbol>
-    <symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
-    <symbol id="i-retry" viewBox="0 0 24 24"><path d="M5 10a8 8 0 1 1 1 7M5 4v6h6" stroke-width="3"/></symbol>
-  </defs>
-</svg>
-<canvas id="sky" aria-hidden="true"></canvas>
-<canvas id="fadeSky" aria-hidden="true" hidden></canvas>
-<canvas id="weather" aria-hidden="true"></canvas>
-<canvas id="decor" aria-hidden="true" hidden></canvas>
-<main id="app">
-  <div id="loading" role="status"><i></i><i></i><i></i></div>
-  <nav id="tools" hidden>
-    <button id="help" class="round" data-title="help">?</button>
-    <button id="music" class="round" data-icon="music"></button>
-    <button id="mute" class="round"></button>
-    <button id="pause" class="round" data-title="pause" data-icon="pause" hidden></button>
-  </nav>
-
-  <button id="studioOpen" class="round" hidden></button>
-  <dialog id="studio" class="panel dialog" aria-labelledby="studioTitle">
-    <header><h2 id="studioTitle"></h2><button id="studioClose" class="round">×</button></header>
-    <nav id="tabs"></nav>
-    <div id="bench"><canvas id="sampleSky"></canvas><canvas id="sampleFx"></canvas><canvas id="sampleBall"></canvas></div>
-    <p id="caption"></p>
-    <div id="choicesGrid"></div>
-  </dialog>
-  <dialog class="panel dialog" id="archive" aria-labelledby="archiveTitle">
-    <header><h2 id="archiveTitle"></h2><button class="round" id="archiveClose">×</button></header>
-    <label id="jump"><span></span><input id="pickDay" type="date"></label>
-    <div id="days"></div>
-    <div class="actions"><button id="older" class="secondary"></button><button id="newer" class="secondary"></button></div>
-  </dialog>
-  <section id="menu" hidden>
-    <h1><canvas id="brand" role="img" aria-label="Balloon Pop: Modern &amp; Retro"></canvas></h1>
-    <div class="panel choose">
-      <div class="toggle" id="modes">
-        <button id="campaign"><i data-icon="flag"></i><span data-text="campaign"></span></button>
-        <button id="endless"><i data-icon="loop"></i><span data-text="endless"></span></button>
-        <button id="daily"></button><button id="zen">Zen</button>
-      </div>
-      <div id="extra" hidden></div>
-      <div id="tour">
-      <div id="worldNav">
-        <button id="prev" data-title="previous" data-icon="next"></button>
-        <div aria-live="polite">
-          <h3 id="worldNum"></h3>
-          <h2 id="worldName"></h2>
-        </div>
-        <button id="forward" data-title="forward" data-icon="next"></button>
-      </div>
-      <div class="progress">
-        <span class="medal"><i data-icon="star"></i><b id="total"></b></span>
-        <div class="progressTrack"><div id="fill"></div><i></i></div>
-        <span id="access"></span>
-      </div>
-      <div id="levels"></div>
-      <button id="target" data-title="goals">
-        <span id="objective"></span><span class="spacer"></span>
-        <i data-icon="time"></i><span id="length"></span><i data-icon="next"></i>
-      </button>
-      </div>
-      <div id="marathon" hidden>
-        <div class="trophy">
-          <i data-icon="cup"></i>
-          <div><h3 data-text="personal"></h3><b id="highScore"></b></div>
-        </div>
-        <div class="rules"><span><i data-icon="heart"></i><b data-text="three"></b></span>
-          <span><i data-icon="time"></i><b data-text="seconds"></b></span></div>
-        <p data-text="penalty"></p>
-        <button id="waveHelp"><span data-text="eventsTitle"></span><i data-icon="next"></i></button>
-        <div id="testWave" hidden>
-          <button id="wavePrev" data-icon="next" data-title="wavePrev"></button>
-          <span id="wavePick"></span>
-          <button id="waveNext" data-icon="next" data-title="waveNext"></button>
-        </div>
-      </div>
-      <div class="choices">
-        <div class="setting">
-          <h3 data-text="theme"></h3>
-          <div class="toggle" id="theme">
-            <button data-theme="modern"><i data-icon="modern"></i><span data-text="modern"></span></button>
-            <button data-theme="retro"><i data-icon="retro"></i><span data-text="retro"></span></button>
-          </div>
-        </div>
-      </div>
-      <button class="primary" id="play"></button>
-    </div>
-  </section>
-
-  <section id="arena" hidden>
-    <div id="hud">
-      <div id="stats">
-        <span id="number"></span>
-        <b id="mission"></b>
-        <span id="earned"></span>
-        <span id="rush" data-text="finale" hidden></span>
-      </div>
-      <div id="status">
-        <span id="hearts"></span>
-        <span id="activity"><b id="points"></b><span id="combo"></span><b id="gust"></b></span>
-        <span id="time"><i data-icon="time"></i><b id="timer"></b></span>
-      </div>
-      <div id="meter"><div></div></div>
-    </div>
-    <div id="notices"><span id="notice" hidden></span><span id="slow" hidden></span></div>
-    <canvas id="field"></canvas>
-    <canvas id="rewardFx" aria-hidden="true" hidden></canvas>
-    <div id="hint" hidden></div>
-  </section>
-
-  <div id="overlay" hidden>
-    <section class="panel dialog" id="helpCard" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
-      <button class="round small" id="close" data-title="close" data-icon="close"></button>
-      <h2 data-text="help" id="helpTitle"></h2>
-      <p id="method" data-text="tapHelp"></p>
-      <div id="types"></div>
-      <p id="feature" data-text="streak"></p>
-      <p id="tip" data-text="tip"></p>
-      <div class="targets"></div>
-      <button class="primary" id="ok" data-text="done"></button>
-    </section>
-    <section class="panel dialog" id="pauseCard" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" hidden>
-      <h3 id="pausedLevel"></h3>
-      <h2 data-text="pause" id="pauseTitle"></h2><p id="pauseTip"></p>
-      <div class="targets"></div>
-      <button id="resume" class="primary"><i data-icon="play"></i><span data-text="resume"></span></button>
-      <button id="leave" class="secondary" data-text="home"></button>
-    </section>
-    <section class="panel dialog" id="resultCard" role="dialog" aria-modal="true" aria-labelledby="resultTitle" hidden>
-      <h3 id="resultLevel"></h3>
-      <h2 id="resultTitle"></h2>
-      <div id="resultStars"></div>
-      <div id="resultScore"></div>
-      <p id="summary"></p>
-      <div class="targets"></div>
-      <button id="rewards"></button>
-      <button id="next" class="primary"><i data-icon="play"></i><span data-text="next"></span></button>
-      <div class="actions">
-        <button id="retry" class="secondary"><i data-icon="retry"></i><span data-text="retry"></span></button>
-        <button id="back" class="secondary" data-text="home"></button>
-      </div>
-    </section>
-  </div>
-  <div id="storageNote" role="status" hidden></div>
-</main>
+<main><header><small>BALLOON POP · 08.02</small><button id="theme">Modern</button><button id="audio">Звук выкл.</button></header>
+<nav aria-label="Длина серии"></nav>
+<div id="line"><b id="name"></b><span id="combo"></span></div>
+<section><canvas id="land"></canvas><canvas id="clouds"></canvas><canvas id="demoField"></canvas></section>
+<footer><span id="note"></span><button id="again">Повторить</button></footer></main>
 <script>// Модули с defer поддерживают запуск с диска без сервера и сборщика.
 const BalloonPop = (() => {
   'use strict';
@@ -820,700 +669,86 @@ const BalloonPop = (() => {
   const stars = (i,value) => levels[i].goals.filter(goal=>value>=goal).length;
   return {levels,worlds,stars,gate};
 })();
-</script>
-<script>BalloonPop.Workshop=(()=>{
-  'use strict';
-  const names=[
-    'Ромашка Яблоко Мёд Пчела Солнце Волна Ракушка Краб Кит Якорь Такси Ракета Кофе Планета Авиация Снежок Ёлочка Пингвин Лёд Лиса Луна Комета Маска Музыка Салют Корона Тритон Замок Эверест Звездопад Искра Огонь Алмаз Вишня Радуга Вулкан Клевер Призрак Сатурн Кубок Снайпер Громовержец Виртуоз Марафонец Легенда',
-    'Daisy Apple Honey Bee Sun Wave Seashell Crab Whale Anchor Taxi Rocket Coffee Planet Flight Snow Pine Penguin Ice Fox Moon Comet Mask Music Fireworks Crown Trident Castle Everest Starlight Spark Flame Diamond Cherry Rainbow Volcano Clover Ghost Saturn Cup Sniper Thunder Virtuoso Marathon Legend'
-  ].map(s=>s.split(' '));
-  const materials=['Классика Стекло Хром Неон Кристалл Космос Шёлк Золото','Classic Glass Chrome Neon Crystal Cosmos Silk Gold'];
-  const effects=['Капли Конфетти Искры Звёзды Пиксели','Drops Confetti Sparks Stars Pixels'];
-  const costs={material:[0,0,3,7,12,18,24,30],effect:[0,0,2,6,10]};
-  const feats=[['streak',10],['streak',35],['streak',50],['burst',6],['burst',12],['burst',16],['gold',10],['clean',1],['wave',5],['wave',10],['precise',1],['lightning',20],['streak',100],['wave',20],['all',125]];
-  function items(p,en){
-    const labels=en?{streak:'Streak',burst:'Single chain',gold:'Gold in a round',wave:'Wave',lightning:'Lightning',all:'Stars'}:
-      {streak:'Серия',burst:'За одно нажатие',gold:'Золотых за раунд',wave:'Волна',lightning:'Молния',all:'Звёзды'};
-    return names[en].map((name,i)=>{
-      let goal,now,hint;
-      if(i<25){
-        now=p.count(i);goal=1;
-        hint=(en?'Clear ':'Пройти ')+BalloonPop.levels[i].id;
-      }else if(i<30){
-        now=p.worldStars(i-25);goal=25;
-        hint=(en?'World ':'Мир ')+(i-24)+' · '+now+'/25 ★';
-      }else{
-        const [key,n]=feats[i-30];goal=n;now=key==='all'?p.total:p.data.feats[key];
-        hint=key==='precise'?(en?'Clear without misses or bombs':'Пройти без промахов и бомб'):key==='clean'?(en?'Clear without bombs':'Пройти без взрыва бомб'):labels[key]+' · '+now+'/'+goal;
-      }
-      return {id:i+1,name,hint,open:now>=goal};
-    });
-  }
 
-  function count(p){return items(p,0).filter(a=>a.open).length;}
-  function allowed(p,key,id){
-    return Number.isInteger(id)&&id>=0&&id<costs[key].length&&(p.p.preview||costs[key][id]<=count(p));
-  }
-  function stage(p,w){
-    const max=Math.floor(p.worldStars(w)/5);
-    return p.data.views[w]<0?max:Math.min(max,p.data.views[w]);
-  }
-  return {items,count,costs,allowed,stage,materials,effects};
-})();
-</script>
-<script>BalloonPop.language = (() => {
-  'use strict';
-  const ru = {
-    campaign:'Кампания',endless:'Бесконечная игра',personal:'Личный рекорд',three:'3 жизни',seconds:'Волна 30 с',
-    penalty:'За каждые 5 улетевших обычных шаров вы теряете жизнь.',
-    eventsTitle:'Особые волны и правила',musicOn:'Включить музыку',musicOff:'Выключить музыку',
-    wave:'Волна',run:'Бесконечная игра',escaped:'Улетело',near:'До рекорда',equal:'Ещё одно попадание!',endRun:'Игра окончена',
-    wavePrev:'Предыдущая тестовая волна',waveNext:'Следующая тестовая волна',music:'Музыка',
-    runIntro:'Лопайте шары. Пять упущенных обычных шаров стоят одной жизни. Бонусы можно пропускать.',
-    runHelp:'Комбо сохраняется между волнами. Через каждые три волны меняется мир.',
-    runTip:'Каждая пятая волна начинается с 12 секунд по особым правилам.',
-    events:{goldRush:'Золотая лихорадка',hurricane:'Ураган',minefield:'Минное поле',storm:'Гроза',glacier:'Ледниковый период',festival:'Фестиваль'},
-    details:{goldRush:'Поймайте больше золотых шаров.',hurricane:'Ветер резко меняет направление.',minefield:'Бомб стало больше. Следите за черепами.',storm:'Лопайте молнии, чтобы запустить цепочки.',glacier:'Ледяная броня и снежинки встречаются чаще.',festival:'Много шаров и ни одной бомбы!'},
-    comboBest:'Лучшая серия',totalPops:'Лопнуто',firstRecord:'Первый рекорд!',worldShift:'Новый мир',
-    world:'Мир', previous:'Предыдущий мир', forward:'Следующий мир', levels:'Уровни',
-    unlocked:'Следующий мир открыт', unlock:'Новый мир за 12 ★', complete:'Все миры открыты',
-    gate:w=>'Нужно 12 ★ в мире '+w, preview:'Тест', nextWorld:'Новый мир', keep:'Доживите до конца',
-    openAfter:i=>'Пройдите уровень '+i, tip:'1 ★ открывает следующий уровень. 12 ★ открывают новый мир.',
-    missions:{
-      score:['Очки','Наберите {n} очков'], pops:['Шары','Лопните {n} шаров'], gold:['Золото','Золотые шары · {n}'],
-      chain:['Серия','Попадания подряд · {n}'], survive:['Финал','Выживите и наберите {n} очков'],
-      gust:['На ветру','Попадания на ветру · {n}'], ice:['Лёд','Соберите ледяные шары · {n}'],
-      bonus:['Бонусы','Золотые и ледяные шары · {n}'], slowPop:['Замедление','Шары при замедлении · {n}'],
-      frozen:['В броне','Разбейте шары в броне · {n}'],neon:['Неон','Лопните неоновые шары · {n}']
-    },
-    features:['Собирайте звёзды и избегайте бомб.','Стрелки показывают направление порыва ветра.','Нажимайте на видимую часть шара у крыши.','Шар в ледяной броне требует двух попаданий.','Неоновые шары с ромбом дают 30 очков.'],
-    hints:{gust:'Шары засчитываются, пока видны стрелки ветра.',slowPop:'Шар со снежинкой замедляет остальные на 3,5 секунды.',survive:'Сохраните хотя бы одну жизнь до конца раунда.',frozen:'Попадите дважды по шару в ледяной броне.',chain:'Не упускайте шары. Бомба обрывает серию.'},
-    level:'Уровень', soundOn:'Включить звук', soundOff:'Выключить звук',
-    help:'Как играть', theme:'Графика',
-    modern:'Мультяшная', retro:'Ретро', play:'Играть', resume:'Продолжить', pause:'Пауза',
-    home:'В меню', retry:'Ещё раз', next:'Дальше', done:'Понятно', goals:'Цели уровня',
-    best:'Рекорд', score:'Счёт', combo:'Серия', sec:'с', star:'Звёзды', lives:'Жизни', time:'Время',
-    lost:'Жизни закончились', won:'Уровень пройден!', out:'Время вышло', perfect:'Все 5 звёзд!',
-    finish:'Все уровни пройдены!', need:'До первой звезды', more:'До следующей звезды',
-    locked:'Получите одну звезду на уровне', close:'Закрыть', live:'Игра', record:'Новый рекорд!',
-    tapHelp:'Лопайте шары касанием или щелчком. Промах, бомба или упущенный шар прерывают серию.',
-    streak:'5 подряд — ×5, 50 и 100 — фестиваль. Сначала вихрь, затем взрыв!',
-    stages:['','Разогрев','Ритм','Кураж','Суперсерия','Фестиваль','Легенда','Сверхновая'],
-    bestBurst:'Лучшая цепь',vortex:'Вихрь',rocket:'Фейерверк',rainbow:'Радуга',
-    pullTip:'Нажми вихрь, затем взрыв!',
-    fever:'Кураж', finale:'Финальная волна!', cascade:'Цепь', frozen:'Ледяная броня', neon:'Неоновый', pulse:'Взрыв',bolt:'Цепная молния',heart:'Жизнь',
-    effects:{bolt:'Весь экран, бомбы обезврежены',heart:'+1 жизнь, максимум 5',vortex:'Собирает шары к центру',rocket:'Три ближайшие цели',rainbow:'Все шары цвета ближайшего обычного',ice:'замедление 3,5 с',frozen:'два касания',pulse:'Лопает шары рядом, кроме бомб.'},
-    normal:'Обычный', gold:'Золотой', ice:'Ледяной', bomb:'Бомба', slow:'Замедление', minus:'−1 жизнь',
-    localOnly:'Прогресс доступен только до закрытия страницы.', noCloud:'Сохранено на устройстве'
-  };
-  const en = {
-    campaign:'Campaign',endless:'Endless',personal:'Personal best',three:'3 lives',seconds:'30 s waves',
-    penalty:'Every 5 regular balloons that escape cost you one life.',
-    eventsTitle:'Special waves and rules',musicOn:'Turn music on',musicOff:'Turn music off',
-    wave:'Wave',run:'Endless',escaped:'Missed',near:'To match',equal:'One more hit!',endRun:'Game over',
-    wavePrev:'Previous test wave',waveNext:'Next test wave',music:'Music',
-    runIntro:'Tap to pop. Lose one life for every 5 regular balloons that escape. You can skip bonuses.',
-    runHelp:'Keep your combo across waves. The world changes every three waves.',
-    runTip:'Every fifth wave starts with 12 seconds of special rules.',
-    events:{goldRush:'Gold rush',hurricane:'Hurricane',minefield:'Minefield',storm:'Thunderstorm',glacier:'Ice age',festival:'Festival'},
-    details:{goldRush:'Catch more golden balloons.',hurricane:'The wind switches direction quickly.',minefield:'More bombs. Watch out for skulls.',storm:'Pop lightning balloons to start chains.',glacier:'Extra armor and snowflakes.',festival:'A sky full of balloons and no bombs!'},
-    comboBest:'Best combo',totalPops:'Popped',firstRecord:'First record!',worldShift:'New world',
-    world:'World', previous:'Previous world', forward:'Next world', levels:'Levels',
-    unlocked:'Next world unlocked', unlock:'New world at 12 ★', complete:'All worlds unlocked',
-    gate:w=>'Earn 12 ★ in world '+w, preview:'Test', nextWorld:'Next world', keep:'Stay alive until time runs out',
-    openAfter:i=>'Clear level '+i, tip:'Earn 1 ★ for the next level and 12 ★ for the next world.',
-    missions:{
-      score:['Score','Score {n} points'], pops:['Pops','Pop {n} balloons'], gold:['Gold','Pop {n} golden balloons'],
-      chain:['Streak','Hit {n} in a row'], survive:['Final','Survive and score {n} points'],
-      gust:['Wind','Pop {n} balloons during gusts'], ice:['Ice','Collect {n} ice balloons'],
-      bonus:['Bonus','Collect {n} gold or ice balloons'], slowPop:['Slowed','Pop {n} during slow motion'],
-      frozen:['Armor','Break {n} armored balloons'],neon:['Neon','Pop {n} neon balloons']
-    },
-    features:['Collect stars and avoid bombs.','Arrows show the direction of the wind.','Tap the visible part above the roof.','Hit an ice shell twice to pop the balloon.','Neon balloons with diamonds are worth 30 points.'],
-    hints:{gust:'Only pops while wind arrows appear count.',slowPop:'Pop a snowflake, then other balloons within 3.5 s.',survive:'Keep at least one life until time runs out.',frozen:'Hit an ice shell twice to pop the balloon.',chain:'Do not let balloons escape. Bombs break the streak.'},
-    level:'Level', soundOn:'Turn sound on', soundOff:'Mute sound',
-    help:'How to play', theme:'Graphics',
-    modern:'Cartoon', retro:'Retro', play:'Play', resume:'Resume', pause:'Pause',
-    home:'Menu', retry:'Retry', next:'Next', done:'Got it', goals:'Star targets',
-    best:'Best', score:'Score', combo:'Combo', sec:'s', star:'Stars', lives:'Lives', time:'Time',
-    lost:'Out of lives', won:'Level cleared!', out:"Time’s up", perfect:'All 5 stars!',
-    finish:'All levels cleared!', need:'To your first star', more:'To the next star',
-    locked:'Earn one star on level', close:'Close', live:'Game', record:'New best!',
-    tapHelp:'Tap or click to pop balloons. A miss, a bomb or a balloon floating away breaks your streak.',
-    streak:'5 hits give ×5. Hit 50 or 100 for a festival. Try vortex before blast!',
-    stages:['','Warm-up','Rhythm','Fever','Super streak','Festival','Legend','Supernova'],
-    bestBurst:'Best chain',vortex:'Vortex',rocket:'Firework',rainbow:'Rainbow',
-    pullTip:'Tap the vortex, then blast!',
-    fever:'Fever', finale:'Final rush!', cascade:'Chain', frozen:'Armored', neon:'Neon', pulse:'Blast',bolt:'Chain lightning',heart:'Heart',
-    effects:{bolt:'Clears the screen and defuses bombs',heart:'+1 life, up to 5',vortex:'Pulls balloons together',rocket:'Three closest targets',rainbow:'Matches the nearest regular balloon',ice:'slow for 3.5 s',frozen:'two taps',pulse:'Pops nearby balloons, except bombs.'},
-    normal:'Regular', gold:'Golden', ice:'Ice', bomb:'Bomb', slow:'Slow motion', minus:'−1 life',
-    localOnly:'Progress lasts only until you close this page.', noCloud:'Saved on this device'
-  };
-  return lang => /^ru($|[-_])/i.test(lang) ? {lang:'ru', ...ru} : {lang:'en', ...en};
-})();
-</script>
-<script>BalloonPop.Platform = (() => {
-  'use strict';
-  function timeout(promise, ms) {
-    let timer;
-    return Promise.race([promise, new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new Error('SDK timeout')), ms);
-    })]).finally(() => clearTimeout(timer));
-  }
-
-  function script() {
-    return new Promise((resolve, reject) => {
-      const tag = document.createElement('script');
-      tag.async = true;
-      tag.src = '/sdk.js';
-      tag.onload = resolve;
-      tag.onerror = () => reject(new Error('SDK unavailable'));
-      document.head.append(tag);
-    });
-  }
-
-  // Доступен без сети на локальном сервере и при открытии index.html двойным щелчком.
-  function stub(query) {
-    const noop = () => {};
-    return {
-      local:true, environment:{ i18n:{lang: query.get('lang') || navigator.language} },
-      features:{LoadingAPI:{ready:noop}, GameplayAPI:{start:noop, stop:noop}},
-      adv:{showFullscreenAdv({callbacks}) { callbacks.onClose(false); }},
-      on:noop, off:noop
-    };
-  }
-
-  class Platform {
-    constructor(block) {
-      this.block = block;
-      this.running = this.sentReady = false;
-      this.accountOpen = false;
-    }
-
-    async init() {
-      const query = new URLSearchParams(location.search);
-      const local = location.protocol === 'file:' || ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
-      try {
-        if (window.YaGames || !local || query.get('sdk') === '1') {
-          if (!window.YaGames) await timeout(script(), 6500);
-          this.sdk = await timeout(window.YaGames.init(), 8000);
-        }
-      } catch (e) { console.warn('Yandex Games', e); }
-      this.sdk ??= stub(local ? query : new URLSearchParams());
-      this.preview = local && this.sdk.local === true && (query.get('preview') === '1' || document.documentElement.hasAttribute('data-playtest'));
-      const sdk = this.sdk;
-      this.lang = sdk.environment?.i18n?.lang || navigator.language;
-      // Подписка до любых запросов сохранений, включая время стартовой рекламы.
-      sdk.on?.('game_api_pause', () => this.block('sdk', true));
-      sdk.on?.('game_api_resume', () => this.block('sdk', false));
-      if (sdk.EVENTS?.ACCOUNT_SELECTION_DIALOG_OPENED && sdk.EVENTS?.ACCOUNT_SELECTION_DIALOG_CLOSED) {
-        sdk.on(sdk.EVENTS.ACCOUNT_SELECTION_DIALOG_OPENED, () => {
-          this.accountOpen = true;
-          this.block('account', true);
-        });
-        sdk.on(sdk.EVENTS.ACCOUNT_SELECTION_DIALOG_CLOSED, () => location.reload());
-      }
-      try { this.storage = window.localStorage; } catch {}
-      if (sdk.local) return;
-      await Promise.all([
-        this.acquirePlayer(),
-        (async () => {
-          try { this.storage = await timeout(sdk.getStorage(), 2500) || this.storage; } catch {}
-        })()
-      ]);
-    }
-
-    async acquirePlayer() {
-      try {
-        this.player = await timeout(this.sdk.getPlayer(), 3500);
-        this.user = this.player.getUniqueID?.() || 'guest';
-      } catch { this.player = null; }
-    }
-
-    async read() {
-      const data = await timeout(this.player.getData(['balloonPopV2','balloonPopV1']), 3500);
-      return data.balloonPopV2 || this.preferences(data.balloonPopV1);
-    }
-
-    // Результаты прежних уровней измерялись только очками. Переносим лишь настройки.
-    preferences(old) {
-      if (!old) return null;
-      const {mode, theme, muted, modified}=old;
-      return {mode,theme,muted,modified};
-    }
-    write(data) {
-      return timeout(this.player.setData({balloonPopV2:data}, true), 6000);
-    }
-
-    signal(api, method) {
-      try { api?.[method]?.()?.catch?.(() => {}); } catch {}
-    }
-    ready() {
-      if (this.sentReady) return;
-      this.sentReady = true;
-      this.signal(this.sdk.features?.LoadingAPI, 'ready');
-    }
-    gameplay(active) {
-      if (active === this.running) return;
-      this.running = active;
-      this.signal(this.sdk.features?.GameplayAPI, active ? 'start' : 'stop');
-    }
-
-    fullscreen() {
-      const {deviceInfo, screen} = this.sdk;
-      if ((deviceInfo?.isMobile?.() || deviceInfo?.isTablet?.()) && screen?.fullscreen?.status === 'off') {
-        this.signal(screen.fullscreen, 'request');
-      }
-    }
-
-    // Вызов только с экрана результатов, до старта нового раунда.
-    interstitial() {
-      const adv = this.sdk.adv;
-      if (!adv?.showFullscreenAdv) return Promise.resolve();
-      this.block('ad', true);
-      return new Promise(resolve => {
-        let closed = false;
-        const finish = () => {
-          if (closed) return;
-          closed = true;
-          clearTimeout(timer);
-          this.block('ad', false);
-          resolve();
-        };
-        // Если блок уже открыт, ждём его закрытия независимо от длительности.
-        const timer = setTimeout(finish, 10000);
-        const callbacks = {
-          onOpen: () => { if (!closed) clearTimeout(timer); },
-          onClose: finish, onError: finish, onOffline: finish
-        };
-        try { adv.showFullscreenAdv({callbacks})?.catch?.(finish); }
-        catch { finish(); }
-      });
-    }
-  }
-  return Platform;
-})();
-</script>
-<script>BalloonPop.Progress = (() => {
-  'use strict';
-  const {levels, stars, worlds, gate} = BalloonPop;
-  const featKeys=['streak','burst','gold','clean','wave','precise','lightning'];
-  function clean(raw) {
-    // В старом формате каждое поле-массив содержало 25 рекордов.
-    // Сохраняем ровно тот максимум, по которому открывались миры.
-    const lists = raw?.mode && Array.isArray(raw.tap)
-      ? Object.values(raw).filter(a => Array.isArray(a) && a.length === levels.length)
-      : [raw?.tap];
-    const tap = levels.map((_, i) => lists.reduce((best,a) => {
-      const n = a?.[i];
-      return Number.isSafeInteger(n) && n > best && n <= 50000 ? n : best;
-    },0));
-    return {
-      tap,
-      material:Number.isInteger(raw?.material)?raw.material:0,
-      effect:Number.isInteger(raw?.effect)?raw.effect:0,
-      views:worlds.map((_,i)=>Number.isInteger(raw?.views?.[i])&&raw.views[i]>=0&&raw.views[i]<=5?raw.views[i]:-1),
-      feats:Object.fromEntries(featKeys.map(k=>[k,Number.isSafeInteger(raw?.feats?.[k])&&raw.feats[k]>0?raw.feats[k]:0])),
-      bestRun:Number.isSafeInteger(raw?.bestRun)&&raw.bestRun>0?raw.bestRun:0,
-      music:raw?.music!==false,
-      theme:raw?.theme === 'retro' ? 'retro' : 'modern',
-      muted:raw?.muted === true,
-      modified:Number.isSafeInteger(raw?.modified) ? raw.modified : 0
-    };
-  }
-
-  function merge(a, b) {
-    const data = clean(b.modified > a.modified ? b : a);
-    for(const k of featKeys)data.feats[k]=Math.max(a.feats[k],b.feats[k]);
-    data.tap = levels.map((_, i) => Math.max(a.tap[i], b.tap[i]));
-    data.bestRun=Math.max(a.bestRun,b.bestRun);
-    return data;
-  }
-
-  return class Progress {
-    constructor(platform, notify) {
-      this.p = platform;
-      this.notify = notify;
-      this.key = (platform.preview?'balloon-pop.preview.v601.':'balloon-pop.v601.') + (platform.sdk.local ? 'local' : platform.user || 'offline');
-      this.data = clean();
-      this.lastWrite = 0;
-      this.dirty = this.busy = this.haveCloud = false;
-    }
-    load(suffix = '') {
-      try { return JSON.parse(this.p.storage.getItem(this.key + suffix)); }
-      catch { return null; }
-    }
-    store(value, suffix = '') {
-      try {
-        if (value) this.p.storage.setItem(this.key + suffix, JSON.stringify(value));
-        else this.p.storage.removeItem(this.key + suffix);
-        this.local = true;
-      } catch { this.local = false; }
-    }
-    async init() {
-      let initial=this.load();
-      if (!initial) {
-        const previous=version=>{
-          try{return JSON.parse(this.p.storage.getItem(this.key.replace('.v601.',version))||'null');}
-          catch{return null;}
-        };
-        initial=previous('.v6.')||previous('.v5.')||previous('.v4.')||previous('.v3.')||previous('.v2.');
-        if (!initial && !this.p.preview) {
-          try { initial=this.p.preferences(previous('.v1.')); } catch {}
-        }
-      }
-      this.data=clean(initial);
-      if (this.p.player) {
-        try {
-          const saved = await this.p.read();
-          const remote = clean(saved);
-          this.haveCloud = true;
-          this.data = merge(this.data, remote);
-          this.dirty = !!saved?.mode || JSON.stringify(this.data) !== JSON.stringify(remote);
-        } catch { this.dirty = true; }
-      }
-      this.store(this.data);
-      this.status();
-      if (this.dirty) this.schedule(1500);
-    }
-    status() {
-      this.notify(!this.local && !this.haveCloud ? 'localOnly' :
-        (!this.p.sdk.local && !this.haveCloud ? 'noCloud' : ''));
-    }
-    get records() { return this.data.tap; }
-    count(i) {
-      return stars(i,this.records[i]);
-    }
-    worldStars(w) {
-      let sum=0;
-      for(let i=w*5;i<w*5+5;i++) sum+=this.count(i);
-      return sum;
-    }
-    get total() { return worlds.reduce((n,_,w)=>n+this.worldStars(w),0); }
-    worldOpen(w) {
-      if (w<0 || w>=worlds.length) return false;
-      if (this.p.preview) return true;
-      for(let k=0;k<w;k++) if(this.worldStars(k)<gate) return false;
-      return true;
-    }
-    open(i) {
-      if (!Number.isInteger(i) || i<0 || i>=levels.length) return false;
-      if (this.p.preview) return true;
-      const {world,slot}=levels[i];
-      return this.worldOpen(world) && (slot===0 || this.count(i-1)>0);
-    }
-    suggest(w) {
-      const first=w*5;
-      for(let i=first;i<first+5;i++) if (!this.count(i)) return i;
-      // После пяти побед предлагаем улучшить самый слабый результат.
-      let pick=first;
-      for(let i=first+1;i<first+5;i++) if(this.count(i)<this.count(pick)) pick=i;
-      return pick;
-    }
-    get initialLevel() {
-      if (this.p.preview) return 0;
-      for(let w=0;w<worlds.length;w++) {
-        const i=this.suggest(w);
-        if (!this.count(i) || !this.worldOpen(w+1)) return i;
-      }
-      return 0;
-    }
-    collect(g){
-      const values={streak:g.counters.chain,burst:g.bestBurst,gold:g.counters.gold,
-        precise:!g.wave&&g.earned&&!g.bombHits&&!g.emptyHits?1:0,lightning:g.bestBolt,
-        clean:!g.wave&&g.earned&&!g.bombHits?1:0,wave:g.wave};
-      let changed=false;
-      for(const k of featKeys)if(values[k]>this.data.feats[k]){
-        this.data.feats[k]=values[k];changed=true;
-      }
-      if(changed)this.save(false);
-    }
-    choice(key){
-      const id=this.data[key];
-      return BalloonPop.Workshop.allowed(this,key,id)?id:0;
-    }
-    settings(changes) {
-      for(const key of ['material','effect']){
-        if(BalloonPop.Workshop.allowed(this,key,changes[key]))this.data[key]=changes[key];
-      }
-      const {world,view}=changes;
-      if(Number.isInteger(world)&&worlds[world]&&Number.isInteger(view)&&view>=-1&&view<=Math.floor(this.worldStars(world)/5))
-        this.data.views[world]=view;
-      if (changes.theme==='modern' || changes.theme==='retro') this.data.theme=changes.theme;
-      if (typeof changes.muted==='boolean') this.data.muted=changes.muted;
-      if (typeof changes.music==='boolean') this.data.music=changes.music;
-      this.data.modified=Date.now();
-      this.save(false);
-    }
-    rememberRun(score) {
-      if(!Number.isSafeInteger(score)||score<=this.data.bestRun)return;
-      this.data.bestRun=score;
-      this.save(true);
-    }
-    finish(i, score) {
-      const record = score > this.records[i];
-      if (record) {
-        this.records[i] = score;
-        this.save(true);
-      }
-      this.store(null, '.round');
-      return record;
-    }
-    save(now) {
-      this.store(this.data);
-      this.status();
-      if (!this.p.player || this.p.accountOpen) return;
-      this.dirty = true;
-      if (now) this.flush();
-      else this.schedule(650);
-    }
-    schedule(delay) {
-      clearTimeout(this.timer);
-      this.timer = setTimeout(() => this.flush(), delay);
-    }
-    async flush() {
-      if (!this.dirty || this.busy || this.p.accountOpen || !this.p.player) return;
-      const wait = this.lastWrite + 3300 - Date.now();
-      if (wait > 0) return this.schedule(wait);
-      this.busy = true;
-      this.dirty = false;
-      this.lastWrite = Date.now();
-      let retry = false;
-      try {
-        // При ошибке чтения сначала повторяем чтение, чтобы не затереть удалённый рекорд.
-        if (!this.haveCloud) {
-          const remote = clean(await this.p.read());
-          this.data = merge(this.data, remote);
-          this.store(this.data);
-        }
-        if (!this.p.accountOpen) await this.p.write(clean(this.data));
-        this.haveCloud = true;
-      } catch {
-        this.haveCloud = false;
-        this.dirty = retry = true;
-      } finally {
-        this.busy = false;
-        this.status();
-        if (this.dirty && !this.p.accountOpen) this.schedule(retry ? 15000 : 3300);
-      }
-    }
-  };
-})();
-</script>
-<script>BalloonPop.Sound = class Sound {
-  constructor() {
-    this.voices = new Set();
-    this.silent = true;
-  }
-  unlock() {
-    if (this.silent) return;
-    try {
-      if (!this.ctx) {
-        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-        this.master = this.ctx.createGain();
-        this.musicBus=this.ctx.createGain();
-        this.musicBus.connect(this.master);
-        const limiter=this.ctx.createDynamicsCompressor();
-        limiter.threshold.value=-9;
-        limiter.ratio.value=8;
-        limiter.attack.value=.002;
-        limiter.release.value=.09;
-        this.master.connect(limiter);
-        // Мягкое ограничение пиков при наложении нескольких быстрых серий.
-        const ceiling=this.ctx.createWaveShaper();
-        ceiling.curve=Float32Array.from({length:2049},(_,i)=>{
-          const x=i/1024-1;
-          return Math.abs(x)<.55?x:Math.sign(x)*(.55+.4*Math.tanh((Math.abs(x)-.55)/.4));
-        });
-        limiter.connect(ceiling);
-        ceiling.connect(this.ctx.destination);
-        const rate=this.ctx.sampleRate;
-        this.noise=this.ctx.createBuffer(1,Math.ceil(rate*.2),rate);
-        const samples=this.noise.getChannelData(0);
-        for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
-      }
-      if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
-    } catch { /* Игровой процесс доступен и без Web Audio. */ }
-  }
-  music(enabled){
-    if(this.musicBus)this.musicBus.gain.value=enabled?1:0;
-  }
-  silence(value) {
-    this.silent = value;
-    if (!this.master) return;
-    this.master.gain.value = value ? 0 : 1;
-    if (value) {
-      for (const voice of this.voices) { voice.disconnect(); voice.stop(); }
-      this.voices.clear();
-      this.ctx.suspend().catch(() => {});
-    } else this.ctx.resume().catch(() => {});
-  }
-  // Все слои используют одни часы Web Audio. Пауза отменяет и ещё
-  // не прозвучавшие ноты цепочки, так что они не догонят игрока потом.
-  voice(source,out,t,length,level,attack=.003,bus=this.master) {
-    const gain=this.ctx.createGain();
-    out.connect(gain);gain.connect(bus);
-    gain.gain.setValueAtTime(0,t);
-    gain.gain.linearRampToValueAtTime(level,t+attack);
-    gain.gain.exponentialRampToValueAtTime(.0001,t+length);
-    this.voices.add(source);
-    source.onended=()=>{
-      this.voices.delete(source);
-      source.disconnect();if(out!==source)out.disconnect();gain.disconnect();
-    };
-    source.start(t);source.stop(t+length);
-  }
-  tone(t,hz,end,seconds,level,shape='sine',bus){
-    const osc=this.ctx.createOscillator();
-    osc.type=shape;
-    osc.frequency.setValueAtTime(hz,t);
-    if(end!==hz)osc.frequency.exponentialRampToValueAtTime(end,t+seconds*.74);
-    this.voice(osc,osc,t,seconds,level,.003,bus);
-  }
-  hiss(t,hz,seconds,level,bus){
-    const src=this.ctx.createBufferSource(),filter=this.ctx.createBiquadFilter();
-    src.buffer=this.noise;
-    filter.type='bandpass';filter.frequency.value=hz;filter.Q.value=.82;
-    src.connect(filter);
-    this.voice(src,filter,t,seconds,level,.001,bus);
-  }
-  play(type,combo,retro,delay=0){
-    const c=this.ctx;
-    if(this.silent||!this.master||c.state==='closed'||this.voices.size>96)return;
-    const t=c.currentTime+delay;
-    if(type==='milestone'){
-      const tones=[659,830,988,1319,1661,1976];
-      const size=[0,1,2,2,3,4,5,6][combo];
-      for(let i=0;i<size;i++){
-        const hz=tones[i]*(combo===7?1.12:1);
-        this.tone(t+.065*(i+1),hz,hz,.23,retro ? .017:.047,retro?'square':'sine');
-      }
-      return;
-    }
-    if(type==='zen'){
-      const note=[392,440,523,659,784,659,587,523,440,392,330,294][combo%12];
-      this.tone(t,note,note,.78,.095,'sine');
-      this.tone(t+.04,note*2,note*2,.48,.018,'sine');
-      return;
-    }
-    if(type==='record'||type==='wave'||type==='win'){
-      const notes=type==='wave'?[523,784]:type==='win'?[392,523,659,784,1047]:[659,784,988,1319];
-      notes.forEach((f,i)=>this.tone(t+i*.092,f,f,i===notes.length-1 ? .46:.2,retro ? .032:.102,retro?'square':'sine'));
-      return;
-    }
-    if(type==='lost'){
-      this.tone(t,350,112,.3,.2,'triangle');
-      return;
-    }
-    if(type==='crack'){
-      // Короткий скол, два затухающих осколка и звон льда.
-      for(const [d,f,v] of [[0,3200,.34],[.024,5250,.26],[.062,2180,.2]]){
-        this.hiss(t+d,f,.065,v);
-        this.tone(t+d,f*.73,f*.41,.048,v*.3,retro?'square':'triangle');
-      }
-      this.tone(t+.018,1620,1480,.19,.075);
-      this.tone(t+.047,2760,2480,.17,.033);
-      return;
-    }
-    if(type==='bomb'){
-      this.hiss(t,460,.19,.4);
-      this.tone(t,199,44,.32,.32,'triangle');
-      return;
-    }
-    // До-мажорная гамма, затем короткие обороты в верхнем регистре.
-    const step=Math.max(0,combo-1);
-    const semitones=step<8?[0,2,4,5,7,9,11,12][step]:[9,12,16,19,16,12][(step-8)%6];
-    const note=523.25*2**(semitones/12);
-    const shape=retro?'square':'sine';
-    this.hiss(t,1750,.043,retro ? .1:.22);
-    const hit=delay>0 ? .64:1;
-    this.tone(t,650,94,.092,hit*(retro ? .11:.32),retro?'triangle':'sine');
-    this.tone(t+.018,note,note,combo===5 ? .31:.26,retro ? .059:.155,shape);
-    if(type==='pulse'){
-      this.tone(t+.092,note*1.25,note*1.25,.22,retro ? .013:.034,shape);
-      this.tone(t+.13,note*1.5,note*1.5,.24,retro ? .012:.031,shape);
-    }
-    if(type==='bolt'){
-      this.hiss(t,3500,.33,.23);this.tone(t,980,75,.38,.16,'triangle');
-    }else if(type==='heart'){
-      [660,830,990].forEach((hz,i)=>this.tone(t+.08*i,hz,hz,.19,.075,shape));
-    }else if(type==='pulse'){
-      this.tone(t,112,708,.22,.21,'triangle');
-      this.hiss(t,910,.2,.2);
-    }else if(type==='vortex'){
-      this.tone(t,810,120,.35,.12,'triangle');
-    }else if(type==='rainbow'||type==='rocket'){
-      for(let i=0;i<3;i++)this.tone(t+i*.05,440+i*220,720+i*220,.14,.045,shape);
-    }else if(type==='gold'||type==='neon'||type==='ice'){
-      this.tone(t+.052,note*2,note*2,.24,retro ? .024:.049,shape);
-    }
-  }
+// Исходные матрицы V01 corr 1. 0 — пусто, 1 — контур, 2 — заливка, 3 — блик.
+BalloonPop.sprites = {
+  normal: [
+    "000011110000",
+    "001122221100",
+    "012233222210",
+    "012322222210",
+    "122222222221",
+    "122222222221",
+    "122222222221",
+    "012222222210",
+    "012222222210",
+    "001122221100",
+    "000011110000",
+    "000001100000",
+    "000000100000",
+    "000001000000",
+    "000000100000"
+  ],
+  gold: [
+    "000011110000",
+    "001122221100",
+    "012233222210",
+    "012322122210",
+    "122221112221",
+    "122211111221",
+    "122221112221",
+    "012222122210",
+    "012222222210",
+    "001122221100",
+    "000011110000",
+    "000001100000",
+    "000000100000"
+  ],
+  ice: [
+    "000011110000",
+    "001133331100",
+    "013313313310",
+    "013331133310",
+    "131331133131",
+    "133111111331",
+    "131331133131",
+    "013331133310",
+    "013313313310",
+    "001133331100",
+    "000011110000",
+    "000001100000"
+  ],
+  pulse: [
+    "000011110000",
+    "001122221100",
+    "012222332210",
+    "012223322210",
+    "122233222221",
+    "122333333221",
+    "122222332221",
+    "012223322210",
+    "012233222210",
+    "001122221100",
+    "000011110000",
+    "000001100000",
+    "000000100000"
+  ],
+  bomb: [
+    "010001100010",
+    "001111111100",
+    "011111111110",
+    "011131131110",
+    "111111111111",
+    "111113311111",
+    "111111111111",
+    "011113311110",
+    "011111111110",
+    "001111111100",
+    "010001100010"
+  ]
 };
-</script>
-<script>// Собственная восьмитактовая тема. Значения — полутоны от до, null — пауза.
-// Бас, мелодия, ритм и подголосок звучат через один регулятор музыки.
-BalloonPop.Music=(()=>{
-  const modern=[
-    [4,null,7,9,null,7,4,null], [2,4,0,null,null,4,7,null],
-    [5,null,9,12,null,9,7,null],[4,2,null,0,2,null,7,null],
-    [9,7,null,4,0,null,4,7],[9,null,5,4,null,2,0,null],
-    [2,5,9,null,7,5,2,null],[7,null,11,9,7,null,null,2]
-  ];
-  const retro=[
-    [0,7,12,null,7,4,7,null],[4,11,14,null,11,7,4,null],
-    [5,9,12,17,null,12,9,null], [7,11,14,null,12,11,7,null],
-    [9,null,12,16,14,null,12,9],[5,9,12,null,9,5,4,null],
-    [2,5,9,null,12,9,5,null],[7,11,14,17,14,11,7,null]
-  ];
-  const roots=[0,4,5,7,-3,5,2,7];
-  const hz=n=>261.625565*2**(n/12);
-  return class Music{
-    constructor(sound){this.sound=sound;this.index=0;this.next=0;}
-    reset(){this.index=0;this.next=0;}
-    update(game,pixel,enabled){
-      const s=this.sound,c=s.ctx;
-      if(!enabled||s.silent||!s.master||c.state!=='running')return;
-      if(this.next<c.currentTime)this.next=c.currentTime+.012;
-      if(game.zen){
-        if(this.next<c.currentTime+.085){
-          const bass=[0,-5,-3,-5][Math.floor(this.index/4)%4];
-          s.tone(this.next,hz(bass-12),hz(bass-12),2.6,.038,'sine',s.musicBus);
-          s.tone(this.next+.05,hz(bass+7),hz(bass+7),2.2,.015,'sine',s.musicBus);
-          this.next+=2.1;this.index++;
-        }
-        return;
-      }
-      const intense=game.festival>0||game.finale||!!game.special;
-      const bpm=104+Math.min(14,(game.wave||game.config.world)*2)+(intense?23:0)+game.stage*3;
-      const step=30/bpm;
-      // Планируем лишь ближайшую восьмую. В фоне тактовый счётчик стоит.
-      while(this.next<c.currentTime+.085){
-        const beat=this.index%8,bar=Math.floor(this.index/8)%8;
-        const t=this.next,root=roots[bar];
-        const note=(pixel?retro:modern)[bar][beat];
-        const voice=(pitch,duration,vol,shape)=>s.tone(t,hz(pitch),hz(pitch),duration,vol,shape,s.musicBus);
-        if(beat%4===0){
-          voice(root-12,step*2.15,.087,'triangle');
-          s.tone(t,127,53,.14,.088,'sine',s.musicBus);
-        }else if(beat%4===2){
-          voice(root-5,step*1.27,.052,'triangle');
-          s.hiss(t,2100,.075,.042,s.musicBus);
-        }
-        if(note!==null)voice(note,pixel?step*.78:step*1.4,pixel ? .016:.058,pixel?'square':'sine');
-        if(beat%2===1){
-          s.hiss(t,6200,.053,intense ? .042:.021,s.musicBus);
-          if(game.stage>=3)voice(root+[19,24,19,26][(beat-1)/2],step*.82,pixel ? .008:.034,pixel?'square':'triangle');
-        }
-        if(game.stage>=4&&beat%4===0)voice(root+7,step*1.6,pixel ? .008:.021,'triangle');
-        if(game.stage>=6&&beat===6)voice(root+24,step*1.8,pixel ? .009:.026,'sine');
-        if(intense&&beat%4===3)s.tone(t,112,57,.09,.055,'sine',s.musicBus);
-        this.next+=step;this.index++;
-      }
-    }
-  };
-})();
-</script>
-<script>// Ритм и траектории общие для кампании и бесконечной игры.
+
+// Ритм и траектории общие для кампании и бесконечной игры.
 BalloonPop.Flow=(()=>{
   'use strict';
   const events=['goldRush','hurricane','minefield','storm','glacier','festival'];
@@ -1632,86 +867,8 @@ BalloonPop.Flow=(()=>{
   }
   return {flex,pose,events,duration,bonusTime,tracks,waveConfig,shuffle,pace,nextBand,profile,travel,group};
 })();
-</script>
-<script>// Исходные матрицы V01 corr 1. 0 — пусто, 1 — контур, 2 — заливка, 3 — блик.
-BalloonPop.sprites = {
-  normal: [
-    "000011110000",
-    "001122221100",
-    "012233222210",
-    "012322222210",
-    "122222222221",
-    "122222222221",
-    "122222222221",
-    "012222222210",
-    "012222222210",
-    "001122221100",
-    "000011110000",
-    "000001100000",
-    "000000100000",
-    "000001000000",
-    "000000100000"
-  ],
-  gold: [
-    "000011110000",
-    "001122221100",
-    "012233222210",
-    "012322122210",
-    "122221112221",
-    "122211111221",
-    "122221112221",
-    "012222122210",
-    "012222222210",
-    "001122221100",
-    "000011110000",
-    "000001100000",
-    "000000100000"
-  ],
-  ice: [
-    "000011110000",
-    "001133331100",
-    "013313313310",
-    "013331133310",
-    "131331133131",
-    "133111111331",
-    "131331133131",
-    "013331133310",
-    "013313313310",
-    "001133331100",
-    "000011110000",
-    "000001100000"
-  ],
-  pulse: [
-    "000011110000",
-    "001122221100",
-    "012222332210",
-    "012223322210",
-    "122233222221",
-    "122333333221",
-    "122222332221",
-    "012223322210",
-    "012233222210",
-    "001122221100",
-    "000011110000",
-    "000001100000",
-    "000000100000"
-  ],
-  bomb: [
-    "010001100010",
-    "001111111100",
-    "011111111110",
-    "011131131110",
-    "111111111111",
-    "111113311111",
-    "111111111111",
-    "011113311110",
-    "011111111110",
-    "001111111100",
-    "010001100010"
-  ]
-};
-</script>
-<script>BalloonPop.Round = (() => {
+
+BalloonPop.Round = (() => {
   'use strict';
   const {levels,worlds,stars,Flow} = BalloonPop;
   const colors=['#ff436e','#388cff','#a16aff','#0ecaa4','#ff8843'];
@@ -2153,92 +1310,8 @@ BalloonPop.sprites = {
   }
   return Round;
 })();
-</script>
-<script>BalloonPop.Modes=(()=>{
-  'use strict';
-  const unit=86400000;
-  const today=(d=new Date())=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/unit;
-  const first=Date.UTC(2026,0,1)/unit;
-  const format=(day,lang)=>new Date(day*unit).toLocaleDateString(lang==='ru'?'ru-RU':'en-GB',
-    {day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
-  const rules=[
-    ['Золотая лихорадка','Только золото и бомбы.','Gold rush','Only gold and bombs.',6000,0],
-    ['Невесомость','Медленный поток. Собирайте цепочки взрывов.','Weightless','Slow balloons. Link the blasts.',4200,1],
-    ['Бесконечная гроза','Ловите молнии, когда экран заполнен.','Thunderstorm','Wait for a crowd before striking.',5400,4],
-    ['Великаны и крохи','Размеры шаров чередуются.','Big and small','Alternating balloon sizes.',3800,3],
-    ['Разгон','Скорость растёт до конца раунда.','Acceleration','Balloons accelerate throughout the round.',3900,2],
-    ['Фестиваль','Много шаров, ни одной бомбы.','Festival','A dense stream without bombs.',6900,4],
-    ['Последний шанс','Одна жизнь. Берегитесь бомб!','Last chance','One life. Avoid bombs!',3500,0]
-  ];
-  function challenge(day){
-    const kind=(day+3)%7;
-    const [ru,info,en,description,goal,world]=rules[kind];
-    return {day,kind,ru,en,info,description,goal,world};
-  }
-  // One independent stream per balloon. Popping and particle effects cannot change future spawns.
-  function randomFor(day,index){
-    let state=(Math.imul(day,2654435761)^Math.imul(index+1,2246822519))>>>0;
-    return ()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
-  }
-  class Session extends BalloonPop.Round {
-    constructor(sound,{day,world=0,speed=1}){
-      const daily=day==null?null:challenge(day);
-      super((daily?daily.world:world)*5,sound);
-      this.daily=daily;this.zen=!daily;this.speed=speed;
-      this.lives=daily?.kind===6?1:3;
-      this._waveConfig={...this.config,city:false,windy:false,task:'score',duration:45};
-    }
-    get finale(){return false;}
-    get stage(){return this.zen?0:super.stage;}
-    get fever(){return !this.zen&&super.fever;}
-    get earned(){return 0;}
-    get value(){return this.score;}
-    spawn(){
-      const i=this.spawned++,kind=this.daily?.kind;
-      const rng=this.zen?Math.random:randomFor(this.daily.day,i);
-      const roll=rng();
-      let type='normal';
-      if(this.daily){
-        if(kind===0)type=i>1&&roll<.22?'bomb':'gold';
-        else if(kind===2&&i%11===7)type='bolt';
-        else if(kind===1&&i%6===4)type='pulse';
-        else if(kind===5)type=['normal','neon','normal','gold','normal','rocket'][i%6];
-        else if(i>1&&roll<(kind===6 ? .21:.12))type='bomb';
-        else if(roll>.8)type='gold';
-      }
-      const saved=this.random;
-      this.random=rng;
-      const b=this.ball(type,0,0);
-      this.random=saved;
-      if(type==='pulse'||type==='bolt')b.color=BalloonPop.Round.powers[type];
-      if(kind===3)b.r*=i%2 ? .72:1.42;
-      const pad=Math.min(this.w*.46,b.r+b.amp);
-      const lane=(i*3+Math.floor(rng()*2))%7;
-      b.x=b.base=pad+(this.w-2*pad)*(lane+.5)/7;
-      b.y=i?this.h+b.r:this.h*.74;
-      const speed=[.66,1,1.42][this.speed];
-      b.vy=this.zen?(74+36*rng())*speed:
-        kind===1?73+40*rng():kind===4?95+2.35*i:122+93*rng();
-      this.balls.push(b);
-      this.spawnIn=this.zen?1.15/speed:[.54,.48,.39,.61,.52,.33,.61][kind];
-    }
-    emit(dt){
-      this.spawnIn-=dt;
-      if(this.spawnIn<=1e-8){
-        const remainder=this.spawnIn;
-        this.spawn();this.spawnIn+=remainder;
-      }
-    }
-    award(b,delay,single,waiting){
-      if(!this.zen)return super.award(b,delay,single,waiting);
-      this.sound('zen',this.counters.pops++,0);
-      this.spray(b,0,false);
-    }
-  }
-  return {today,first,format,challenge,Session};
-})();
-</script>
-<script>BalloonPop.Art = (() => {
+
+BalloonPop.Art = (() => {
   'use strict';
   const TAU = Math.PI * 2;
   const ink = '#163960', lcd = '#382207';
@@ -2833,8 +1906,8 @@ BalloonPop.sprites = {
   }
   return {preview,decor,logo,Field,sample,circle,path,gradient,cloud,sparkle,context,reduced};
 })();
-</script>
-<script>BalloonPop.Combo=(()=>{
+
+BalloonPop.Combo=(()=>{
   'use strict';
   const {reduced,sparkle}=BalloonPop.Art;
   const colors=['#ffdc59','#ff7996','#9bfff2','#fff6cb','#b799ff'];
@@ -2900,8 +1973,8 @@ BalloonPop.sprites = {
     c.restore();
   }
   return {badge,backdrop};
-})();</script>
-<script>BalloonPop.Special=(()=>{
+})();
+BalloonPop.Special=(()=>{
   'use strict';
   const {path,circle,sparkle,reduced,context}=BalloonPop.Art;
   const tau=Math.PI*2,ink='#382207',paper='#ffe391';
@@ -3085,8 +2158,8 @@ BalloonPop.sprites = {
   }
   return {flight,links,impact,backdrop,rewards};
 })();
-</script>
-<script>// Пейзажи рисуются один раз при изменении мира или размеров. Движение на отдельном холсте.
+
+// Пейзажи рисуются один раз при изменении мира или размеров. Движение на отдельном холсте.
 BalloonPop.Scenery = (() => {
   'use strict';
   const {path,circle,gradient,sparkle,cloud,reduced}=BalloonPop.Art;
@@ -3133,7 +2206,10 @@ BalloonPop.Scenery = (() => {
       }
       this.frame=requestAnimationFrame(this.update);
     }
-    layout(level,retro,menu,stage=0) {
+    layout(level,retro,menu,stage=0,style=0) {
+      const refresh=this.refresh=()=>{
+        if(this.refresh===refresh)this.layout(level,retro,menu,stage,style);
+      };
       this.stage=stage;
       const {world,slot}=BalloonPop.levels[level];
       const {width:w,height:h}=this.base.getBoundingClientRect();
@@ -3148,26 +2224,29 @@ BalloonPop.Scenery = (() => {
       const color=(normal,i)=>retro?pal[i]:normal;
       Object.assign(this,{w,h,s,world,slot,menu,retro,color});
       const c=this.base.getContext('2d'), night=world===4;
-      rect(c,0,0,w,h,gradient(c,0,h*.9,...(retro?[pal[3],pal[4],pal[3]]:skies[world])));
-      const sx=(.81-.055*slot)*w,sy=h*(.19+.052*slot),r=Math.min(w,h)*.078;
-      if(!retro){
-        const g=c.createRadialGradient(sx,sy,r*.3,sx,sy,r*3.5);
-        g.addColorStop(0,night?'#f7e8ff99':'#ffeba0aa');g.addColorStop(1,'#fffae000');
-        rect(c,0,0,w,h,g);
-      }
-      circle(c,sx,sy,r,color(night?'#ffebc1':'#fff8c7',5));
-      if(night) {
-        circle(c,sx+r*.23,sy-r*.1,r*.14,color('#ecdcb9',4));
-        circle(c,sx-r*.36,sy+r*.37,r*.2,color('#e8d5b3',4));
-        for(let i=0;i<130;i++)circle(c,frac(i*.23457)*w,frac(i*.37835)*h*.72,s*(1+i%3*.42),color('#ffeac8aa',5));
-      }else{
-        for(let i=0;i<7;i++){
-          const x=(i+.3)*w/6,y=(.32+.25*frac(i*.643))*h;
-          if(retro) this.pixelCloud(c,x,y,.82*s);
-          else cloud(c,x,y,s*(.63+i%3*.3),menu?.72:.46);
+      this.illustrated=!retro && BalloonPop.backgrounds?.(style,w,h,world,c,refresh);
+      if(!this.illustrated){
+        rect(c,0,0,w,h,gradient(c,0,h*.9,...(retro?[pal[3],pal[4],pal[3]]:skies[world])));
+        const sx=(.81-.055*slot)*w,sy=h*(.19+.052*slot),r=Math.min(w,h)*.078;
+        if(!retro){
+          const g=c.createRadialGradient(sx,sy,r*.3,sx,sy,r*3.5);
+          g.addColorStop(0,night?'#f7e8ff99':'#ffeba0aa');g.addColorStop(1,'#fffae000');
+          rect(c,0,0,w,h,g);
         }
+        circle(c,sx,sy,r,color(night?'#ffebc1':'#fff8c7',5));
+        if(night) {
+          circle(c,sx+r*.23,sy-r*.1,r*.14,color('#ecdcb9',4));
+          circle(c,sx-r*.36,sy+r*.37,r*.2,color('#e8d5b3',4));
+          for(let i=0;i<130;i++)circle(c,frac(i*.23457)*w,frac(i*.37835)*h*.72,s*(1+i%3*.42),color('#ffeac8aa',5));
+        }else{
+          for(let i=0;i<7;i++){
+            const x=(i+.3)*w/6,y=(.32+.25*frac(i*.643))*h;
+            if(retro) this.pixelCloud(c,x,y,.82*s);
+            else cloud(c,x,y,s*(.63+i%3*.3),menu?.72:.46);
+          }
+        }
+        [this.valley,this.coast,this.city,this.mountains,this.fair][world].call(this,c);
       }
-      [this.valley,this.coast,this.city,this.mountains,this.fair][world].call(this,c);
       if(!retro)rect(c,0,0,w,h,winds[slot]);
       else {
         for(let i=0;i<h;i+=12*s)rect(c,0,i,w,1.25*s,'#85451310');
@@ -3367,6 +2446,7 @@ BalloonPop.Scenery = (() => {
       const {fx,clock:t,w,h,s,color:f,world,retro,menu}=this;
       const c=fx.getContext('2d');c.clearRect(0,0,w,h);c.save();
       c.globalAlpha=menu?1:.8;
+      if(this.illustrated){this.upgrades(c);c.restore();return;}
       if(world<3){
         for(let i=0;i<4;i++){
           const x=frac(i*.28+t*(.008+i*.002))*(w+240*s)-120*s,y=h*(.19+i*.116);
@@ -3465,737 +2545,358 @@ BalloonPop.Scenery = (() => {
   }
   return Scenery;
 })();
-</script>
-<script>(async () => {
+
+BalloonPop.language = (() => {
   'use strict';
-  const {levels, worlds, gate, Platform, Progress, Round, Sound, Art, Scenery, language} = BalloonPop;
-  const $ = id => document.getElementById(id);
-  const all = selector => [...document.querySelectorAll(selector)];
-  const show = (id, yes) => { $(id).hidden = !yes; };
-  const icon = (name, state='') => '<svg class="icon '+name+' '+state+'" aria-hidden="true"><use href="#i-'+name+'"></use></svg>';
-  const rating = n => Array.from({length:5},(_,i) => icon('star',i<n?'':'off')).join('');
-  function title(el, text) {
-    el.title = text;
-    el.setAttribute('aria-label', text);
-  }
-  function blockBrowser(event) { event.preventDefault(); }
-  for(const name of ['contextmenu','selectstart','dragstart','touchmove','wheel','gesturestart','gesturechange']) {
-    document.addEventListener(name,e=>{
-      if((name==='wheel'||name==='touchmove')&&e.target.closest?.('.dialog,.choose'))return;
-      blockBrowser(e);
-    },{passive:false});
-  }
-  document.addEventListener('keydown', e => {
-    if (['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','PageUp','PageDown','Home','End'].includes(e.code) ||
-        (e.code === 'Space' && e.target.tagName !== 'BUTTON')) e.preventDefault();
-  });
-
-  const locks = new Set();
-  const audio = new Sound();
-  const music = new BalloonPop.Music(audio);
-  const {Flow}=BalloonPop;
-  const samples=[1,5,10,15,20,25,30];
-  let continuous=false,sampleIndex=0,lastWorld=-1;
-  const initialWave=()=>platform.preview?samples[sampleIndex]:1;
-  const scene=()=>round?round.scene:extra==='zen'?calm.world*5:extra==='daily'?modes.challenge(dayNumber()).world*5:continuous?Flow.waveConfig(initialWave()).world*5:selected;
-  const platform = new Platform(setBlock);
-  const field = new Art.Field($('field'));
-  const scenery=new Scenery($('sky'),$('weather'));
-  const config=()=>levels[selected];
-  const mission=i=>t.missions[levels[i].task][1].replace('{n}',levels[i].goals[0]);
-  const hint=i=>t.hints[levels[i].task] || t.features[levels[i].world];
-  const worldName=w=>worlds[w][t.lang];
-  let progress, t, round, selected = 0, page = 'loading', ready = false, inTransition = false;
-  let playing = false, last = 0, lastSavedSecond = 0, frame = 0, lastHud = '';
-  const retro = () => progress.data.theme === 'retro';
-  const effect = (type, combo, delay) => audio.play(type, combo, retro(), delay);
-  const style = () => document.body.classList.toggle('retro',retro());
-  const checkpoint = () => {
-    if (!extra && round && !round.ended && (page==='game' || page==='pause')) {
-      progress.store(round.snapshot(), '.round');
-      lastSavedSecond = Math.ceil(round.time);
-    }
+  const ru = {
+    campaign:'Кампания',endless:'Бесконечная игра',personal:'Личный рекорд',three:'3 жизни',seconds:'Волна 30 с',
+    penalty:'За каждые 5 улетевших обычных шаров вы теряете жизнь.',
+    eventsTitle:'Особые волны и правила',musicOn:'Включить музыку',musicOff:'Выключить музыку',
+    wave:'Волна',run:'Бесконечная игра',escaped:'Улетело',near:'До рекорда',equal:'Ещё одно попадание!',endRun:'Игра окончена',
+    wavePrev:'Предыдущая тестовая волна',waveNext:'Следующая тестовая волна',music:'Музыка',
+    runIntro:'Лопайте шары. Пять упущенных обычных шаров стоят одной жизни. Бонусы можно пропускать.',
+    runHelp:'Комбо сохраняется между волнами. Через каждые три волны меняется мир.',
+    runTip:'Каждая пятая волна начинается с 12 секунд по особым правилам.',
+    events:{goldRush:'Золотая лихорадка',hurricane:'Ураган',minefield:'Минное поле',storm:'Гроза',glacier:'Ледниковый период',festival:'Фестиваль'},
+    details:{goldRush:'Поймайте больше золотых шаров.',hurricane:'Ветер резко меняет направление.',minefield:'Бомб стало больше. Следите за черепами.',storm:'Лопайте молнии, чтобы запустить цепочки.',glacier:'Ледяная броня и снежинки встречаются чаще.',festival:'Много шаров и ни одной бомбы!'},
+    comboBest:'Лучшая серия',totalPops:'Лопнуто',firstRecord:'Первый рекорд!',worldShift:'Новый мир',
+    world:'Мир', previous:'Предыдущий мир', forward:'Следующий мир', levels:'Уровни',
+    unlocked:'Следующий мир открыт', unlock:'Новый мир за 12 ★', complete:'Все миры открыты',
+    gate:w=>'Нужно 12 ★ в мире '+w, preview:'Тест', nextWorld:'Новый мир', keep:'Доживите до конца',
+    openAfter:i=>'Пройдите уровень '+i, tip:'1 ★ открывает следующий уровень. 12 ★ открывают новый мир.',
+    missions:{
+      score:['Очки','Наберите {n} очков'], pops:['Шары','Лопните {n} шаров'], gold:['Золото','Золотые шары · {n}'],
+      chain:['Серия','Попадания подряд · {n}'], survive:['Финал','Выживите и наберите {n} очков'],
+      gust:['На ветру','Попадания на ветру · {n}'], ice:['Лёд','Соберите ледяные шары · {n}'],
+      bonus:['Бонусы','Золотые и ледяные шары · {n}'], slowPop:['Замедление','Шары при замедлении · {n}'],
+      frozen:['В броне','Разбейте шары в броне · {n}'],neon:['Неон','Лопните неоновые шары · {n}']
+    },
+    features:['Собирайте звёзды и избегайте бомб.','Стрелки показывают направление порыва ветра.','Нажимайте на видимую часть шара у крыши.','Шар в ледяной броне требует двух попаданий.','Неоновые шары с ромбом дают 30 очков.'],
+    hints:{gust:'Шары засчитываются, пока видны стрелки ветра.',slowPop:'Шар со снежинкой замедляет остальные на 3,5 секунды.',survive:'Сохраните хотя бы одну жизнь до конца раунда.',frozen:'Попадите дважды по шару в ледяной броне.',chain:'Не упускайте шары. Бомба обрывает серию.'},
+    level:'Уровень', soundOn:'Включить звук', soundOff:'Выключить звук',
+    help:'Как играть', theme:'Графика',
+    modern:'Мультяшная', retro:'Ретро', play:'Играть', resume:'Продолжить', pause:'Пауза',
+    home:'В меню', retry:'Ещё раз', next:'Дальше', done:'Понятно', goals:'Цели уровня',
+    best:'Рекорд', score:'Счёт', combo:'Серия', sec:'с', star:'Звёзды', lives:'Жизни', time:'Время',
+    lost:'Жизни закончились', won:'Уровень пройден!', out:'Время вышло', perfect:'Все 5 звёзд!',
+    finish:'Все уровни пройдены!', need:'До первой звезды', more:'До следующей звезды',
+    locked:'Получите одну звезду на уровне', close:'Закрыть', live:'Игра', record:'Новый рекорд!',
+    tapHelp:'Лопайте шары касанием или щелчком. Промах, бомба или упущенный шар прерывают серию.',
+    streak:'5 подряд — ×5, 50 и 100 — фестиваль. Сначала вихрь, затем взрыв!',
+    stages:['','Разогрев','Ритм','Кураж','Суперсерия','Фестиваль','Легенда','Сверхновая'],
+    bestBurst:'Лучшая цепь',vortex:'Вихрь',rocket:'Фейерверк',rainbow:'Радуга',
+    pullTip:'Нажми вихрь, затем взрыв!',
+    fever:'Кураж', finale:'Финальная волна!', cascade:'Цепь', frozen:'Ледяная броня', neon:'Неоновый', pulse:'Взрыв',bolt:'Цепная молния',heart:'Жизнь',
+    effects:{bolt:'Весь экран, бомбы обезврежены',heart:'+1 жизнь, максимум 5',vortex:'Собирает шары к центру',rocket:'Три ближайшие цели',rainbow:'Все шары цвета ближайшего обычного',ice:'замедление 3,5 с',frozen:'два касания',pulse:'Лопает шары рядом, кроме бомб.'},
+    normal:'Обычный', gold:'Золотой', ice:'Ледяной', bomb:'Бомба', slow:'Замедление', minus:'−1 жизнь',
+    localOnly:'Прогресс доступен только до закрытия страницы.', noCloud:'Сохранено на устройстве'
   };
+  const en = {
+    campaign:'Campaign',endless:'Endless',personal:'Personal best',three:'3 lives',seconds:'30 s waves',
+    penalty:'Every 5 regular balloons that escape cost you one life.',
+    eventsTitle:'Special waves and rules',musicOn:'Turn music on',musicOff:'Turn music off',
+    wave:'Wave',run:'Endless',escaped:'Missed',near:'To match',equal:'One more hit!',endRun:'Game over',
+    wavePrev:'Previous test wave',waveNext:'Next test wave',music:'Music',
+    runIntro:'Tap to pop. Lose one life for every 5 regular balloons that escape. You can skip bonuses.',
+    runHelp:'Keep your combo across waves. The world changes every three waves.',
+    runTip:'Every fifth wave starts with 12 seconds of special rules.',
+    events:{goldRush:'Gold rush',hurricane:'Hurricane',minefield:'Minefield',storm:'Thunderstorm',glacier:'Ice age',festival:'Festival'},
+    details:{goldRush:'Catch more golden balloons.',hurricane:'The wind switches direction quickly.',minefield:'More bombs. Watch out for skulls.',storm:'Pop lightning balloons to start chains.',glacier:'Extra armor and snowflakes.',festival:'A sky full of balloons and no bombs!'},
+    comboBest:'Best combo',totalPops:'Popped',firstRecord:'First record!',worldShift:'New world',
+    world:'World', previous:'Previous world', forward:'Next world', levels:'Levels',
+    unlocked:'Next world unlocked', unlock:'New world at 12 ★', complete:'All worlds unlocked',
+    gate:w=>'Earn 12 ★ in world '+w, preview:'Test', nextWorld:'Next world', keep:'Stay alive until time runs out',
+    openAfter:i=>'Clear level '+i, tip:'Earn 1 ★ for the next level and 12 ★ for the next world.',
+    missions:{
+      score:['Score','Score {n} points'], pops:['Pops','Pop {n} balloons'], gold:['Gold','Pop {n} golden balloons'],
+      chain:['Streak','Hit {n} in a row'], survive:['Final','Survive and score {n} points'],
+      gust:['Wind','Pop {n} balloons during gusts'], ice:['Ice','Collect {n} ice balloons'],
+      bonus:['Bonus','Collect {n} gold or ice balloons'], slowPop:['Slowed','Pop {n} during slow motion'],
+      frozen:['Armor','Break {n} armored balloons'],neon:['Neon','Pop {n} neon balloons']
+    },
+    features:['Collect stars and avoid bombs.','Arrows show the direction of the wind.','Tap the visible part above the roof.','Hit an ice shell twice to pop the balloon.','Neon balloons with diamonds are worth 30 points.'],
+    hints:{gust:'Only pops while wind arrows appear count.',slowPop:'Pop a snowflake, then other balloons within 3.5 s.',survive:'Keep at least one life until time runs out.',frozen:'Hit an ice shell twice to pop the balloon.',chain:'Do not let balloons escape. Bombs break the streak.'},
+    level:'Level', soundOn:'Turn sound on', soundOff:'Mute sound',
+    help:'How to play', theme:'Graphics',
+    modern:'Cartoon', retro:'Retro', play:'Play', resume:'Resume', pause:'Pause',
+    home:'Menu', retry:'Retry', next:'Next', done:'Got it', goals:'Star targets',
+    best:'Best', score:'Score', combo:'Combo', sec:'s', star:'Stars', lives:'Lives', time:'Time',
+    lost:'Out of lives', won:'Level cleared!', out:"Time’s up", perfect:'All 5 stars!',
+    finish:'All levels cleared!', need:'To your first star', more:'To the next star',
+    locked:'Earn one star on level', close:'Close', live:'Game', record:'New best!',
+    tapHelp:'Tap or click to pop balloons. A miss, a bomb or a balloon floating away breaks your streak.',
+    streak:'5 hits give ×5. Hit 50 or 100 for a festival. Try vortex before blast!',
+    stages:['','Warm-up','Rhythm','Fever','Super streak','Festival','Legend','Supernova'],
+    bestBurst:'Best chain',vortex:'Vortex',rocket:'Firework',rainbow:'Rainbow',
+    pullTip:'Tap the vortex, then blast!',
+    fever:'Fever', finale:'Final rush!', cascade:'Chain', frozen:'Armored', neon:'Neon', pulse:'Blast',bolt:'Chain lightning',heart:'Heart',
+    effects:{bolt:'Clears the screen and defuses bombs',heart:'+1 life, up to 5',vortex:'Pulls balloons together',rocket:'Three closest targets',rainbow:'Matches the nearest regular balloon',ice:'slow for 3.5 s',frozen:'two taps',pulse:'Pops nearby balloons, except bombs.'},
+    normal:'Regular', gold:'Golden', ice:'Ice', bomb:'Bomb', slow:'Slow motion', minus:'−1 life',
+    localOnly:'Progress lasts only until you close this page.', noCloud:'Saved on this device'
+  };
+  return lang => /^ru($|[-_])/i.test(lang) ? {lang:'ru', ...ru} : {lang:'en', ...en};
+})();
 
-  function setBlock(key, on) {
-    if (on) locks.add(key); else locks.delete(key);
-    if (!ready) return;
-    if (on) { checkpoint(); if(round?.wave)progress.rememberRun(round.score); progress.flush(); }
-    sync();
+BalloonPop.Sound = class Sound {
+  constructor() {
+    this.voices = new Set();
+    this.silent = true;
   }
-  function sync() {
-    const blocked = locks.size > 0;
-    const active = page==='game' && !blocked && !inTransition;
-    $('app').inert = ['account','ad','sdk'].some(key => locks.has(key)) || inTransition;
-    scenery.run(!blocked && (active||page==='menu'));
-    $('arena').classList.toggle('live',active);
-    audio.silence(!active || progress.data.muted);
-    audio.music(progress.data.music);
-    if (playing === active) return;
-    playing = active;
-    platform.gameplay(active);
-    if (active) {
-      last = performance.now();
-      frame = requestAnimationFrame(tick);
-    } else cancelAnimationFrame(frame);
-  }
-  function visibility() {
-    setBlock('hidden',document.hidden);
-    if (!document.hidden && document.hasFocus()) setBlock('focus',false);
-  }
-  document.addEventListener('visibilitychange',visibility);
-  window.addEventListener('blur', () => setBlock('focus',true));
-  window.addEventListener('focus', () => setBlock('focus',false));
-  window.addEventListener('pagehide', () => setBlock('page',true));
-  window.addEventListener('pageshow', () => { setBlock('page',false); visibility(); });
-  window.addEventListener('pointerdown', () => {
-    if (locks.has('focus') && !document.hidden) setBlock('focus',false);
-    if (playing) audio.unlock();
-  },true);
-  visibility();
-
-  function muteIcon() {
-    const muted = progress.data.muted;
-    const enabled=progress.data.music;
-    $('music').setAttribute('aria-pressed',String(enabled));
-    title($('music'),enabled?t.musicOff:t.musicOn);
-    title($('mute'), muted?t.soundOn:t.soundOff);
-    $('mute').setAttribute('aria-pressed',String(muted));
-    $('mute').innerHTML = icon(muted?'mute':'sound');
-  }
-  function notifyStorage(key) {
-    $('storageNote').textContent = key ? t[key] : '';
-    show('storageNote', Boolean(key));
-  }
-  function redraw() {
-    const menu = page==='menu' || page==='help';
-    show('decor',menu);
-    document.body.classList.toggle('dark',levels[scene()].night);
-    lastWorld=levels[scene()].world;
-    show('fadeSky',false);
-    if(menu){
-      Art.logo($('brand'),retro());
-      Art.decor($('decor'),retro(),document.querySelector('.choose').getBoundingClientRect(),
-        $('brand').getBoundingClientRect());
-    }
-    landscape(scene(),menu);
-    if (round && !menu) {
-      field.size(round);
-      field.draw(round,retro());
-    }
-    if (page==='help') all('[data-ball]').forEach(el => Art.sample(el,el.dataset.ball,retro()));
-  }
-  const shop=BalloonPop.Workshop;
-  const en=()=>Number(t.lang==='en');
-  const album=()=>shop.items(progress,en());
-  const sample=new Scenery($('sampleSky'),$('sampleFx'));
-  let tab=0,world=0,previewFrame=0;
-  function equip(){
-    field.skin=progress.choice('material');
-    field.effect=progress.choice('effect');
-  }
-  function landscape(i,menu){
-    scenery.layout(i,retro(),menu,shop.stage(progress,levels[i].world));
-  }
-  function preview(now){
-    const sec=tab===0?(Art.reduced?0:now/1000):Art.reduced?1.18:(now/1000)%1.9;
-    Art.preview($('sampleBall'),retro(),field.skin,field.effect,sec,tab===1);
-    if(!Art.reduced&&$('studio').open&&tab<2)previewFrame=requestAnimationFrame(preview);
-  }
-  function display(){
-    const lang=en(),count=shop.count(progress);
-    const tabs=lang?['Material','Pop','Worlds','Mastery']:['Материал','Хлопок','Миры','Мастерство'];
-    $('studioTitle').textContent=(lang?'Workshop':'Мастерская')+' · '+progress.total+' ★';
-    $('studioClose').setAttribute('aria-label',t.close);
-    $('tabs').innerHTML=tabs.map((name,i)=>'<button data-tab="'+i+'" aria-pressed="'+(i===tab)+'">'+name+'</button>').join('');
-    const grid=$('choicesGrid');
-    grid.dataset.tab=tab;
-    let caption='',html='';
-    const card=(id,name,hint,on,enabled)=>'<button data-id="'+id+'" aria-pressed="'+on+'" '+(enabled?'':'disabled')+'><b>'+name+'</b><small>'+hint+'</small></button>';
-    if(tab<2){
-      const key=tab?'effect':'material';
-      const names=(tab?shop.effects:shop.materials)[lang].split(' ');
-      caption=platform.preview?(lang?'Playtest · all styles available':'Тест · все стили доступны'):
-        (lang?'Achievements: ':'Достижения: ')+count+'/'+album().length;
-      html=names.map((name,i)=>{
-        const ok=shop.allowed(progress,key,i),on=progress.choice(key)===i;
-        const hint=on?(lang?'✓ Equipped':'✓ Выбрано'):ok?(lang?'Select':'Выбрать'):(lang?'Earn ':'Ещё ')+(shop.costs[key][i]-count)+(lang?' badges':' нагр.');
-        return card(i,name,hint,on,ok);
-      }).join('');
-    }else if(tab===2){
-      const stars=progress.worldStars(world);
-      const landmarks=lang?['Windmill','Sailboat','Airship','Lodge','Big top']:['Мельница','Парусник','Дирижабль','Шале','Шатёр'];
-      const options=lang?['Original',world<3?'Birds':'Stars',landmarks[world],'Kites','Twilight','Lights']:
-        ['Исходный',world<3?'Птицы':'Звёзды',landmarks[world],'Змеи','Сумерки','Огоньки'];
-      caption='<button data-step="-1">◀</button>'+worldName(world)+' · '+stars+'/25 ★<button data-step="1">▶</button>';
-      html=card(-1,lang?'Auto':'Авто',options[Math.floor(stars/5)],progress.data.views[world]===-1,true)+
-        options.map((name,i)=>card(i,name,i*5+' ★',progress.data.views[world]===i,stars>=i*5)).join('');
-    }else{
-      caption=(lang?'Achievements: ':'Достижения: ')+count+'/'+album().length;
-      html=album().map(a=>'<div class="'+(a.open?'done':'')+'"><b>'+(a.open?'✓ ':'')+a.name+'</b><small>'+a.hint+'</small></div>').join('');
-    }
-    $('caption').innerHTML=caption;
-    grid.innerHTML=html;
-    $('bench').hidden=tab===3;
-    $('sampleBall').hidden=tab===2;
-    cancelAnimationFrame(previewFrame);
-    sample.run(false);
-    if(tab<3){
-      sample.layout(world*5,retro(),true,shop.stage(progress,world));
-      sample.run(true);
-      if(tab<2)preview(0);
-    }
-  }
-  function openStudio(){
-    equip();
-    world=levels[scene()].world;
-    $('studio').showModal();display();$('studio').scrollTop=0;
-  }
-  $('studioClose').onclick=()=>$('studio').close();
-  $('studio').onclose=()=>{sample.run(false);cancelAnimationFrame(previewFrame);redraw();};
-  $('studioOpen').onclick=$('rewards').onclick=openStudio;
-  $('studio').addEventListener('click',e=>{
-    const button=e.target.closest('button');
-    if(!button||button.disabled)return;
-    const d=button.dataset;
-    if('tab' in d)tab=Number(d.tab);
-    else if('step' in d)world=(world+Number(d.step)+5)%5;
-    else if('id' in d){
-      if(tab===2)progress.settings({world,view:Number(d.id)});
-      else progress.settings({[tab?'effect':'material']:Number(d.id)});
-      equip();
-    }else return;
-    display();
-    const key=Object.keys(d)[0];
-    $('studio').querySelector('[data-'+key+'="'+d[key]+'"]')?.focus({preventScroll:true});
-  });
-  function rewards(previous,total){
-    progress.collect(round);
-    const old=previous.filter(a=>a.open).length;
-    const fresh=album().filter((a,i)=>a.open&&!previous[i].open);
-    const prizes=fresh.map(a=>a.name);
-    for(const key of ['material','effect']){
-      const names=(key==='material'?shop.materials:shop.effects)[en()].split(' ');
-      shop.costs[key].forEach((cost,i)=>{if(old<cost&&old+fresh.length>=cost)prizes.push(names[i]);});
-    }
-    const now=progress.worldStars(round.config.world);
-    if(Math.floor((now-progress.total+total)/5)<Math.floor(now/5))prizes.push(en()?'New scenery':'Новый пейзаж');
-    $('rewards').textContent=(prizes.length?(en()?'Unlocked: ':'Открыто: ')+prizes.join(' · ')+' › ':'')+(en()?'Workshop':'Мастерская');
-  }
-  const modes=BalloonPop.Modes;
-  let extra='',chosen=null,archivePage=0,dailyClock=0;
-  const dayNumber=()=>chosen??modes.today();
-  const dayName=d=>modes.format(d,t.lang);
-  const local=(ru,eng)=>en()?eng:ru;
-  const best=d=>Number(progress.load('.day.'+d))||0;
-  let calm={world:0,speed:1,hide:false};
-  function renderExtra(){
-    const daily=extra==='daily';
-    $('daily').textContent=local('Испытание дня','Daily challenge');
-    $('daily').setAttribute('aria-pressed',String(daily));
-    $('zen').setAttribute('aria-pressed',String(extra==='zen'));
-    show('extra',!!extra);
-    if(!extra)return;
-    const el=$('extra');
-    if(daily){
-      const d=dayNumber(),q=modes.challenge(d);
-      el.innerHTML='<h3>'+dayName(d)+' · 45 '+t.sec+'</h3><h2>'+q[t.lang]+'</h2><p>'+
-        (en()?q.description:q.info)+'</p><b>'+local('Цель','Goal')+' '+q.goal+' · '+t.best+' '+best(d)+'</b>'+
-        '<div class="actions"><button id="today" class="secondary">'+local('Сегодня','Today')+
-        '</button><button id="history" class="secondary">'+local('Архив','Archive')+'</button></div>';
-      $('today').onclick=()=>{chosen=null;select(selected);};
-      $('history').onclick=openArchive;
-    }else{
-      el.innerHTML='<h2>Zen</h2><p>'+local('Без бомб, очков и таймера. Лопайте шары в своём ритме.','No bombs, score or timer. Pop at your own pace.')+
-        '</p><div id="zenNav"><button id="zenPrev">◀</button><b>'+worldName(calm.world)+'</b><button id="zenNext">▶</button></div>'+
-        '<div class="toggle">'+(en()?['Slow','Gentle','Brisk']:['Медленно','Плавно','Бодро']).map((v,i)=>'<button data-speed="'+i+'" aria-pressed="'+(i===calm.speed)+'">'+v+'</button>').join('')+
-        '</div><label><input id="quiet" type="checkbox" '+(calm.hide?'checked':'')+'>'+local('Скрыть кнопки · пауза вверху справа','Hide buttons · tap top right to pause')+'</label>';
-      $('zenPrev').onclick=()=>changeZen(-1);$('zenNext').onclick=()=>changeZen(1);
-      all('[data-speed]').forEach(b=>b.onclick=()=>{calm.speed=Number(b.dataset.speed);saveZen();renderExtra();});
-      $('quiet').onchange=()=>{calm.hide=$('quiet').checked;saveZen();};
-    }
-  }
-  function saveZen(){progress.store(calm,'.zen');}
-  function changeZen(n){calm.world=(calm.world+n+5)%5;saveZen();select(selected);}
-  function openArchive(){
-    archivePage=Math.max(0,Math.floor((modes.today()-dayNumber())/7));
-    const input=$('pickDay'),iso=d=>new Date(d*86400000).toISOString().slice(0,10);
-    $('jump').firstElementChild.textContent=local('Выбрать дату','Pick a date');
-    input.min=iso(modes.first);input.max=iso(modes.today());input.value=iso(dayNumber());
-    input.onchange=()=>{
-      if(input.value&&input.validity.valid){
-        chosen=input.valueAsNumber/86400000;
-        $('archive').close();select(selected);
+  unlock() {
+    if (this.silent) return;
+    try {
+      if (!this.ctx) {
+        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        this.master = this.ctx.createGain();
+        this.musicBus=this.ctx.createGain();
+        this.musicBus.connect(this.master);
+        const limiter=this.ctx.createDynamicsCompressor();
+        limiter.threshold.value=-9;
+        limiter.ratio.value=8;
+        limiter.attack.value=.002;
+        limiter.release.value=.09;
+        this.master.connect(limiter);
+        // Мягкое ограничение пиков при наложении нескольких быстрых серий.
+        const ceiling=this.ctx.createWaveShaper();
+        ceiling.curve=Float32Array.from({length:2049},(_,i)=>{
+          const x=i/1024-1;
+          return Math.abs(x)<.55?x:Math.sign(x)*(.55+.4*Math.tanh((Math.abs(x)-.55)/.4));
+        });
+        limiter.connect(ceiling);
+        ceiling.connect(this.ctx.destination);
+        const rate=this.ctx.sampleRate;
+        this.noise=this.ctx.createBuffer(1,Math.ceil(rate*.2),rate);
+        const samples=this.noise.getChannelData(0);
+        for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
       }
+      if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+    } catch { /* Игровой процесс доступен и без Web Audio. */ }
+  }
+  music(enabled){
+    if(this.musicBus)this.musicBus.gain.value=enabled?1:0;
+  }
+  silence(value) {
+    this.silent = value;
+    if (!this.master) return;
+    this.master.gain.value = value ? 0 : 1;
+    if (value) {
+      for (const voice of this.voices) { voice.disconnect(); voice.stop(); }
+      this.voices.clear();
+      this.ctx.suspend().catch(() => {});
+    } else this.ctx.resume().catch(() => {});
+  }
+  // Все слои используют одни часы Web Audio. Пауза отменяет и ещё
+  // не прозвучавшие ноты цепочки, так что они не догонят игрока потом.
+  voice(source,out,t,length,level,attack=.003,bus=this.master) {
+    const gain=this.ctx.createGain();
+    out.connect(gain);gain.connect(bus);
+    gain.gain.setValueAtTime(0,t);
+    gain.gain.linearRampToValueAtTime(level,t+attack);
+    gain.gain.exponentialRampToValueAtTime(.0001,t+length);
+    this.voices.add(source);
+    source.onended=()=>{
+      this.voices.delete(source);
+      source.disconnect();if(out!==source)out.disconnect();gain.disconnect();
     };
-    $('archive').showModal();listDays();
+    source.start(t);source.stop(t+length);
   }
-  function listDays(){
-    const now=modes.today(),start=now-archivePage*7;
-    $('archiveTitle').textContent=local('Архив испытаний','Challenge archive');
-    $('archiveClose').setAttribute('aria-label',t.close);
-    $('older').textContent=local('Раньше','Older');$('newer').textContent=local('Позже','Newer');
-    $('older').disabled=start-7<modes.first;$('newer').disabled=archivePage===0;
-    $('days').innerHTML='';
-    for(let d=start;d>=Math.max(modes.first,start-6);d--){
-      const q=modes.challenge(d),b=document.createElement('button'),score=best(d);
-      b.innerHTML='<span>'+dayName(d)+'<b>'+q[t.lang]+'</b></span><strong>'+(score>=q.goal?'✓ ':'')+score+' / '+q.goal+'</strong>';
-      b.onclick=()=>{chosen=d;$('archive').close();select(selected);};
-      $('days').append(b);
-    }
-    $('archive').scrollTop=0;
+  tone(t,hz,end,seconds,level,shape='sine',bus){
+    const osc=this.ctx.createOscillator();
+    osc.type=shape;
+    osc.frequency.setValueAtTime(hz,t);
+    if(end!==hz)osc.frequency.exponentialRampToValueAtTime(end,t+seconds*.74);
+    this.voice(osc,osc,t,seconds,level,.003,bus);
   }
-  function startExtra(){
-    dailyClock=0;
-    equip();music.reset();lastHud='';
-    round=new modes.Session(effect,extra==='zen'?calm:{day:dayNumber()});
-    if(round.daily){chosen=round.daily.day;round.recordTarget=best(chosen);}
-    $('hint').textContent=round.daily?(en()?round.daily.description:round.daily.info):'';
-    screen('game');round.spawn();field.draw(round,retro());audio.unlock();
+  hiss(t,hz,seconds,level,bus){
+    const src=this.ctx.createBufferSource(),filter=this.ctx.createBiquadFilter();
+    src.buffer=this.noise;
+    filter.type='bandpass';filter.frequency.value=hz;filter.Q.value=.82;
+    src.connect(filter);
+    this.voice(src,filter,t,seconds,level,.001,bus);
   }
-  function finishDaily(){
-    const q=round.daily,record=best(q.day),score=round.score;
-    if(score>record)progress.store(score,'.day.'+q.day);
-    show('resultStars',false);show('rewards',false);show('next',false);
-    $('resultLevel').textContent=dayName(q.day)+' · '+q[t.lang];
-    $('resultTitle').textContent=score>=q.goal?local('Испытание пройдено!','Challenge complete!'):local('Попытка завершена','Round over');
-    $('resultScore').textContent=score+' / '+q.goal;
-    $('summary').textContent=(score>record?t.record:t.best)+' · '+Math.max(score,record);
-    $('retry').className='primary';
-    targets('result',0);screen('result');if(score>=q.goal)celebrate();
-  }
-  function screen(next) {
-    page = next;
-    show('rewardFx',false);
-    show('loading',false);
-    const menu=page==='menu' || page==='help', dialog=page!=='menu' && page!=='game';
-    show('menu',menu); show('arena',!menu); show('overlay',dialog);
-    $('menu').inert = dialog;
-    $('arena').inert = dialog;
-    for (const id of ['help','pause','result']) show(id+'Card',page===id);
-    const zen=!!round?.zen;
-    show('hud',!zen);show('notices',!zen);
-    show('tools',page!=='help'&&page!=='result'&&!(zen&&calm.hide&&page==='game'));
-    if(zen)show('hint',false);
-    show('studioOpen',page==='menu');
-    show('music',page==='menu'||page==='pause');
-    show('help',page==='menu'&&!extra); show('pause',page==='game');
-    if (page==='menu') renderMenu();
-    if (page==='game' || page==='pause') hud();
-    muteIcon();
-    redraw();
-    sync();
-  }
-  function renderMenu(){
-    $('studioOpen').textContent=en()?'Workshop':'Мастерская';
-    renderExtra();
-    show('help',!extra&&page==='menu');
-    $('campaign').setAttribute('aria-pressed',String(!continuous&&!extra));
-    $('endless').setAttribute('aria-pressed',String(continuous));
-    show('tour',!continuous&&!extra); show('marathon',continuous);
-    $('highScore').textContent=progress.data.bestRun;
-    show('testWave',platform.preview&&continuous);
-    const sample=initialWave(), event=Flow.waveConfig(sample).event;
-    $('wavePick').textContent=t.preview+' · '+t.wave+' '+sample+(event?' · '+t.events[event]:'');
-    const {theme}=progress.data;
-    const cfg=config(),w=cfg.world;
-    const starCount=progress.worldStars(w), allowed=progress.open(selected);
-    $('worldNum').textContent=(platform.preview?t.preview+' · ':'')+t.world+' '+(w+1)+' / 5';
-    $('worldName').textContent=worldName(w);
-    $('total').textContent=starCount+' / 25';
-    $('fill').style.width=starCount*4+'%';
-    document.querySelector('.progressTrack i').hidden=w===worlds.length-1;
-    $('access').textContent=w===4?t.star+' '+progress.total+' / 125':starCount>=gate?t.unlocked:t.unlock;
-    title($('total').parentElement,t.star+' '+starCount+'/25');
-    all('.tile').forEach((el,k)=>{
-      const i=w*5+k, locked=!progress.open(i), count=progress.count(i);
-      el.dataset.level=i;
-      el.setAttribute('aria-pressed',String(i===selected));
-      el.classList.toggle('locked',locked);
-      el.innerHTML='<b>'+(k+1)+'</b>'+(locked?icon('lock'):'')+'<span class="rating">'+rating(count)+'</span>';
-      title(el,t.level+' '+levels[i].id+' · '+mission(i)+' · '+t.star+' '+count+'/5');
-    });
-    all('[data-theme]').forEach(el => el.setAttribute('aria-pressed',String(theme===el.dataset.theme)));
-    $('objective').textContent=mission(selected);
-    $('length').textContent=cfg.duration+' '+t.sec;
-    if(extra){
-      $('play').disabled=false;
-      $('play').innerHTML=icon('play')+'<span>'+t.play+'</span>';
-      title($('play'),t.play+' · '+$(extra).textContent);return;
-    }
-    const action=continuous||allowed?t.play:progress.worldOpen(w)?t.openAfter(levels[selected-1].id):t.gate(w);
-    $('play').disabled=!allowed&&!continuous;
-    $('play').innerHTML=icon(allowed||continuous?'play':'lock')+'<span>'+action+'</span>';
-    title($('play'),action+' · '+(continuous?t.run:t.level+' '+cfg.id));
-  }
-  function select(i){
-    selected=i;renderMenu();redraw();
-  }
-  function changeWorld(step){
-    const w=(config().world+step+worlds.length)%worlds.length;
-    select(progress.suggest(w));
-  }
-  function targets(id,i){
-    const element=$(id+'Card').querySelector('.targets');
-    element.hidden=!!round?.zen;
-    if(round?.daily&&id==='pause'){
-      element.textContent=t.best+' · '+best(round.daily.day);return;
-    }
-    if(continuous||id==='result'){
-      const g=round;
-      const boxes=ids=>'<div class="runStats">'+ids.map(([key,value])=>'<span>'+key+'<b>'+value+'</b></span>').join('')+'</div>';
-      element.innerHTML=id==='help'?'<div class="eventList">'+
-        Flow.events.map((key,n)=>'<span><b>'+(n+1)*5+'</b> '+t.events[key]+'</span>').join('')+'</div>':
-        boxes([continuous?[t.wave,g.wave]:[t.totalPops,g.counters.pops],
-          [t.comboBest,g.counters.chain],[t.bestBurst,g.bestBurst]])+
-        (!continuous&&!extra&&g.earned<5&&g.lives?
-          '<progress max="'+g.config.goals[g.earned]+'" value="'+g.value+'"></progress>':'');
-      return;
-    }
-    const best=progress.records[i];
-    element.innerHTML='<h3>'+mission(i)+'</h3><div class="goals">'+
-      levels[i].goals.map((goal,j)=>'<div><span>'+icon('star',best>=goal?'':'off')+'×'+(j+1)+'</span><b>'+goal+'</b></div>').join('')+'</div>'+
-      '<small>'+t.best+' · '+best+'</small>';
-  }
-  function help(){
-    $('method').textContent=continuous?t.runIntro:t.tapHelp;
-    $('feature').textContent=continuous?t.runHelp:t.streak;
-    $('tip').textContent=continuous?t.runTip:t.tip;
-    const labels={normal:'+10',gold:'+50',ice:'+20 · '+t.effects.ice,
-      frozen:'+25 · '+t.effects.frozen,neon:'+30',bomb:t.minus,
-      bolt:'+50 · '+t.effects.bolt,heart:'+20 · '+t.effects.heart,vortex:'+20 · '+t.effects.vortex,rocket:'+30 · '+t.effects.rocket,rainbow:'+30 · '+t.effects.rainbow,pulse:'+30 · '+t.effects.pulse};
-    $('types').innerHTML=Object.entries(labels).map(([type,label])=>
-      '<div><canvas aria-hidden="true" data-ball="'+type+'"></canvas><b>'+t[type]+
-      '</b><small>'+label+'</small></div>').join('');
-    targets('help',selected);
-    screen('help');
-  }
-
-  function hud(){
-    if(round.zen)return;
-    const {score,combo,lives,time,slow,wind,value,earned,config:cfg}=round;
-    const sec=Math.ceil(time), nextGoal=cfg.goals?.[Math.min(4,earned)];
-    const g=round, wave=g.wave;
-    const elapsed=g.elapsed;
-    const close=g.recordTarget-score;
-    const event=wave?g.special:'';
-    const announce=wave&&elapsed<1.6?(event?t.events[event]:t.wave+' '+wave+' · '+worldName(cfg.world)):'';
-    const teach=g.clock<9&&g.balls.some(b=>b.type==='vortex'&&b.y<680);
-    const age=g.clock-g.stageAt;
-    const milestone=g.stage>=3&&age>=0&&age<1?t.stages[g.stage]+' · '+Round.thresholds[g.stage-1]:'';
-    const banner=teach?t.pullTip:wave&&g.clock-g.recordAt<2?t.record:
-      announce||(g.finale&&sec===9?t.finale:milestone);
-    BalloonPop.Combo.badge($('combo'),g,t);
-    const near=wave&&g.recordTarget&&close===0?t.equal:
-      wave&&close>0&&close<=500?t.near+' · '+close:'';
-    const eventLabel=event?t.events[event]+' · '+Math.ceil(Flow.bonusTime-elapsed)+' '+t.sec:'';
-    const notice=g.clock-g.lifeAt<1.25?t.minus:
-      eventLabel&&near?(Math.floor(elapsed/2)%2?eventLabel:near):eventLabel||near;
-    const intro=elapsed<1.5 && score===0 && (!wave||wave===initialWave());
-    const key=[wave,value,score,combo,lives,sec,Math.ceil(slow),wind,g.misses,notice,banner,intro].join('.');
-    if(key===lastHud)return;
-    lastHud=key;
-    $('arena').classList.toggle('runningWaves',!!wave);
-    if(g.daily){
-      $('number').textContent=g.daily[t.lang];
-      $('mission').textContent=score+' / '+g.daily.goal;
-      $('points').textContent='';
-      $('earned').textContent=score>=g.daily.goal?'✓':'';
-      $('earned').classList.remove('danger');
-      title($('earned'),t.best+' '+g.recordTarget);
-    }else if(wave){
-      $('number').textContent=t.wave+' '+wave;
-      $('mission').textContent=t.score+' '+score;
-      $('points').textContent='';
-      $('earned').textContent=t.escaped+' '+g.misses+'/5';
-      $('earned').classList.toggle('danger',g.misses===4);
-      title($('earned'),t.penalty);
-    }else{
-    $('earned').classList.remove('danger');
-    $('number').textContent=cfg.id;
-    $('mission').textContent=t.missions[cfg.task][0]+' '+value+' / '+nextGoal;
-    $('points').textContent=cfg.task==='score'||cfg.task==='survive'?'':t.score+' '+score;
-    $('earned').innerHTML=rating(earned);
-    title($('earned'),t.star+' '+earned+'/5');
-    }
-    $('hearts').innerHTML=Array.from({length:Math.max(3,lives)},(_,n)=>icon('heart',n<lives?'':'off')).join('');
-    title($('hearts'),t.lives+' '+lives);
-    $('arena').classList.toggle('fever',round.fever);
-    $('arena').classList.toggle('finale',round.finale);
-    show('rush',!!banner);
-    $('rush').textContent=banner;
-    $('rush').classList.toggle('comboStage',!!milestone&&banner===milestone);
-    $('rush').classList.toggle('record',g.newBest&&g.clock-g.recordAt<2);
-    show('notice',!!notice&&!banner&&!intro);
-    $('notice').textContent=notice;
-    $('notice').classList.toggle('warning',g.clock-g.lifeAt<1.25);
-    $('gust').textContent=wind?(wind>0?'→→':'←←'):'';
-    $('timer').textContent=sec+' '+t.sec;
-    $('time').classList.toggle('urgent',round.finale);
-    $('meter').firstElementChild.style.transform='scaleX('+sec/cfg.duration+')';
-    show('slow',slow>0);
-    if(slow>0)$('slow').textContent=t.slow+' · '+Math.ceil(slow)+' '+t.sec;
-    show('hint',intro);
-  }
-
-  function start(i) {
-    if(!continuous&&!progress.open(i))return home();
-    selected=i;
-    equip();
-    const wave=initialWave();
-    round=continuous?Round.endless(effect,progress.data.bestRun,Math.random,wave):new Round(i,effect);
-    $('hint').textContent=continuous?t.details[round.special]||t.penalty:hint(i);
-    lastHud='';
-    music.reset();
-    screen('game');
-    round.spawn();
-    field.draw(round,retro());
-    audio.unlock();
-    checkpoint();
-  }
-  function showPause(){
-    const cfg=round.config;
-    $('pausedLevel').textContent=worldName(cfg.world)+' · '+(continuous?t.wave+' '+round.wave:cfg.id);
-    $('pauseTip').textContent=continuous?(t.details[round.special]||t.penalty)+' '+t.best+' · '+
-      Math.max(progress.data.bestRun,round.score):hint(selected);
-    if(extra){
-      $('pausedLevel').textContent=round.zen?'Zen':round.daily[t.lang];
-      $('pauseTip').textContent=round.zen?worldName(cfg.world):dayName(round.daily.day)+' · '+round.score+' / '+round.daily.goal;
-    }
-    targets('pause',selected);
-    screen('pause');
-  }
-  function pause() {
-    if(page!=='game')return;
-    checkpoint();
-    showPause();
-  }
-  function resume() {
-    if (page!=='pause') return;
-    screen('game');
-    audio.unlock();
-  }
-  function home() {
-    if(round?.wave){progress.rememberRun(round.score);progress.collect(round);}
-    progress.store(null,'.round');
-    round=null;
-    style();
-    screen('menu');
-  }
-  function end() {
-    if (page!=='game') return;
-    if(round.daily)return finishDaily();
-    show('rewards',true);
-    const {level,lives,value,earned:count,config:cfg}=round;
-    const previous=album(),total=progress.total;
-    show('resultStars',!continuous);
-    if(continuous){
-      const won=round.score>round.recordTarget;
-      progress.rememberRun(round.score);
-      progress.store(null,'.round');
-      $('resultLevel').textContent=t.run+' · '+worldName(cfg.world);
-      $('resultTitle').textContent=won?(round.recordTarget?t.record:t.firstRecord):t.endRun;
-      $('resultScore').textContent=t.score+' '+round.score;
-      $('summary').textContent=t.personal+' · '+progress.data.bestRun;
-      rewards(previous,total);
-      targets('result',0);
-      show('next',false);
-      $('retry').className='primary';
-      hud();screen('result');
-      if(won)celebrate();
-      return;
-    }
-    const w=cfg.world,wasOpen=progress.worldOpen(w+1);
-    const record=progress.finish(level,value);
-    const newWorld=!wasOpen&&progress.worldOpen(w+1);
-    const last=level===levels.length-1, allClear=levels.every((_,i)=>progress.count(i)>0);
-    const canNext=count>0 && !last && progress.open(level+1);
-    $('resultLevel').textContent=worldName(w)+' · '+cfg.id;
-    $('resultTitle').textContent=!count?(lives?t.out:t.lost):allClear&&last?t.finish:
-      newWorld?t.unlocked:count===5?t.perfect:t.won;
-    $('resultStars').innerHTML=rating(count);
-    title($('resultStars'),t.star+' '+count+'/5');
-    $('resultScore').textContent=t.missions[cfg.task][0]+' '+value;
-    const summary=[record?t.record:t.best+' '+progress.records[level]];
-    if(cfg.task==='survive'&&!lives) summary.push(t.keep);
-    else if(count<5)summary.push((count?t.more:t.need)+' '+(cfg.goals[count]-value));
-    if(cfg.slot===4 && !last && !progress.worldOpen(w+1))summary.push(t.gate(w+1));
-    $('summary').textContent=summary.join(' · ');
-    rewards(previous,total);
-    targets('result',level);
-    show('next',canNext);
-    $('next').querySelector('span').textContent=cfg.slot===4?t.nextWorld:t.next;
-    $('retry').className=canNext?'secondary':'primary';
-    hud();
-    screen('result');
-    if(count)celebrate();
-  }
-  function celebrate(){
-    if(progress.data.muted||locks.size)return;
-    audio.silence(false);audio.unlock();effect('win',0);
-  }
-  async function again(i) {
-    if(page!=='result'||inTransition||locks.size||(!continuous&&!progress.open(i)))return;
-    inTransition=true;
-    sync();
-    try { if(i!==round.level&&!continuous)await platform.interstitial(); }
-    finally { inTransition=false; start(i); }
-  }
-  // Переход меняет только пейзаж. Таймер, шары и комбо идут непрерывно.
-  function updateWorld(){
-    if(lastWorld!==round.config.world){
-      const old=$('fadeSky'),sky=$('sky');
-      if(!Art.reduced){
-        old.width=sky.width;old.height=sky.height;
-        old.getContext('2d').drawImage(sky,0,0);
-        show('fadeSky',true);
+  play(type,combo,retro,delay=0){
+    const c=this.ctx;
+    if(this.silent||!this.master||c.state==='closed'||this.voices.size>96)return;
+    const t=c.currentTime+delay;
+    if(type==='milestone'){
+      const tones=[659,830,988,1319,1661,1976];
+      const size=[0,1,2,2,3,4,5,6][combo];
+      for(let i=0;i<size;i++){
+        const hz=tones[i]*(combo===7?1.12:1);
+        this.tone(t+.065*(i+1),hz,hz,.23,retro ? .017:.047,retro?'square':'sine');
       }
-      lastWorld=round.config.world;
-      document.body.classList.toggle('dark',round.config.night);
-      landscape(round.scene,false);
+      return;
     }
-    if(!$('fadeSky').hidden){
-      $('fadeSky').style.opacity=Math.max(0,1-round.elapsed/1.35);
-      if(round.elapsed>=1.35){show('fadeSky',false);$('fadeSky').width=1;}
+    if(type==='zen'){
+      const note=[392,440,523,659,784,659,587,523,440,392,330,294][combo%12];
+      this.tone(t,note,note,.78,.095,'sine');
+      this.tone(t+.04,note*2,note*2,.48,.018,'sine');
+      return;
+    }
+    if(type==='record'||type==='wave'||type==='win'){
+      const notes=type==='wave'?[523,784]:type==='win'?[392,523,659,784,1047]:[659,784,988,1319];
+      notes.forEach((f,i)=>this.tone(t+i*.092,f,f,i===notes.length-1 ? .46:.2,retro ? .032:.102,retro?'square':'sine'));
+      return;
+    }
+    if(type==='lost'){
+      this.tone(t,350,112,.3,.2,'triangle');
+      return;
+    }
+    if(type==='crack'){
+      // Короткий скол, два затухающих осколка и звон льда.
+      for(const [d,f,v] of [[0,3200,.34],[.024,5250,.26],[.062,2180,.2]]){
+        this.hiss(t+d,f,.065,v);
+        this.tone(t+d,f*.73,f*.41,.048,v*.3,retro?'square':'triangle');
+      }
+      this.tone(t+.018,1620,1480,.19,.075);
+      this.tone(t+.047,2760,2480,.17,.033);
+      return;
+    }
+    if(type==='bomb'){
+      this.hiss(t,460,.19,.4);
+      this.tone(t,199,44,.32,.32,'triangle');
+      return;
+    }
+    // До-мажорная гамма, затем короткие обороты в верхнем регистре.
+    const step=Math.max(0,combo-1);
+    const semitones=step<8?[0,2,4,5,7,9,11,12][step]:[9,12,16,19,16,12][(step-8)%6];
+    const note=523.25*2**(semitones/12);
+    const shape=retro?'square':'sine';
+    this.hiss(t,1750,.043,retro ? .1:.22);
+    const hit=delay>0 ? .64:1;
+    this.tone(t,650,94,.092,hit*(retro ? .11:.32),retro?'triangle':'sine');
+    this.tone(t+.018,note,note,combo===5 ? .31:.26,retro ? .059:.155,shape);
+    if(type==='pulse'){
+      this.tone(t+.092,note*1.25,note*1.25,.22,retro ? .013:.034,shape);
+      this.tone(t+.13,note*1.5,note*1.5,.24,retro ? .012:.031,shape);
+    }
+    if(type==='bolt'){
+      this.hiss(t,3500,.33,.23);this.tone(t,980,75,.38,.16,'triangle');
+    }else if(type==='heart'){
+      [660,830,990].forEach((hz,i)=>this.tone(t+.08*i,hz,hz,.19,.075,shape));
+    }else if(type==='pulse'){
+      this.tone(t,112,708,.22,.21,'triangle');
+      this.hiss(t,910,.2,.2);
+    }else if(type==='vortex'){
+      this.tone(t,810,120,.35,.12,'triangle');
+    }else if(type==='rainbow'||type==='rocket'){
+      for(let i=0;i<3;i++)this.tone(t+i*.05,440+i*220,720+i*220,.14,.045,shape);
+    }else if(type==='gold'||type==='neon'||type==='ice'){
+      this.tone(t+.052,note*2,note*2,.24,retro ? .024:.049,shape);
     }
   }
-  function tick(now) {
-    if (!playing) return;
-    const before=round.wave;
-    let dt=Math.min(.25, Math.max(0,(now-last)/1000));
-    last=now;
-    // Мелкие шаги сохраняют плавность порывов ветра и ускорения.
-    if(round.daily){
-      dailyClock+=dt;
-      while(dailyClock>=1/120&&!round.ended){round.step(1/120);dailyClock-=1/120;}
-      dt=0;
-    }
-    while (dt>0 && !round.ended) {
-      const step=Math.min(1/120,dt);
-      round.step(step);
-      dt-=step;
-    }
-    if (round.ended) return end();
-    if(before!==round.wave){
-      progress.rememberRun(round.score);
-      effect('wave',0);
-      checkpoint();
-    }else if(Math.ceil(round.time)!==lastSavedSecond)checkpoint();
-    if(round.wave)updateWorld();
-    music.update(round,retro(),progress.data.music);
-    field.draw(round,retro());
-    hud();
-    if(!round.zen)BalloonPop.Special.rewards($('rewardFx'),pad,round,retro(),
-      $('hearts').children[round.lives-1]||$('hearts'),$('points').textContent?$('points'):$('mission'));
-    frame=requestAnimationFrame(tick);
-  }
+};
 
-  await platform.init();
-  t=language(platform.lang);
-  field.cascade=t.cascade;
-  document.documentElement.lang=t.lang;
-  all('[data-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.icon);});
-  all('[data-title]').forEach(el=>title(el,t[el.dataset.title]));
-  all('[data-text]').forEach(el=>{el.textContent=t[el.dataset.text];});
-  title($('field'),t.live);
-  progress = new Progress(platform, notifyStorage);
-  await progress.init();
-  equip();
-  style();
-  selected=progress.initialLevel;
-  continuous=platform.preview;
-  let lastDay=modes.today();
-  setInterval(()=>{
-    const today=modes.today();
-    if(today===lastDay)return;
-    lastDay=today;
-    if(page==='menu'&&extra==='daily'&&chosen===null)select(selected);
-    if($('archive').open)listDays();
-  },30000);
-  const savedZen=progress.load('.zen');
-  if(savedZen&&[0,1,2,3,4].includes(savedZen.world)&&[0,1,2].includes(savedZen.speed))calm=savedZen;
-  for(const id of ['campaign','endless','daily','zen'])$(id).onclick=()=>{
-    extra=['daily','zen'].includes(id)?id:'';
-    if(extra==='daily')chosen=null;
-    continuous=id==='endless';select(selected);
+// Собственная восьмитактовая тема. Значения — полутоны от до, null — пауза.
+// Бас, мелодия, ритм и подголосок звучат через один регулятор музыки.
+BalloonPop.Music=(()=>{
+  const modern=[
+    [4,null,7,9,null,7,4,null], [2,4,0,null,null,4,7,null],
+    [5,null,9,12,null,9,7,null],[4,2,null,0,2,null,7,null],
+    [9,7,null,4,0,null,4,7],[9,null,5,4,null,2,0,null],
+    [2,5,9,null,7,5,2,null],[7,null,11,9,7,null,null,2]
+  ];
+  const retro=[
+    [0,7,12,null,7,4,7,null],[4,11,14,null,11,7,4,null],
+    [5,9,12,17,null,12,9,null], [7,11,14,null,12,11,7,null],
+    [9,null,12,16,14,null,12,9],[5,9,12,null,9,5,4,null],
+    [2,5,9,null,12,9,5,null],[7,11,14,17,14,11,7,null]
+  ];
+  const roots=[0,4,5,7,-3,5,2,7];
+  const hz=n=>261.625565*2**(n/12);
+  return class Music{
+    constructor(sound){this.sound=sound;this.index=0;this.next=0;}
+    reset(){this.index=0;this.next=0;}
+    update(game,pixel,enabled){
+      const s=this.sound,c=s.ctx;
+      if(!enabled||s.silent||!s.master||c.state!=='running')return;
+      if(this.next<c.currentTime)this.next=c.currentTime+.012;
+      if(game.zen){
+        if(this.next<c.currentTime+.085){
+          const bass=[0,-5,-3,-5][Math.floor(this.index/4)%4];
+          s.tone(this.next,hz(bass-12),hz(bass-12),2.6,.038,'sine',s.musicBus);
+          s.tone(this.next+.05,hz(bass+7),hz(bass+7),2.2,.015,'sine',s.musicBus);
+          this.next+=2.1;this.index++;
+        }
+        return;
+      }
+      const intense=game.festival>0||game.finale||!!game.special;
+      const bpm=104+Math.min(14,(game.wave||game.config.world)*2)+(intense?23:0)+game.stage*3;
+      const step=30/bpm;
+      // Планируем лишь ближайшую восьмую. В фоне тактовый счётчик стоит.
+      while(this.next<c.currentTime+.085){
+        const beat=this.index%8,bar=Math.floor(this.index/8)%8;
+        const t=this.next,root=roots[bar];
+        const note=(pixel?retro:modern)[bar][beat];
+        const voice=(pitch,duration,vol,shape)=>s.tone(t,hz(pitch),hz(pitch),duration,vol,shape,s.musicBus);
+        if(beat%4===0){
+          voice(root-12,step*2.15,.087,'triangle');
+          s.tone(t,127,53,.14,.088,'sine',s.musicBus);
+        }else if(beat%4===2){
+          voice(root-5,step*1.27,.052,'triangle');
+          s.hiss(t,2100,.075,.042,s.musicBus);
+        }
+        if(note!==null)voice(note,pixel?step*.78:step*1.4,pixel ? .016:.058,pixel?'square':'sine');
+        if(beat%2===1){
+          s.hiss(t,6200,.053,intense ? .042:.021,s.musicBus);
+          if(game.stage>=3)voice(root+[19,24,19,26][(beat-1)/2],step*.82,pixel ? .008:.034,pixel?'square':'triangle');
+        }
+        if(game.stage>=4&&beat%4===0)voice(root+7,step*1.6,pixel ? .008:.021,'triangle');
+        if(game.stage>=6&&beat===6)voice(root+24,step*1.8,pixel ? .009:.026,'sine');
+        if(intense&&beat%4===3)s.tone(t,112,57,.09,.055,'sine',s.musicBus);
+        this.next+=step;this.index++;
+      }
+    }
   };
-  $('archiveClose').onclick=()=>$('archive').close();
-  $('older').onclick=()=>{archivePage++;listDays();};
-  $('newer').onclick=()=>{archivePage--;listDays();};
-  function chooseWave(d){
-    sampleIndex=(sampleIndex+d+samples.length)%samples.length;
-    renderMenu();redraw();
-  }
-  $('wavePrev').onclick=()=>chooseWave(-1);
-  $('waveNext').onclick=()=>chooseWave(1);
-  $('prev').onclick=()=>changeWorld(-1);
-  $('forward').onclick=()=>changeWorld(1);
-  for(let i=0;i<5;i++){
-    const button=document.createElement('button');
-    button.className='tile'; button.dataset.level=i;
-    button.onclick=()=>select(config().world*5+i);
-    $('levels').append(button);
-  }
-  all('[data-theme]').forEach(el=>{ el.onclick=()=>{
-    progress.settings({theme:el.dataset.theme});
-    style(); renderMenu(); redraw();
-  }; });
-  $('play').onclick=()=>{
-    if (page!=='menu' || locks.size || (!extra&&!continuous&&!progress.open(selected))) return;
-    platform.fullscreen();
-    if(extra)startExtra();else start(selected);
-  };
-  $('waveHelp').onclick=$('help').onclick=$('target').onclick=help;
-  $('music').onclick=()=>{
-    progress.settings({music:!progress.data.music});
-    muteIcon();audio.music(progress.data.music);
-  };
-  $('close').onclick=$('ok').onclick=()=>screen('menu');
-  $('pause').onclick=pause;
-  $('resume').onclick=resume;
-  $('leave').onclick=$('back').onclick=home;
-  $('retry').onclick=()=>round.daily?startExtra():again(selected);
-  $('next').onclick=()=>again(selected+1);
-  $('mute').onclick=()=>{
-    progress.settings({muted:!progress.data.muted});
-    muteIcon(); sync();
-    if (playing) audio.unlock();
-  };
-  window.addEventListener('keydown',e=>{
-    if ($('studio').open||$('archive').open)return;
-    if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || locks.size) return;
-    if (e.code==='KeyP' || e.code==='Escape') {
-      if (page==='game') pause();
-      else if (page==='pause') resume();
-      else if (page==='help') screen('menu');
-    } else if (e.code==='KeyM' && !$('tools').hidden) $('mute').click();
-  });
-  const pad=$('field');
-  pad.addEventListener('pointerdown',e=>{
-    if(!playing || e.button!==0)return;
-    e.preventDefault();
-    const rect=pad.getBoundingClientRect();
-    if(round.zen&&calm.hide&&e.clientX>rect.right-64&&e.clientY<rect.top+64)return pause();
-    const record=round.newBest;
-    round.input((e.clientX-rect.left)*round.w/rect.width,(e.clientY-rect.top)*round.h/rect.height);
-    if(round.ended)return end();
-    if(!record&&round.newBest)progress.rememberRun(round.score);
-    hud();checkpoint();
-  });
-  function resized(){redraw();if($('studio').open)display();}
-  window.addEventListener('resize',resized);
-  document.addEventListener('fullscreenchange',resized);
-  ready=true;
-  const suspended=Round.restore(progress.load('.round'),i=>progress.open(i),effect);
-  if(suspended){
-    round=suspended;
-    continuous=!!round.wave;
-    if(!continuous)selected=round.level;
-    $('hint').textContent=continuous?t.details[round.special]||t.penalty:hint(selected);
-    showPause();
-  }else screen('menu');
-  platform.ready();
 })();
 </script>
-</body>
-</html>
+<script>
+const $=id=>document.getElementById(id);
+const {Round,Art,Combo,Scenery,Sound,Music}=BalloonPop;
+const field=new Art.Field($('demoField')),sky=new Scenery($('land'),$('clouds'));
+const sound=new Sound(),music=new Music(sound),t=BalloonPop.language('ru');
+const notes=['Короткий импульс счётчика. Множитель достиг ×5.','Золотой счётчик. Полоска показывает путь до 20.','Быстрые шары оставляют цветной след.','По краям поля появляется мягкая подсветка.','Конфетти и три секунды ускоренной подачи шаров.','Золотая дуга звёзд и ещё один трёхсекундный фестиваль.','Звёздный счётчик сохраняется до конца серии. Множитель остаётся ×5.'];
+let g,goal=50,retro=false,enabled=false,last=performance.now(),focus;
+function reset(n){
+  goal=n;
+  let seed=5;
+  g=new Round(20,(...args)=>sound.play(args[0],args[1],retro,args[2]),()=>((seed=seed*16807%2147483647)/2147483647));
+  g.combo=n-1;g.stageAt=-20;g.spawnIn=1.2;g.nextPulse=90;g.nextGroup=90;
+  field.size(g);sky.layout(20,retro,false);music.reset();
+  for(let i=0;i<8;i++){
+    const b=g.ball('normal',g.w*[.2,.73,.32,.82,.16,.68,.5,.5][i],[230,342,518,684,770,860,950,413][i]);
+    b.vy=i===6?252:78+i*7;b.color=Round.colors[i%5];
+    g.balls.push(b);focus=b;
+  }
+  $('note').textContent=notes[Round.thresholds.indexOf(n)];
+  for(const button of document.querySelectorAll('nav button'))button.setAttribute('aria-pressed',String(+button.textContent===n));
+  last=performance.now();paint();
+}
+function paint(){
+  field.draw(g,retro);
+  $('line').classList.toggle('fever',g.fever);
+  Combo.badge($('combo'),g,t);
+  $('name').textContent=g.combo===goal?t.stages[g.stage]:'До порога · 1';
+}
+function tick(now){
+  let dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
+  if(g.elapsed<3.65&&!document.hidden){
+    while(dt>0){
+      const step=Math.min(1/120,dt);g.step(step);dt-=step;
+      if(focus&&g.elapsed>=.5){g.pop(g.balls.indexOf(focus));focus=null;}
+      // Preserve the staged streak while the final frames play.
+      for(const b of g.balls)if(b.y<0)b.y+=780;
+    }
+    music.update(g,retro,enabled);paint();
+  }
+  requestAnimationFrame(tick);
+}
+for(const n of Round.thresholds){
+  const button=document.createElement('button');button.textContent=n;
+  button.onclick=()=>reset(n);document.querySelector('nav').append(button);
+}
+$('again').onclick=()=>reset(goal);
+$('theme').onclick=()=>{retro=!retro;document.body.classList.toggle('retro',retro);$('theme').textContent=retro?'Retro':'Modern';reset(goal);};
+$('audio').onclick=()=>{enabled=!enabled;sound.silence(!enabled);if(enabled)sound.unlock();$('audio').textContent=enabled?'Звук вкл.':'Звук выкл.';reset(goal);};
+window.onresize=()=>reset(goal);reset(goal);requestAnimationFrame(tick);
+</script></html>

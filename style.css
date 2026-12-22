@@ -577,3 +577,17 @@ body:not(.retro) #combo[data-rank="6"]::before{background:#80328c;border-color:#
 body:not(.retro) #combo[data-rank="7"]::before{background:linear-gradient(120deg,#37238c,#992484);border-color:#f6cbff;box-shadow:0 0 .45em #b663ff}
 #combo:is([data-rank="6"],[data-rank="7"])::after{background:linear-gradient(to right,#ffea71 var(--charge),#ffffff66 var(--charge))}
 .retro .fever #combo::after{background:linear-gradient(to right,var(--ink) var(--charge),var(--track) var(--charge))}
+
+.backdrop{display:flex;align-items:center;gap:.65rem;color:var(--ink);font-weight:800;font-size:max(.86rem,12px)}
+#backdrop{flex:1;min-width:0;width:0;height:max(1.7rem,26px);accent-color:#8750e9;cursor:pointer;touch-action:pan-y;margin:0}
+.retro .backdrop{display:none}
+.choose{max-height:96dvh;overflow-y:auto}
+.choose,.choose *{touch-action:pan-y}
+
+#backdropName{width:48%;text-align:left}
+.backdrop{margin-top:.4rem}
+body:not(.retro) .backdrop+#play{margin-top:.4rem}
+:root:has(body:not(.retro) #menu:not([hidden])){font-size:min(19px,1.93vh,3.55vw)}
+@media(max-height:580px) and (min-aspect-ratio:6/5){
+  :root:has(body:not(.retro) #menu:not([hidden])){font-size:min(2.81vh,1.81vw)}
+}

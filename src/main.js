@@ -18,6 +18,7 @@
     },{passive:false});
   }
   document.addEventListener('keydown', e => {
+    if(e.target.id==='backdrop')return;
     if (['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','PageUp','PageDown','Home','End'].includes(e.code) ||
         (e.code === 'Space' && e.target.tagName !== 'BUTTON')) e.preventDefault();
   });
@@ -127,7 +128,7 @@
     field.effect=progress.choice('effect');
   }
   function landscape(i,menu){
-    scenery.layout(i,retro(),menu,shop.stage(progress,levels[i].world));
+    scenery.layout(i,retro(),menu,shop.stage(progress,levels[i].world),progress.data.backdrop);
   }
   function preview(now){
     const sec=tab===0?(Art.reduced?0:now/1000):Art.reduced?1.18:(now/1000)%1.9;
@@ -173,7 +174,7 @@
     cancelAnimationFrame(previewFrame);
     sample.run(false);
     if(tab<3){
-      sample.layout(world*5,retro(),true,shop.stage(progress,world));
+      sample.layout(world*5,retro(),true,shop.stage(progress,world),progress.data.backdrop);
       sample.run(true);
       if(tab<2)preview(0);
     }
@@ -330,6 +331,7 @@
     const sample=initialWave(), event=Flow.waveConfig(sample).event;
     $('wavePick').textContent=t.preview+' · '+t.wave+' '+sample+(event?' · '+t.events[event]:'');
     const {theme}=progress.data;
+    showBackdrop();
     const cfg=config(),w=cfg.world;
     const starCount=progress.worldStars(w), allowed=progress.open(selected);
     $('worldNum').textContent=(platform.preview?t.preview+' · ':'')+t.world+' '+(w+1)+' / 5';
@@ -668,6 +670,19 @@
     button.onclick=()=>select(config().world*5+i);
     $('levels').append(button);
   }
+  function showBackdrop(){
+    const i=progress.data.backdrop;
+    const name=local(['Игрушечный мир','Бумажный театр','Свет и воздух'],['Toy world','Paper theatre','Light and air'])[i];
+    $('backdropName').textContent=name;
+    $('backdrop').value=i;
+    $('backdrop').setAttribute('aria-label',local('Стиль фона','Background style'));
+    $('backdrop').setAttribute('aria-valuetext',name);
+  }
+  $('backdrop').oninput=e=>{
+    progress.settings({backdrop:Number(e.target.value)});
+    showBackdrop();
+    redraw();
+  };
   all('[data-theme]').forEach(el=>{ el.onclick=()=>{
     progress.settings({theme:el.dataset.theme});
     style(); renderMenu(); redraw();

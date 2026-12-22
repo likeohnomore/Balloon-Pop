@@ -1606,7 +1606,10 @@ BalloonPop.Scenery = (() => {
       }
       this.frame=requestAnimationFrame(this.update);
     }
-    layout(level,retro,menu,stage=0) {
+    layout(level,retro,menu,stage=0,style=0) {
+      const refresh=this.refresh=()=>{
+        if(this.refresh===refresh)this.layout(level,retro,menu,stage,style);
+      };
       this.stage=stage;
       const {world,slot}=BalloonPop.levels[level];
       const {width:w,height:h}=this.base.getBoundingClientRect();
@@ -1621,26 +1624,29 @@ BalloonPop.Scenery = (() => {
       const color=(normal,i)=>retro?pal[i]:normal;
       Object.assign(this,{w,h,s,world,slot,menu,retro,color});
       const c=this.base.getContext('2d'), night=world===4;
-      rect(c,0,0,w,h,gradient(c,0,h*.9,...(retro?[pal[3],pal[4],pal[3]]:skies[world])));
-      const sx=(.81-.055*slot)*w,sy=h*(.19+.052*slot),r=Math.min(w,h)*.078;
-      if(!retro){
-        const g=c.createRadialGradient(sx,sy,r*.3,sx,sy,r*3.5);
-        g.addColorStop(0,night?'#f7e8ff99':'#ffeba0aa');g.addColorStop(1,'#fffae000');
-        rect(c,0,0,w,h,g);
-      }
-      circle(c,sx,sy,r,color(night?'#ffebc1':'#fff8c7',5));
-      if(night) {
-        circle(c,sx+r*.23,sy-r*.1,r*.14,color('#ecdcb9',4));
-        circle(c,sx-r*.36,sy+r*.37,r*.2,color('#e8d5b3',4));
-        for(let i=0;i<130;i++)circle(c,frac(i*.23457)*w,frac(i*.37835)*h*.72,s*(1+i%3*.42),color('#ffeac8aa',5));
-      }else{
-        for(let i=0;i<7;i++){
-          const x=(i+.3)*w/6,y=(.32+.25*frac(i*.643))*h;
-          if(retro) this.pixelCloud(c,x,y,.82*s);
-          else cloud(c,x,y,s*(.63+i%3*.3),menu?.72:.46);
+      this.illustrated=!retro && BalloonPop.backgrounds?.(style,w,h,world,c,refresh);
+      if(!this.illustrated){
+        rect(c,0,0,w,h,gradient(c,0,h*.9,...(retro?[pal[3],pal[4],pal[3]]:skies[world])));
+        const sx=(.81-.055*slot)*w,sy=h*(.19+.052*slot),r=Math.min(w,h)*.078;
+        if(!retro){
+          const g=c.createRadialGradient(sx,sy,r*.3,sx,sy,r*3.5);
+          g.addColorStop(0,night?'#f7e8ff99':'#ffeba0aa');g.addColorStop(1,'#fffae000');
+          rect(c,0,0,w,h,g);
         }
+        circle(c,sx,sy,r,color(night?'#ffebc1':'#fff8c7',5));
+        if(night) {
+          circle(c,sx+r*.23,sy-r*.1,r*.14,color('#ecdcb9',4));
+          circle(c,sx-r*.36,sy+r*.37,r*.2,color('#e8d5b3',4));
+          for(let i=0;i<130;i++)circle(c,frac(i*.23457)*w,frac(i*.37835)*h*.72,s*(1+i%3*.42),color('#ffeac8aa',5));
+        }else{
+          for(let i=0;i<7;i++){
+            const x=(i+.3)*w/6,y=(.32+.25*frac(i*.643))*h;
+            if(retro) this.pixelCloud(c,x,y,.82*s);
+            else cloud(c,x,y,s*(.63+i%3*.3),menu?.72:.46);
+          }
+        }
+        [this.valley,this.coast,this.city,this.mountains,this.fair][world].call(this,c);
       }
-      [this.valley,this.coast,this.city,this.mountains,this.fair][world].call(this,c);
       if(!retro)rect(c,0,0,w,h,winds[slot]);
       else {
         for(let i=0;i<h;i+=12*s)rect(c,0,i,w,1.25*s,'#85451310');
@@ -1840,6 +1846,7 @@ BalloonPop.Scenery = (() => {
       const {fx,clock:t,w,h,s,color:f,world,retro,menu}=this;
       const c=fx.getContext('2d');c.clearRect(0,0,w,h);c.save();
       c.globalAlpha=menu?1:.8;
+      if(this.illustrated){this.upgrades(c);c.restore();return;}
       if(world<3){
         for(let i=0;i<4;i++){
           const x=frac(i*.28+t*(.008+i*.002))*(w+240*s)-120*s,y=h*(.19+i*.116);

@@ -1,4 +1,4 @@
-// Запуск из Rev_08_02 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_09 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
@@ -68,7 +68,7 @@ test('Перенос лучших рекордов из Rev_02, без пере�
   const p=await init(platform(false,db));
   assert.equal(p.worldStars(0),12);assert.ok(p.open(5));assert.equal(p.load('.round'),null);
   assert.equal(p.data.theme,'retro');assert.ok(p.data.muted);
-  assert.deepEqual(Object.keys(p.data).sort(),['bestRun','effect','feats','material','modified','music','muted','tap','theme','views']);
+  assert.deepEqual(Object.keys(p.data).sort(),['backdrop','bestRun','effect','feats','material','modified','music','muted','tap','theme','views']);
   assert.equal(db.get('balloon-pop.v2.local'),legacy);
   p.finish(1,21);assert.equal(p.records[1],50);
   p.settings({mode:'anything',theme:'modern'});
@@ -77,7 +77,7 @@ test('Перенос лучших рекордов из Rev_02, без пере�
   let written;
   Object.assign(remote,{player:{},read:async()=>JSON.parse(legacy),write:async data=>{written=data;}});
   const q=await init(remote);await q.flush();clearTimeout(q.timer);
-  assert.deepEqual(Object.keys(written).sort(),['bestRun','effect','feats','material','modified','music','muted','tap','theme','views']);
+  assert.deepEqual(Object.keys(written).sort(),['backdrop','bestRun','effect','feats','material','modified','music','muted','tap','theme','views']);
   assert.equal(written.tap[1],50);
 });
 function put(g,type,x,y=320){
@@ -604,4 +604,15 @@ test('Сверхновая сохраняется на следующей вол
   const r=Round.restore(JSON.parse(JSON.stringify(g.snapshot())),()=>true,()=>{});
   assert.equal(r.wave,2);assert.equal(r.stage,7);assert.equal(r.stageAt,g.stageAt);
   assert.ok(r.clock>r.stageAt);assert.equal(r.festival,0);
+});
+
+test('Стиль Modern сохраняется независимо от Retro',async()=>{
+  const db=new Map(), p=await init(platform(false,db));
+  assert.equal(p.data.backdrop,0);
+  for(const backdrop of [1,2,0]){
+    p.settings({backdrop});p.settings({theme:'retro'});p.settings({backdrop:3});
+    const restored=await init(platform(false,db));
+    restored.settings({theme:'modern'});
+    assert.equal(restored.data.backdrop,backdrop);
+  }
 });

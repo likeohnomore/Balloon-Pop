@@ -20,6 +20,7 @@ BalloonPop.Progress = (() => {
       feats:Object.fromEntries(featKeys.map(k=>[k,Number.isSafeInteger(raw?.feats?.[k])&&raw.feats[k]>0?raw.feats[k]:0])),
       bestRun:Number.isSafeInteger(raw?.bestRun)&&raw.bestRun>0?raw.bestRun:0,
       music:raw?.music!==false,
+      backdrop:[0,1,2].includes(raw?.backdrop)?raw.backdrop:0,
       theme:raw?.theme === 'retro' ? 'retro' : 'modern',
       muted:raw?.muted === true,
       modified:Number.isSafeInteger(raw?.modified) ? raw.modified : 0
@@ -143,6 +144,7 @@ BalloonPop.Progress = (() => {
       const {world,view}=changes;
       if(Number.isInteger(world)&&worlds[world]&&Number.isInteger(view)&&view>=-1&&view<=Math.floor(this.worldStars(world)/5))
         this.data.views[world]=view;
+      if ([0,1,2].includes(changes.backdrop)) this.data.backdrop=changes.backdrop;
       if (changes.theme==='modern' || changes.theme==='retro') this.data.theme=changes.theme;
       if (typeof changes.muted==='boolean') this.data.muted=changes.muted;
       if (typeof changes.music==='boolean') this.data.music=changes.music;
