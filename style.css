@@ -192,7 +192,7 @@ body.retro{
   #brand{width:15.5rem;height:7.42rem}
 }
 @media (prefers-reduced-motion:no-preference){
-  #menu:not([hidden]) .panel,.dialog:not([hidden]){animation:appear .23s ease-out}
+  .retro #menu:not([hidden]) .panel,.retro .dialog:not([hidden]){animation:appear .23s ease-out}
   @keyframes appear{from{opacity:.28;transform:translateY(8px) scale(.97)}}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -722,3 +722,40 @@ body:not(.retro) #hud #rush{border-radius:1em}
 body:not(.retro) .runningWaves #rush{background:#08796f}
 body:not(.retro) #resultCard .actions{padding-bottom:.25rem}
 body:not(.retro) #journey .tile:focus-visible{outline:3px solid #fff;outline-offset:4px}
+
+/* Menu motion never moves a button's hit area. */
+@media(prefers-reduced-motion:no-preference){
+  @keyframes menu-rise{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
+  @keyframes route-in{from{opacity:0;stroke-dashoffset:26}}
+  @keyframes level-ring{
+    0%,35%{opacity:0;scale:.99}
+    48%{opacity:.78}
+    85%,100%{opacity:0;scale:1.42}
+  }
+  @keyframes play-glint{0%,76%{translate:-150% 0}100%{translate:530% 0}}
+  body:not(.retro) #menu h1{animation:menu-rise .38s cubic-bezier(.15,.83,.3,1)}
+  body:not(.retro) #journey path{animation:route-in .52s ease-out}
+  body:not(.retro) #journey .tile[aria-pressed=true]:not(.locked)::after{
+    content:"";position:absolute;inset:-.32rem;border:2px solid #fffbd4;
+    border-radius:50%;pointer-events:none;animation:level-ring 3.8s ease-out infinite;
+  }
+  body:not(.retro) #play:enabled{position:relative;overflow:hidden}
+  body:not(.retro) #play:enabled::after{
+    content:"";position:absolute;pointer-events:none;left:0;top:-50%;width:24%;height:200%;
+    transform:skewX(-24deg);background:linear-gradient(90deg,transparent,#fff8,transparent);
+    animation:play-glint 6.5s ease-in-out infinite;
+  }
+  #menu:is([inert],.still) *::after,body:has(dialog[open]) #menu *::after{animation-play-state:paused!important}
+  body:not(.retro) #days button{animation:menu-rise .2s ease-out}
+}
+
+/* On supported browsers only the outgoing visual persists. The underlying
+   game receives pointer and keyboard input from the first frame. */
+@media(prefers-reduced-motion:no-preference){
+  @supports (transition-behavior:allow-discrete){
+    body:not(.retro) #menu[hidden],body:not(.retro) #decor[hidden]{
+      opacity:0;pointer-events:none;
+      transition:opacity .15s ease-out,display .15s allow-discrete;
+    }
+  }
+}

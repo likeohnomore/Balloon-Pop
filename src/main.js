@@ -34,6 +34,7 @@
   const platform = new Platform(setBlock);
   const field = new Art.Field($('field'));
   const scenery=new Scenery($('sky'),$('weather'));
+  const motion=new BalloonPop.MenuMotion($('fadeSky'),Art.reduced);
   const config=()=>levels[selected];
   const mission=i=>t.missions[levels[i].task][1].replace('{n}',levels[i].goals[0]);
   const hint=i=>t.hints[levels[i].task] || t.features[levels[i].world];
@@ -60,6 +61,7 @@
     const blocked = locks.size > 0;
     const active = page==='game' && !blocked && !inTransition;
     $('app').inert = ['account','ad','sdk'].some(key => locks.has(key)) || inTransition;
+    $('menu').classList.toggle('still',blocked);
     scenery.run(!blocked && (active||page==='menu'));
     $('arena').classList.toggle('live',active);
     audio.silence(!active || progress.data.muted);
@@ -105,10 +107,11 @@
     show('decor',menu);
     document.body.classList.toggle('dark',levels[scene()].night);
     lastWorld=levels[scene()].world;
-    show('fadeSky',false);
+    motion.beforeLayout($('sky'),menu&&!retro()?lastWorld+'-'+progress.data.backdrop:null);
+    scenery.drawClusters=null;
     if(menu){
       Art.logo($('brand'),retro());
-      Art.decor($('decor'),retro(),document.querySelector('.choose').getBoundingClientRect(),
+      scenery.drawClusters=Art.decor($('decor'),retro(),document.querySelector('.choose').getBoundingClientRect(),
         $('brand').getBoundingClientRect());
     }
     landscape(scene(),menu);
@@ -183,6 +186,7 @@
     equip();
     world=levels[scene()].world;
     $('studio').showModal();display();$('studio').scrollTop=0;
+    if(!retro())motion.enter($('studio'),0,10);
   }
   $('studioClose').onclick=()=>$('studio').close();
   $('studio').onclose=()=>{sample.run(false);cancelAnimationFrame(previewFrame);redraw();};
@@ -203,6 +207,7 @@
       equip();
     }else return;
     display();
+    if(!retro()&&'tab' in d)motion.enter($('choicesGrid'),0,6);
     const key=Object.keys(d)[0];
     $('studio').querySelector('[data-'+key+'="'+d[key]+'"]')?.focus({preventScroll:true});
   });
@@ -281,6 +286,7 @@
       }
     };
     $('archive').showModal();listDays();
+    if(!retro())motion.enter($('archive'),0,10);
   }
   function listDays(){
     const now=modes.today(),start=now-archivePage*7;
@@ -317,12 +323,13 @@
     targets('result',0);screen('result');if(score>=q.goal)celebrate();
   }
   function screen(next) {
+    const previous=page;
     page = next;
     show('rewardFx',false);
     show('loading',false);
     const menu=page==='menu' || page==='help', dialog=page!=='menu' && page!=='game';
     show('menu',menu); show('arena',!menu); show('overlay',dialog);
-    $('menu').inert = dialog;
+    $('menu').inert = !menu || dialog;
     $('arena').inert = dialog;
     for (const id of ['help','pause','result']) show(id+'Card',page===id);
     const zen=!!round?.zen;
@@ -337,6 +344,16 @@
     muteIcon();
     redraw();
     sync();
+    if(!retro()&&previous!==next){
+      if(next==='game'){
+        if(!zen)motion.enter($('hud'),0,0,160);
+      }else if(dialog){
+        motion.enter($('overlay'),0,0,170);
+        motion.enter($(next+'Card'),0,12,250);
+      }else{
+        motion.enter($('menu'),0,0,220);
+      }
+    }
   }
   function renderMenu(){
     $('studioOpen').textContent=en()?'Workshop':'Мастерская';
@@ -393,6 +410,10 @@
   function changeWorld(step){
     const w=(config().world+step+worlds.length)%worlds.length;
     select(progress.suggest(w));
+    if(!retro()){
+      motion.enter($('worldName'),step*10);
+      motion.enter($('journey'),step*14,0,260);
+    }
   }
   function targets(id,i){
     const element=$(id+'Card').querySelector('.targets');
@@ -679,6 +700,7 @@
     extra=['daily','zen'].includes(id)?id:'';
     if(extra==='daily')chosen=null;
     continuous=id==='endless';select(selected);
+    if(!retro())motion.enter($(extra?'extra':continuous?'marathon':'tour'),0,7);
   };
   $('archiveClose').onclick=()=>$('archive').close();
   $('older').onclick=()=>{archivePage++;listDays();};
@@ -694,7 +716,10 @@
   for(let i=0;i<5;i++){
     const button=document.createElement('button');
     button.className='tile'; button.dataset.level=i;
-    button.onclick=()=>select(config().world*5+i);
+    button.onclick=()=>{
+      select(config().world*5+i);
+      if(!retro())motion.enter($('objective'),0,4,160);
+    };
     $('levels').append(button);
   }
   function showBackdrop(){

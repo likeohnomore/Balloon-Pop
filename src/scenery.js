@@ -292,6 +292,7 @@ BalloonPop.Scenery = (() => {
         }
         this.upgrades(c);
         c.restore();
+        this.drawClusters?.(c,t);
         return;
       }
       if(world<3){
@@ -388,6 +389,7 @@ BalloonPop.Scenery = (() => {
       }
       this.upgrades(c);
       c.restore();
+      this.drawClusters?.(c,t);
     }
   }
   return Scenery;

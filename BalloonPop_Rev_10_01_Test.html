@@ -200,7 +200,7 @@ body.retro{
   #brand{width:15.5rem;height:7.42rem}
 }
 @media (prefers-reduced-motion:no-preference){
-  #menu:not([hidden]) .panel,.dialog:not([hidden]){animation:appear .23s ease-out}
+  .retro #menu:not([hidden]) .panel,.retro .dialog:not([hidden]){animation:appear .23s ease-out}
   @keyframes appear{from{opacity:.28;transform:translateY(8px) scale(.97)}}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -730,7 +730,45 @@ body:not(.retro) #hud #rush{border-radius:1em}
 body:not(.retro) .runningWaves #rush{background:#08796f}
 body:not(.retro) #resultCard .actions{padding-bottom:.25rem}
 body:not(.retro) #journey .tile:focus-visible{outline:3px solid #fff;outline-offset:4px}
+
+/* Menu motion never moves a button's hit area. */
+@media(prefers-reduced-motion:no-preference){
+  @keyframes menu-rise{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
+  @keyframes route-in{from{opacity:0;stroke-dashoffset:26}}
+  @keyframes level-ring{
+    0%,35%{opacity:0;scale:.99}
+    48%{opacity:.78}
+    85%,100%{opacity:0;scale:1.42}
+  }
+  @keyframes play-glint{0%,76%{translate:-150% 0}100%{translate:530% 0}}
+  body:not(.retro) #menu h1{animation:menu-rise .38s cubic-bezier(.15,.83,.3,1)}
+  body:not(.retro) #journey path{animation:route-in .52s ease-out}
+  body:not(.retro) #journey .tile[aria-pressed=true]:not(.locked)::after{
+    content:"";position:absolute;inset:-.32rem;border:2px solid #fffbd4;
+    border-radius:50%;pointer-events:none;animation:level-ring 3.8s ease-out infinite;
+  }
+  body:not(.retro) #play:enabled{position:relative;overflow:hidden}
+  body:not(.retro) #play:enabled::after{
+    content:"";position:absolute;pointer-events:none;left:0;top:-50%;width:24%;height:200%;
+    transform:skewX(-24deg);background:linear-gradient(90deg,transparent,#fff8,transparent);
+    animation:play-glint 6.5s ease-in-out infinite;
+  }
+  #menu:is([inert],.still) *::after,body:has(dialog[open]) #menu *::after{animation-play-state:paused!important}
+  body:not(.retro) #days button{animation:menu-rise .2s ease-out}
+}
+
+/* On supported browsers only the outgoing visual persists. The underlying
+   game receives pointer and keyboard input from the first frame. */
+@media(prefers-reduced-motion:no-preference){
+  @supports (transition-behavior:allow-discrete){
+    body:not(.retro) #menu[hidden],body:not(.retro) #decor[hidden]{
+      opacity:0;pointer-events:none;
+      transition:opacity .15s ease-out,display .15s allow-discrete;
+    }
+  }
+}
 </style>
+
 
 
 
@@ -2566,6 +2604,12 @@ BalloonPop.sprites = {
     if(!retro) {
       bunting(c,w,h); c.save(); c.translate(w,0); c.scale(-1,1); bunting(c,w,h); c.restore();
     }
+    // Reuse the scenery's transparent layer and frame loop. Only the flags
+    // need the separate static canvas when the balloons are moving.
+    if(!retro&&!reduced)return (ctx,t)=>clusters(ctx,w,h,panel,brand,false,t);
+    clusters(c,w,h,panel,brand,retro,0);
+  }
+  function clusters(c,w,h,panel,brand,retro,t){
     for (const sign of [-1,1]) {
       const left = sign === -1;
       const landscape = brand.right < panel.left;
@@ -2580,7 +2624,13 @@ BalloonPop.sprites = {
       for (const [dx,dy,k,color] of cluster) {
         const x=ox+sign*dx*radius,y=oy+dy*radius,r=k*radius;
         if(retro) pixel(c,'normal',x,y,r);
-        else balloon(c,x,y,r,color,'normal',sign*(dx*.21+.095),large?1.27:.95);
+        else {
+          const phase=t*(1.12+.09*k)+dy+sign*1.6;
+          const sway=reduced?0:Math.sin(phase*.74);
+          const rise=reduced?0:Math.sin(phase);
+          balloon(c,x+r*.085*sway,y+r*.16*rise,r,color,'normal',
+            sign*(dx*.21+.095)+sway*.055,large?1.27:.95);
+        }
       }
       if(large && !retro) {
         sparkle(c,ox-sign*radius*1.56,oy-radius*1.4,14);
@@ -3725,6 +3775,7 @@ BalloonPop.Scenery = (() => {
         }
         this.upgrades(c);
         c.restore();
+        this.drawClusters?.(c,t);
         return;
       }
       if(world<3){
@@ -3821,10 +3872,56 @@ BalloonPop.Scenery = (() => {
       }
       this.upgrades(c);
       c.restore();
+      this.drawClusters?.(c,t);
     }
   }
   return Scenery;
 })();
+</script>
+<script>// Decorations and screen changes never gate input or own the game clock.
+BalloonPop.MenuMotion = class {
+  constructor(layer, reduced) {
+    this.layer=layer;
+    this.reduced=reduced;
+    this.key=null;
+    this.fade=null;
+    this.running=new WeakMap();
+  }
+  enter(element,dx=0,dy=0,duration=210){
+    if(this.reduced||!element?.animate||element.hidden)return;
+    this.running.get(element)?.cancel();
+    const animation=element.animate([
+      {opacity:.35,translate:dx+'px '+dy+'px'},
+      {opacity:1,translate:'0px 0px'}
+    ],{duration,easing:'cubic-bezier(.2,.8,.25,1)'});
+    this.running.set(element,animation);
+  }
+  clear(){
+    const layer=this.layer;
+    if(this.fade){
+      this.fade.onfinish=null;
+      this.fade.cancel();
+      this.fade=null;
+    }
+    layer.hidden=true;
+    layer.style.opacity='';
+    if(layer.width>1)layer.width=1;
+  }
+  // The same canvas belongs to the endless wave transition outside the menu.
+  beforeLayout(sky,key){
+    const changed=this.key!==null && key!==null && key!==this.key;
+    this.key=key;
+    this.clear();
+    if(!changed||this.reduced||!this.layer.animate||!sky.width||!sky.height)return;
+    const layer=this.layer;
+    layer.width=sky.width;layer.height=sky.height;
+    layer.getContext('2d').drawImage(sky,0,0);
+    layer.hidden=false;
+    const fade=this.fade=layer.animate([{opacity:1},{opacity:0}],
+      {duration:360,easing:'ease-in-out',fill:'forwards'});
+    fade.onfinish=()=>{if(this.fade===fade)this.clear();};
+  }
+};
 </script>
 <script>(async () => {
   'use strict';
@@ -3862,6 +3959,7 @@ BalloonPop.Scenery = (() => {
   const platform = new Platform(setBlock);
   const field = new Art.Field($('field'));
   const scenery=new Scenery($('sky'),$('weather'));
+  const motion=new BalloonPop.MenuMotion($('fadeSky'),Art.reduced);
   const config=()=>levels[selected];
   const mission=i=>t.missions[levels[i].task][1].replace('{n}',levels[i].goals[0]);
   const hint=i=>t.hints[levels[i].task] || t.features[levels[i].world];
@@ -3888,6 +3986,7 @@ BalloonPop.Scenery = (() => {
     const blocked = locks.size > 0;
     const active = page==='game' && !blocked && !inTransition;
     $('app').inert = ['account','ad','sdk'].some(key => locks.has(key)) || inTransition;
+    $('menu').classList.toggle('still',blocked);
     scenery.run(!blocked && (active||page==='menu'));
     $('arena').classList.toggle('live',active);
     audio.silence(!active || progress.data.muted);
@@ -3933,10 +4032,11 @@ BalloonPop.Scenery = (() => {
     show('decor',menu);
     document.body.classList.toggle('dark',levels[scene()].night);
     lastWorld=levels[scene()].world;
-    show('fadeSky',false);
+    motion.beforeLayout($('sky'),menu&&!retro()?lastWorld+'-'+progress.data.backdrop:null);
+    scenery.drawClusters=null;
     if(menu){
       Art.logo($('brand'),retro());
-      Art.decor($('decor'),retro(),document.querySelector('.choose').getBoundingClientRect(),
+      scenery.drawClusters=Art.decor($('decor'),retro(),document.querySelector('.choose').getBoundingClientRect(),
         $('brand').getBoundingClientRect());
     }
     landscape(scene(),menu);
@@ -4011,6 +4111,7 @@ BalloonPop.Scenery = (() => {
     equip();
     world=levels[scene()].world;
     $('studio').showModal();display();$('studio').scrollTop=0;
+    if(!retro())motion.enter($('studio'),0,10);
   }
   $('studioClose').onclick=()=>$('studio').close();
   $('studio').onclose=()=>{sample.run(false);cancelAnimationFrame(previewFrame);redraw();};
@@ -4031,6 +4132,7 @@ BalloonPop.Scenery = (() => {
       equip();
     }else return;
     display();
+    if(!retro()&&'tab' in d)motion.enter($('choicesGrid'),0,6);
     const key=Object.keys(d)[0];
     $('studio').querySelector('[data-'+key+'="'+d[key]+'"]')?.focus({preventScroll:true});
   });
@@ -4109,6 +4211,7 @@ BalloonPop.Scenery = (() => {
       }
     };
     $('archive').showModal();listDays();
+    if(!retro())motion.enter($('archive'),0,10);
   }
   function listDays(){
     const now=modes.today(),start=now-archivePage*7;
@@ -4145,12 +4248,13 @@ BalloonPop.Scenery = (() => {
     targets('result',0);screen('result');if(score>=q.goal)celebrate();
   }
   function screen(next) {
+    const previous=page;
     page = next;
     show('rewardFx',false);
     show('loading',false);
     const menu=page==='menu' || page==='help', dialog=page!=='menu' && page!=='game';
     show('menu',menu); show('arena',!menu); show('overlay',dialog);
-    $('menu').inert = dialog;
+    $('menu').inert = !menu || dialog;
     $('arena').inert = dialog;
     for (const id of ['help','pause','result']) show(id+'Card',page===id);
     const zen=!!round?.zen;
@@ -4165,6 +4269,16 @@ BalloonPop.Scenery = (() => {
     muteIcon();
     redraw();
     sync();
+    if(!retro()&&previous!==next){
+      if(next==='game'){
+        if(!zen)motion.enter($('hud'),0,0,160);
+      }else if(dialog){
+        motion.enter($('overlay'),0,0,170);
+        motion.enter($(next+'Card'),0,12,250);
+      }else{
+        motion.enter($('menu'),0,0,220);
+      }
+    }
   }
   function renderMenu(){
     $('studioOpen').textContent=en()?'Workshop':'Мастерская';
@@ -4221,6 +4335,10 @@ BalloonPop.Scenery = (() => {
   function changeWorld(step){
     const w=(config().world+step+worlds.length)%worlds.length;
     select(progress.suggest(w));
+    if(!retro()){
+      motion.enter($('worldName'),step*10);
+      motion.enter($('journey'),step*14,0,260);
+    }
   }
   function targets(id,i){
     const element=$(id+'Card').querySelector('.targets');
@@ -4507,6 +4625,7 @@ BalloonPop.Scenery = (() => {
     extra=['daily','zen'].includes(id)?id:'';
     if(extra==='daily')chosen=null;
     continuous=id==='endless';select(selected);
+    if(!retro())motion.enter($(extra?'extra':continuous?'marathon':'tour'),0,7);
   };
   $('archiveClose').onclick=()=>$('archive').close();
   $('older').onclick=()=>{archivePage++;listDays();};
@@ -4522,7 +4641,10 @@ BalloonPop.Scenery = (() => {
   for(let i=0;i<5;i++){
     const button=document.createElement('button');
     button.className='tile'; button.dataset.level=i;
-    button.onclick=()=>select(config().world*5+i);
+    button.onclick=()=>{
+      select(config().world*5+i);
+      if(!retro())motion.enter($('objective'),0,4,160);
+    };
     $('levels').append(button);
   }
   function showBackdrop(){

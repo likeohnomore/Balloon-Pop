@@ -1,4 +1,4 @@
-// Запуск из Rev_10 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_10_01 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
@@ -667,7 +667,7 @@ test('Параллакс симметричен по краям, ближний 
 
 test('GitHub Pages запускает игру без SDK и отделяет тестовый прогресс',async()=>{
   for(const preview of [true,false]){
-    const scope={BalloonPop:{},location:{hostname:'likeohnomore.github.io',pathname:'/Balloon-Pop/rev-10-game/',
+    const scope={BalloonPop:{},location:{hostname:'likeohnomore.github.io',pathname:'/Balloon-Pop/rev-10-01/',
       protocol:'https:',search:preview?'?preview=1':''},window:{},navigator:{language:'ru'},URLSearchParams,
       document:{documentElement:{hasAttribute:()=>false}}};
     vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/platform.js'),'utf8'),scope);
@@ -686,4 +686,37 @@ test('У каждого достижения есть значок с тем ж�
     assert.equal(items.length,shop.symbols.length);
     items.forEach(item=>assert.ok(shop.symbols[item.id-1]&&item.name));
   }
+});
+
+function menuEffects(reduced=false){
+  const game={};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/menu-motion.js'),'utf8'),{BalloonPop:game});
+  const actions=[];
+  const layer={width:1,style:{},hidden:true,getContext:()=>({drawImage(){}}),
+    animate(){const a={cancel(){this.cancelled=true}};actions.push(a);return a;}};
+  const motion=new game.MenuMotion(layer,reduced);
+  const layout=key=>motion.beforeLayout({width:320,height:640},key);
+  return {motion,layer,actions,layout};
+}
+test('Быстрый выбор мира и запуск игры освобождают слой перехода',()=>{
+  const {motion,layer,actions,layout}=menuEffects();
+  layout('0-0');layout('0-0');assert.equal(actions.length,0);
+  layout('1-0');const stale=actions[0].onfinish;
+  layout('2-0');stale();
+  assert.ok(actions[0].cancelled);assert.equal(layer.hidden,false);
+  assert.equal(motion.fade,actions[1]);
+  layout(null);assert.ok(actions[1].cancelled&&layer.hidden);
+  assert.equal(layer.width,1);assert.equal(layer.style.opacity,'');
+  layout('2-0');layout('2-1');actions[2].onfinish();
+  assert.equal(motion.fade,null);assert.ok(layer.hidden);
+});
+test('Уменьшение движения отключает переходы меню и фона',()=>{
+  const {motion,layer,actions,layout}=menuEffects(true);
+  layout('1-0');layout('2-1');motion.enter({...layer,hidden:false});
+  assert.equal(actions.length,0);assert.ok(layer.hidden);
+});
+test('Повторное открытие панели заменяет незавершённый эффект',()=>{
+  const {motion,layer,actions}=menuEffects();
+  layer.hidden=false;motion.enter(layer);motion.enter(layer);
+  assert.equal(actions.length,2);assert.ok(actions[0].cancelled);
 });

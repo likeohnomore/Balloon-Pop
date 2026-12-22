@@ -166,6 +166,12 @@ BalloonPop.Art = (() => {
     if(!retro) {
       bunting(c,w,h); c.save(); c.translate(w,0); c.scale(-1,1); bunting(c,w,h); c.restore();
     }
+    // Reuse the scenery's transparent layer and frame loop. Only the flags
+    // need the separate static canvas when the balloons are moving.
+    if(!retro&&!reduced)return (ctx,t)=>clusters(ctx,w,h,panel,brand,false,t);
+    clusters(c,w,h,panel,brand,retro,0);
+  }
+  function clusters(c,w,h,panel,brand,retro,t){
     for (const sign of [-1,1]) {
       const left = sign === -1;
       const landscape = brand.right < panel.left;
@@ -180,7 +186,13 @@ BalloonPop.Art = (() => {
       for (const [dx,dy,k,color] of cluster) {
         const x=ox+sign*dx*radius,y=oy+dy*radius,r=k*radius;
         if(retro) pixel(c,'normal',x,y,r);
-        else balloon(c,x,y,r,color,'normal',sign*(dx*.21+.095),large?1.27:.95);
+        else {
+          const phase=t*(1.12+.09*k)+dy+sign*1.6;
+          const sway=reduced?0:Math.sin(phase*.74);
+          const rise=reduced?0:Math.sin(phase);
+          balloon(c,x+r*.085*sway,y+r*.16*rise,r,color,'normal',
+            sign*(dx*.21+.095)+sway*.055,large?1.27:.95);
+        }
       }
       if(large && !retro) {
         sparkle(c,ox-sign*radius*1.56,oy-radius*1.4,14);
