@@ -494,11 +494,18 @@ BalloonPop.Art = (() => {
     c.restore();c.restore();
   }
   // Пара штрихов показывает быстрые цели, не добавляя новых типов.
-  function trail(c,b,retro){
+  function trail(c,b,retro,charged){
     const speed=b.route==='dash'&&b.y<396?b.vy*1.55:b.vy;
     if(speed<232||reduced)return;
     const k=b.r/32;
     c.save();c.translate(b.x,b.y);c.scale(k,k);
+    if(charged&&b.type!=='bomb'){
+      const tail=c.createLinearGradient(0,24,0,108);
+      const tone=retro?lcd:b.color;
+      tail.addColorStop(0,tone+'b0');tail.addColorStop(1,tone+'00');
+      c.fillStyle=tail;
+      c.beginPath();c.moveTo(-20,21);c.lineTo(0,108);c.lineTo(20,21);c.fill();
+    }
     c.strokeStyle=retro?lcd:'#fff';c.lineWidth=3;c.globalAlpha=.78;
     for(const x of [-16,16]){
       c.beginPath();c.moveTo(x,34);c.lineTo(x,34+(speed>315?34:18));c.stroke();
@@ -524,13 +531,14 @@ BalloonPop.Art = (() => {
       if(shade&&!reduced){
         c.fillStyle='rgba(10,14,44,'+(.32*shade)+')';c.fillRect(0,0,g.w,g.h);
       }
+      BalloonPop.Combo.backdrop(c,g,retro);
       BalloonPop.Special.backdrop(c,g,retro);
       for(const {b,age} of g.bursts){
         if(age<0){drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);continue;}
         if(b.type!=='bomb')pop(c,b,age,retro,this.skin,g.zen);
         if(b.type!=='normal')BalloonPop.Special.impact(c,b,age,retro);
       }
-      for(const b of g.balls)trail(c,b,retro);
+      for(const b of g.balls)trail(c,b,retro,g.combo>=20);
       for (const b of g.balls) if(!BalloonPop.Round.foreground(b.type))drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);
       for (const b of g.balls) if(BalloonPop.Round.foreground(b.type))drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);
       for(const w of g.waves)if(w.delay>0&&w.ghost)ripple(c,w,retro,this.skin);

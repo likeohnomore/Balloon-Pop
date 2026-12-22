@@ -79,6 +79,15 @@ BalloonPop.Sound = class Sound {
     const c=this.ctx;
     if(this.silent||!this.master||c.state==='closed'||this.voices.size>96)return;
     const t=c.currentTime+delay;
+    if(type==='milestone'){
+      const tones=[659,830,988,1319,1661,1976];
+      const size=[0,1,2,2,3,4,5,6][combo];
+      for(let i=0;i<size;i++){
+        const hz=tones[i]*(combo===7?1.12:1);
+        this.tone(t+.065*(i+1),hz,hz,.23,retro ? .017:.047,retro?'square':'sine');
+      }
+      return;
+    }
     if(type==='zen'){
       const note=[392,440,523,659,784,659,587,523,440,392,330,294][combo%12];
       this.tone(t,note,note,.78,.095,'sine');
@@ -118,7 +127,7 @@ BalloonPop.Sound = class Sound {
     const hit=delay>0 ? .64:1;
     this.tone(t,650,94,.092,hit*(retro ? .11:.32),retro?'triangle':'sine');
     this.tone(t+.018,note,note,combo===5 ? .31:.26,retro ? .059:.155,shape);
-    if([5,10,20,35,50,100].includes(combo)||type==='pulse'){
+    if(type==='pulse'){
       this.tone(t+.092,note*1.25,note*1.25,.22,retro ? .013:.034,shape);
       this.tone(t+.13,note*1.5,note*1.5,.24,retro ? .012:.031,shape);
     }

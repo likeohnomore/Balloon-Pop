@@ -3,19 +3,20 @@ BalloonPop.Round = (() => {
   const {levels,worlds,stars,Flow} = BalloonPop;
   const colors=['#ff436e','#388cff','#a16aff','#0ecaa4','#ff8843'];
   const points={normal:10, gold:50, ice:20, bomb:0, neon:30, frozen:25, bolt:50,heart:20,pulse:30, vortex:20, rocket:30, rainbow:30};
-  const stages=[5,10,20,35,50,100];
+  const stages=Object.freeze([5,10,20,35,50,100,150]);
   const PULSE_TIMES=[4,18,37,52];
   const FINAL=9, H=720, clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
   // Та же геометрия используется для отрисовки и проверки попадания.
   const roofs=[[0,.18,.79],[.81,.19,.73]];
   const counters=['pops','gold','ice','chain','bonus','frozen','neon','gust','slowPop'];
   class Round {
+    static thresholds=stages;
     constructor(level,sound,random=Math.random) {
       Object.assign(this,{level,sound,random,w:400,h:H,scale:1,
         score:0,combo:0,lives:3,time:levels[level].duration,slow:0,shake:0,
         emptyHits:0,bestBolt:0,bombHits:0,bestBurst:0,festival:0,stageAt:-20,wave:0,misses:0,recordTarget:0,recordAt:-20,lifeAt:-20,
         speeds:[],groups:0,nextGroup:3.6,windOffset:0,spawned:0,spawnIn:0,nextPulse:PULSE_TIMES[0]+random()*1.5,
-        bag:[], balls:[],bursts:[],particles:[],labels:[],waves:[],flare:0,
+        bag:[], balls:[],bursts:[],particles:[],labels:[],waves:[],
         counters:Object.fromEntries(counters.map(k=>[k,0]))});
     }
     static endless(sound,record=0,random=Math.random,first=1){
@@ -282,7 +283,13 @@ BalloonPop.Round = (() => {
       this.balls=this.balls.filter(b=>!seen.has(b));
       const before=this.score;
       const interval=Math.min(.045,.42/queue.length);
+      const beforeStage=this.stage;
       queue.forEach((b,i)=>this.award(b,times.get(b)??i*interval,queue.length===1,times.has(b)));
+      // A cascade can cross more than one threshold. Celebrate only the highest.
+      if(this.stage>beforeStage){
+        this.stageAt=this.clock+lastStrike;
+        this.sound('milestone',this.stage,lastStrike);
+      }
       if(this.newBest&&before<=this.recordTarget){
         this.recordAt=this.clock;
         this.sound('record',0,.12);
@@ -306,10 +313,7 @@ BalloonPop.Round = (() => {
         this.bombHits++;this.lives--;this.lifeAt=this.clock;this.combo=0;this.shake=.21;label='−1';
       }else{
         this.combo++;
-        if(stages.includes(this.combo)){
-          this.flare=.65;this.stageAt=this.clock;
-          if(this.combo>=50)this.festival=3;
-        }
+        if(this.combo===50||this.combo===100)this.festival=3;
         const n=this.counters;
         n.pops++;n.chain=Math.max(n.chain,this.combo);
         if(Object.prototype.hasOwnProperty.call(n,b.type))n[b.type]++;
@@ -364,7 +368,6 @@ BalloonPop.Round = (() => {
       if(this.wave && this.time<1e-8)this.beginWave(this.wave+1);
       if(this.ended)return;
       this.shake=Math.max(0,this.shake-dt);this.slow=Math.max(0,this.slow-dt);
-      this.flare=this.fever?Math.max(0,this.flare-dt):0;
       const motion=dt*(this.slow>0 ? .49:1);
       this.festival=Math.max(0,this.festival-dt);
       this.emit(dt);
@@ -411,7 +414,7 @@ BalloonPop.Round = (() => {
     }
 
     snapshot(){
-      const {sound,random,bursts,particles,labels,waves,flare,_waveConfig,...state}=this;
+      const {sound,random,bursts,particles,labels,waves,_waveConfig,...state}=this;
       return state;
     }
     static restore(s,canOpen,sound){

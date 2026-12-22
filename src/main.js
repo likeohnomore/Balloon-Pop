@@ -413,8 +413,11 @@
     const event=wave?g.special:'';
     const announce=wave&&elapsed<1.6?(event?t.events[event]:t.wave+' '+wave+' · '+worldName(cfg.world)):'';
     const teach=g.clock<9&&g.balls.some(b=>b.type==='vortex'&&b.y<680);
-    const banner=teach?t.pullTip:g.stage&&g.clock-g.stageAt<1?t.stages[g.stage]+' · '+combo:wave?(g.clock-g.recordAt<2?t.record:announce):
-      g.finale&&sec===9?t.finale:'';
+    const age=g.clock-g.stageAt;
+    const milestone=g.stage>=3&&age>=0&&age<1?t.stages[g.stage]+' · '+Round.thresholds[g.stage-1]:'';
+    const banner=teach?t.pullTip:wave&&g.clock-g.recordAt<2?t.record:
+      announce||(g.finale&&sec===9?t.finale:milestone);
+    BalloonPop.Combo.badge($('combo'),g,t);
     const near=wave&&g.recordTarget&&close===0?t.equal:
       wave&&close>0&&close<=500?t.near+' · '+close:'';
     const eventLabel=event?t.events[event]+' · '+Math.ceil(Flow.bonusTime-elapsed)+' '+t.sec:'';
@@ -451,10 +454,9 @@
     title($('hearts'),t.lives+' '+lives);
     $('arena').classList.toggle('fever',round.fever);
     $('arena').classList.toggle('finale',round.finale);
-    $('combo').textContent=round.fever?'×5 · '+combo:
-      combo>1?(cfg.task==='chain'?t.combo+' '+combo:'×'+combo):'';
     show('rush',!!banner);
     $('rush').textContent=banner;
+    $('rush').classList.toggle('comboStage',!!milestone&&banner===milestone);
     $('rush').classList.toggle('record',g.newBest&&g.clock-g.recordAt<2);
     show('notice',!!notice&&!banner&&!intro);
     $('notice').textContent=notice;

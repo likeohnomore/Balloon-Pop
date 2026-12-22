@@ -391,10 +391,8 @@ body:not(.retro) .finale #time.urgent{color:#fff}
 .retro .fever #combo,.retro .finale #time.urgent,.retro #rush{color:var(--panel);text-shadow:none}
 .retro .fever #combo::before,.retro .finale #time::before,.retro #rush{background:var(--ink);border-color:var(--ink);box-shadow:none}
 @media(prefers-reduced-motion:no-preference){
-  .live.fever #combo{animation:boost .72s ease-in-out infinite alternate}
   #rush{animation:rush 1s ease-out both}
   #arena:not(.live) #rush,#arena:not(.live) #combo{animation-play-state:paused}
-  @keyframes boost{to{transform:scale(1.08);filter:drop-shadow(0 0 5px #ffe071)}}
   @keyframes rush{0%,100%{opacity:0}12%,84%{opacity:1}}
 }
 @media(max-width:380px){
@@ -521,7 +519,7 @@ html[lang=ru] .retro #modes #endless{font-size:.87rem}
 .dialog{max-height:94dvh;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
 .dialog *{touch-action:pan-y}
 #resultCard progress{width:100%;height:.65rem;accent-color:#18b681;margin-top:.7rem}
-#rush{max-width:96%;white-space:normal;text-align:center}
+#rush{max-width:100%;white-space:normal;text-align:center}
 
 
 #studioOpen{position:absolute;z-index:4;top:var(--top);left:var(--left);width:auto;border-radius:2rem;padding:0 .8em;font-size:max(13px,1rem)}
@@ -567,3 +565,15 @@ html[lang=ru] .retro #modes #endless{font-size:.87rem}
 #pickDay{color:var(--ink);background:var(--track);font:inherit;border:1px solid var(--line);border-radius:.5rem;padding:.38em}
 
 #rewardFx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+
+#combo{font-variant-numeric:tabular-nums}
+.fever #combo::after{content:"";position:absolute;bottom:-.19em;height:3px;left:8%;width:84%;border-radius:3px;
+  background:linear-gradient(to right,#087574 var(--charge),#14284244 var(--charge))}
+body:not(.retro) #rush.comboStage{background:linear-gradient(110deg,#226698,#57328d);text-shadow:none}
+body:not(.retro) #combo[data-rank="1"]{color:#164265}
+body:not(.retro) #combo[data-rank="1"]::before{background:#e8faff;border-color:#79d3f8}
+body:not(.retro) #combo:is([data-rank="6"],[data-rank="7"]){color:#fff}
+body:not(.retro) #combo[data-rank="6"]::before{background:#80328c;border-color:#ffdc64}
+body:not(.retro) #combo[data-rank="7"]::before{background:linear-gradient(120deg,#37238c,#992484);border-color:#f6cbff;box-shadow:0 0 .45em #b663ff}
+#combo:is([data-rank="6"],[data-rank="7"])::after{background:linear-gradient(to right,#ffea71 var(--charge),#ffffff66 var(--charge))}
+.retro .fever #combo::after{background:linear-gradient(to right,var(--ink) var(--charge),var(--track) var(--charge))}

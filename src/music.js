@@ -50,8 +50,10 @@ BalloonPop.Music=(()=>{
         if(note!==null)voice(note,pixel?step*.78:step*1.4,pixel ? .016:.058,pixel?'square':'sine');
         if(beat%2===1){
           s.hiss(t,6200,.053,intense ? .042:.021,s.musicBus);
-          if(game.fever)voice(root+[19,24,19,26][(beat-1)/2],step*.82,pixel ? .008:.034,pixel?'square':'triangle');
+          if(game.stage>=3)voice(root+[19,24,19,26][(beat-1)/2],step*.82,pixel ? .008:.034,pixel?'square':'triangle');
         }
+        if(game.stage>=4&&beat%4===0)voice(root+7,step*1.6,pixel ? .008:.021,'triangle');
+        if(game.stage>=6&&beat===6)voice(root+24,step*1.8,pixel ? .009:.026,'sine');
         if(intense&&beat%4===3)s.tone(t,112,57,.09,.055,'sine',s.musicBus);
         this.next+=step;this.index++;
       }

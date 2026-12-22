@@ -1,4 +1,4 @@
-// Запуск из Rev_08_01 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_08_02 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
@@ -576,4 +576,32 @@ test('Вспышка бомбы появляется при нажатии, но
   assert.equal(g.bursts.length,1);assert.equal(g.lives,3);
   put(g,'bomb',200);g.pop(0);assert.equal(g.lives,2);
   assert.equal(g.bursts.at(-1).b.type,'bomb');
+});
+
+test('Семь ступеней до 150, фестиваль только на 50 и 100, очки ограничены ×5',()=>{
+  const g=make(),heard=[];
+  g.sound=(type,stage)=>{if(type==='milestone')heard.push(stage);};
+  for(let n=1;n<=151;n++){
+    put(g,'normal',100);g.pop(0);
+    assert.equal(g.stage,[5,10,20,35,50,100,150].filter(x=>x<=n).length);
+    assert.equal(g.festival,n===50||n===100?3:0);g.festival=0;
+  }
+  assert.deepEqual(heard,[1,2,3,4,5,6,7]);assert.equal(g.score,7450);
+  g.input(200,20);assert.equal(g.stage,0);
+});
+test('Разряд через два порога даёт один акцент после последнего удара',()=>{
+  const g=make(),heard=[];g.combo=4;
+  g.sound=(...args)=>{if(args[0]==='milestone')heard.push(args);};
+  put(g,'bolt',100);
+  for(let i=0;i<8;i++)put(g,'normal',145+i*20);
+  g.pop(0);assert.equal(g.combo,13);assert.equal(heard.length,1);
+  assert.equal(heard[0][1],2);assert.equal(heard[0][2],g.waves.at(-1).delay);
+  assert.equal(g.stageAt,g.clock+heard[0][2]);
+});
+test('Сверхновая сохраняется на следующей волне и после восстановления',()=>{
+  const g=endless(1);g.combo=149;g.time=.05;g.nextPulse=31;g.nextGroup=31;
+  put(g,'normal',130);g.pop(0);advance(g,.1);
+  const r=Round.restore(JSON.parse(JSON.stringify(g.snapshot())),()=>true,()=>{});
+  assert.equal(r.wave,2);assert.equal(r.stage,7);assert.equal(r.stageAt,g.stageAt);
+  assert.ok(r.clock>r.stageAt);assert.equal(r.festival,0);
 });
