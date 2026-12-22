@@ -7,13 +7,16 @@ const html=read('index.html').replace('<html lang="ru">','<html lang="ru" data-p
  .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+read('style.css')+'</style>')
  .replace(/^[ \t]*<script defer src="([^"]+)"><\/script>/gm,'')
  .replace('</body>',()=>Array.from(read('index.html').matchAll(/<script defer src="([^"]+)"/g),m=>'<script>'+script(m[1])+'</script>').join('\n')+'\n</body>');
-fs.writeFileSync('BalloonPop_Rev_10_01_Test.html',html);
+fs.writeFileSync('BalloonPop_Rev_10_02_Test.html',html);
 
 const engine=['levels','sprites','flow','round','art','combo','special','scenery']
   .map(name=>read('src/'+name+'.js')).join('\n');
-fs.writeFileSync('BalloonPop_Rev_10_01_Effects.html',
+fs.writeFileSync('BalloonPop_Rev_10_02_Effects.html',
   read('tests/effects.html').replace('/*ENGINE*/',()=>engine));
 
 const demo=read('tests/combo.html').replace('/*STYLE*/',()=>read('style.css'))
   .replace('/*ENGINE*/',()=>[engine,read('src/lang.js'),read('src/audio.js'),read('src/music.js')].join('\n'));
-fs.writeFileSync('BalloonPop_Rev_10_01_Combo.html',demo);
+fs.writeFileSync('BalloonPop_Rev_10_02_Combo.html',demo);
+
+fs.writeFileSync('badges.html',read('tests/badges.html').replace('/*BADGES*/',()=>
+  ['levels','workshop','badges'].map(name=>read('src/'+name+'.js')).join('\n')));

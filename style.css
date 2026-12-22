@@ -678,23 +678,35 @@ body:not(.retro) #resultCard #resultLevel{color:#ffdc81}
 body:not(.retro) #resultStars{font-size:2.1rem;filter:drop-shadow(0 .15rem 0 #8e471b)}
 body:not(.retro) #resultStars .star.off{fill:#6b5387;stroke:#423060}
 body:not(.retro) #resultCard #rewards{color:#ffe49e}
-.award{font:2.45rem/1 "Segoe UI Emoji","Apple Color Emoji",sans-serif;flex:none;display:grid;place-items:center;
-  height:1.76em;width:1.76em;background:radial-gradient(#37cfb1,#028e8e);border:.12em solid #ffc049;
-  border-radius:50%;box-shadow:0 .08em #a45325,inset 0 0 0 .04em #fff7b2}
-.award svg{width:100%;height:100%}
-#choicesGrid .award{font-size:1.4rem;margin-bottom:.3rem}
+.award{display:inline-grid;width:4.7rem;height:4.7rem;flex:none;filter:drop-shadow(0 .15rem .1rem #170b3644)}
+.award svg,.award canvas{width:100%;height:100%}
+.award canvas{image-rendering:pixelated}
+#choicesGrid[data-tab="3"]>*{align-items:center;text-align:center;padding:.7rem .3rem}
+#choicesGrid .award{width:3.85rem;height:3.85rem}
+#choicesGrid[data-tab="3"]>div:not(.done) .award{filter:grayscale(1);opacity:.46}
+#choicesGrid[data-tab="3"] b{font-size:.92em;overflow-wrap:anywhere;max-width:100%}
+.prizeList{display:flex;justify-content:center;flex-wrap:wrap;width:100%;gap:.6rem}
+.prizeList>span{display:flex;flex-direction:column;align-items:center;gap:.22rem}
+.prizeList>span:not(:only-child){max-width:30%}
+#rewards .prizeList>span:not(:only-child) b{font-size:.9rem;overflow-wrap:anywhere;max-width:100%}
+.prizeList>span:not(:only-child) .award{width:3.6rem;height:3.6rem}
+.retro #resultCard #rewards.unlocked b{color:var(--ink)}
+.retro .award{filter:none}
+
 #resultCard #rewards.unlocked{background:transparent;padding:.1rem;margin:.75rem 0}
 #rewards.unlocked b,#rewards.unlocked small{display:block}
 #rewards.unlocked b{color:#fff;font-size:1.35rem}
 #rewards.unlocked small{text-transform:uppercase;letter-spacing:.13em;margin:.32rem 0 .12rem}
 @media(prefers-reduced-motion:no-preference){
   @keyframes collectBadge{0%{scale:.65;opacity:0}70%{scale:1.09}100%{scale:1;opacity:1}}
-  body:not(.retro) #resultStars .star:not(.off),#rewards.unlocked .award{animation:collectBadge .34s ease-out backwards}
+  body:not(.retro) #resultStars .star:not(.off),body:not(.retro) #rewards.unlocked .award{animation:collectBadge .34s ease-out backwards}
   #resultStars .star:nth-child(2){animation-delay:.08s!important}
   #resultStars .star:nth-child(3){animation-delay:.16s!important}
   #resultStars .star:nth-child(4){animation-delay:.24s!important}
   #resultStars .star:nth-child(5){animation-delay:.32s!important}
   #rewards.unlocked .award{animation-delay:.4s}
+  #rewards.unlocked .prizeList>span:nth-child(2) .award{animation-delay:.5s}
+  #rewards.unlocked .prizeList>span:nth-child(n+3) .award{animation-delay:.6s}
 }
 /* Compact HUD. The canvas still begins exactly at the lower rule. */
 body:not(.retro) #hud,body:not(.retro) .runningWaves #notices{background:#f3fcff;border-color:#197875}

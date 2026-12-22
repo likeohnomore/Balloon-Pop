@@ -168,10 +168,11 @@
         options.map((name,i)=>card(i,name,i*5+' ★',progress.data.views[world]===i,stars>=i*5)).join('');
     }else{
       caption=(lang?'Achievements: ':'Достижения: ')+count+'/'+album().length;
-      html=album().map(a=>'<div class="'+(a.open?'done':'')+'">'+(a.open&&!retro()?medal(a.id):'')+'<b>'+(a.open?'✓ ':'')+a.name+'</b><small>'+a.hint+'</small></div>').join('');
+      html=album().map(a=>'<div class="'+(a.open?'done':'')+'">'+medal(a.id)+'<b>'+(a.open?'✓ ':'')+a.name+'</b><small>'+a.hint+'</small></div>').join('');
     }
     $('caption').innerHTML=caption;
     grid.innerHTML=html;
+    if(tab===3&&retro())BalloonPop.Badges.paint(grid);
     $('bench').hidden=tab===3;
     $('sampleBall').hidden=tab===2;
     cancelAnimationFrame(previewFrame);
@@ -211,12 +212,7 @@
     const key=Object.keys(d)[0];
     $('studio').querySelector('[data-'+key+'="'+d[key]+'"]')?.focus({preventScroll:true});
   });
-  function medal(id){
-    const symbols=shop.symbols;
-    const petals=Array.from({length:10},(_,i)=>'<ellipse cx="50" cy="29" rx="9" ry="17" transform="rotate('+i*36+' 50 50)" fill="#fffdf3" stroke="#d7edef"/>').join('');
-    const flower='<svg viewBox="0 0 100 100">'+petals+'<circle cx="50" cy="50" r="16" stroke="#ee9416" fill="#ffd746"/></svg>';
-    return '<span class="award" aria-hidden="true">'+(id===1?flower:symbols[id-1]||'★')+'</span>';
-  }
+  const medal=id=>BalloonPop.Badges.mark(id,retro());
   function rewards(previous,total){
     progress.collect(round);
     const old=previous.filter(a=>a.open).length;
@@ -229,11 +225,14 @@
     const now=progress.worldStars(round.config.world);
     if(Math.floor((now-progress.total+total)/5)<Math.floor(now/5))prizes.push(en()?'New scenery':'Новый пейзаж');
     const button=$('rewards');
-    button.classList.toggle('unlocked',!!fresh.length&&!retro());
-    if(fresh.length&&!retro()){
-      button.innerHTML=medal(fresh[0].id)+'<span><small>'+local('Новый значок','New badge')+'</small><b>'+fresh[0].name+'</b></span>';
+    button.classList.toggle('unlocked',!!fresh.length);
+    if(fresh.length){
+      const label=fresh.length===1?local('Новый значок','New badge'):local('Новые значки','New badges');
+      button.innerHTML='<small>'+label+'</small><span class="prizeList">'+fresh.map(a=>
+        '<span>'+medal(a.id)+'<b>'+a.name+'</b></span>').join('')+'</span>';
+      if(retro())BalloonPop.Badges.paint(button);
       const detail=document.createElement('span');
-      detail.textContent=[...prizes.slice(1),local('Мастерская ›','Workshop ›')].join(' · ');
+      detail.textContent=[...prizes.slice(fresh.length),local('Мастерская ›','Workshop ›')].join(' · ');
       button.append(detail);
       return;
     }

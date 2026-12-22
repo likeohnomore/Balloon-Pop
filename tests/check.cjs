@@ -1,9 +1,9 @@
-// Запуск из Rev_10_01 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_10_02 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
 const context=vm.createContext({setTimeout,clearTimeout,console,URLSearchParams});
-for(const name of ['levels','lang','workshop','flow','round','modes','platform','progress','sprites']){
+for(const name of ['levels','lang','badges','workshop','flow','round','modes','platform','progress','sprites']){
   const filename=path.resolve(__dirname,'..','src',name+'.js');
   vm.runInContext(fs.readFileSync(filename,'utf8'),context,{filename});
 }
@@ -667,7 +667,7 @@ test('Параллакс симметричен по краям, ближний 
 
 test('GitHub Pages запускает игру без SDK и отделяет тестовый прогресс',async()=>{
   for(const preview of [true,false]){
-    const scope={BalloonPop:{},location:{hostname:'likeohnomore.github.io',pathname:'/Balloon-Pop/rev-10-01/',
+    const scope={BalloonPop:{},location:{hostname:'likeohnomore.github.io',pathname:'/Balloon-Pop/rev-10-02/',
       protocol:'https:',search:preview?'?preview=1':''},window:{},navigator:{language:'ru'},URLSearchParams,
       document:{documentElement:{hasAttribute:()=>false}}};
     vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/platform.js'),'utf8'),scope);
@@ -683,8 +683,16 @@ test('У каждого достижения есть значок с тем ж�
   const p=await init(platform()), shop=vm.runInContext('BalloonPop.Workshop',context);
   for(const lang of [0,1]){
     const items=shop.items(p,lang);
-    assert.equal(items.length,shop.symbols.length);
-    items.forEach(item=>assert.ok(shop.symbols[item.id-1]&&item.name));
+    const badges=vm.runInContext('BalloonPop.Badges',context);
+    assert.equal(items.length,badges.count);
+    assert.equal(new Set(items.map(item=>badges.svg(item.id))).size,45);
+    assert.equal(new Set(items.map(item=>badges.pixelSource(item.id))).size,45);
+    for(const item of items){
+      assert.ok(item.name);
+      assert.match(badges.mark(item.id,false),/<svg /);
+      assert.ok(badges.mark(item.id,true).includes('data-pixel="'+item.id+'"'));
+    }
+    for(const id of [0,46,-1,1.5])assert.throws(()=>badges.svg(id),/Badge id/);
   }
 });
 

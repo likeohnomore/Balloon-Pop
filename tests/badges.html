@@ -1,0 +1,43 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balloon Pop · 45 значков</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fffbef;background:radial-gradient(ellipse at 50% 0,#553884,#251b42 70%) fixed;font:600 16px "Trebuchet MS",Arial,sans-serif}
+main{width:min(920px,94%);margin:24px auto;text-align:center}header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+h1,h2,p{margin:0}h1{text-align:left;font-size:clamp(20px,4vw,30px)}small{display:block;color:#ffda8b;font-size:12px;letter-spacing:2px;margin-bottom:6px}
+button{color:inherit;background:#ffffff0f;border:1px solid #ffffff25;font:inherit;cursor:pointer;border-radius:16px;padding:10px}
+button:hover,button:focus-visible{border-color:#ffdc81;background:#fff2}
+nav{display:flex;gap:4px}nav button{padding:9px 16px}button[aria-pressed=true]{background:#ffcf61;color:#321b4b}
+section{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}h2{font-size:16px;color:#ffda8b;text-align:left;margin:24px 0 10px}
+.award{display:block;margin:auto auto 6px;width:min(95%,100px);filter:drop-shadow(0 4px 2px #140b3066)}
+svg,canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+dialog{background:#39255c;color:white;text-align:center;border:2px solid #ffda8b;border-radius:24px;width:min(350px,92vw);padding:22px}
+dialog::backdrop{background:#120d29bb}dialog .award{width:72%}dialog h2{text-align:center;font-size:24px;margin:12px}dialog p{margin:0 0 16px}footer{margin:22px 0;font-size:14px}
+.retro{background:#302009;color:#ffd565;font-family:monospace}.retro button,.retro dialog{border-radius:0;border-color:#ffc652;background:#492907;color:#ffd565}.retro button[aria-pressed=true]{background:#ffc652;color:#302009}
+@media(max-width:600px){section{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}section button{padding:8px 2px;font-size:clamp(11px,3vw,15px);overflow-wrap:anywhere}}
+</style>
+<main><header><h1><small>BALLOON POP · REV 10.02</small>Коллекция значков</h1><nav><button aria-pressed="true">Modern</button><button aria-pressed="false">Retro</button></nav></header>
+<div id="all"></div><footer>Нажмите на значок, чтобы увидеть условие получения. Галерея не меняет прогресс игры.</footer></main>
+<dialog><div id="detail"></div><form method="dialog"><button>Закрыть</button></form></dialog>
+<script>
+/*BADGES*/
+const {Badges,Workshop,worlds}=BalloonPop;
+const items=Workshop.items({count:()=>0,worldStars:()=>0,total:0,data:{feats:new Proxy({},{get:()=>0})}},0);
+const groups=[...worlds.map(w=>w.ru),'Мастера миров','Серии и цепочки','Особые испытания','Высшее мастерство'];
+const all=document.querySelector('#all'),detail=document.querySelector('#detail');
+function draw(retro){
+ document.body.classList.toggle('retro',retro);
+ document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===Number(retro))));
+ all.innerHTML=groups.map((name,i)=>'<h2>'+name+'</h2><section>'+items.slice(i*5,i*5+5).map(a=>
+ '<button data-id="'+a.id+'">'+Badges.mark(a.id,retro)+a.name+'</button>').join('')+'</section>').join('');
+ Badges.paint(all);
+}
+document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>draw(!!i));
+all.onclick=e=>{
+ const b=e.target.closest('button');
+ if(!b)return;
+ const a=items[b.dataset.id-1];
+ detail.innerHTML=Badges.mark(a.id,document.body.classList.contains('retro'))+'<h2>'+a.name+'</h2><p>'+a.hint.replace('0/','')+'</p>';
+ Badges.paint(detail);document.querySelector('dialog').showModal();
+};
+draw(false);
+</script></html>
