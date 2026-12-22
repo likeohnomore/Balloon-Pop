@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#4ec4ff">
+  <title>Balloon Pop: Modern &amp; Retro</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="src/levels.js"></script>
+  <script defer src="src/workshop.js"></script>
+  <script defer src="src/lang.js"></script>
+  <script defer src="src/platform.js"></script>
+  <script defer src="src/progress.js"></script>
+  <script defer src="src/audio.js"></script>
+  <script defer src="src/music.js"></script>
+  <script defer src="src/flow.js"></script>
+  <script defer src="src/sprites.js"></script>
+  <script defer src="src/round.js"></script>
+  <script defer src="src/modes.js"></script>
+  <script defer src="src/art.js"></script>
+  <script defer src="src/combo.js"></script>
+  <script defer src="src/special.js"></script>
+  <script defer src="src/backgrounds.js"></script>
+  <script defer src="src/depth.js"></script>
+  <script defer src="src/ambient.js"></script>
+  <script defer src="src/scenery.js"></script>
+  <script defer src="src/menu-motion.js"></script>
+  <script defer src="src/main.js"></script>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 22V3m0 1C10-2 14 9 21 3v11c-7 6-11-5-16 1"/></symbol>
+    <symbol id="i-loop" viewBox="0 0 24 24"><path d="M12 12C8 5 2 5 2 12s6 7 10 0 10-7 10 0-6 7-10 0Z" stroke-width="2.8"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17V6L20 3v12M9 9l11-3"/><g fill="currentColor"><ellipse cx="6" cy="18" rx="3" ry="2.25"/><ellipse cx="17" cy="16" rx="3" ry="2.25"/></g></symbol>
+    <symbol id="i-cup" viewBox="0 0 48 48"><path d="M12 9H4Q4 24 17 24M35 9H44Q44 24 31 24" stroke-width="3"/><path fill="#ffb629" d="M21 25H27V36L35 39V42H13V39L21 36Z"/><path fill="#ffda42" d="M10 5H38L36 16Q34 28 24 30Q14 28 12 16Z"/><path d="M15 8L17 17" stroke="#fff9cd" stroke-width="3"/><path d="M24 10L26 14L31 15L27 19L28 23L24 21L20 23L21 18L17 15L22 14Z" fill="#fff3ba" stroke="#e29416" stroke-width="1.3"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 1.5l3.2 6.7 7.3 1-5.3 5.2 1.3 7.3-6.5-3.5-6.5 3.5 1.3-7.3-5.3-5.2 7.3-1z" stroke-width="1.7"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3" stroke-width="3"/><rect x="4" y="10" width="16" height="11" rx="3" fill="currentColor"/><path d="M12 14v3" stroke="white"/></symbol>
+    <symbol id="i-modern" viewBox="0 0 24 24"><path d="M3 16a9 9 0 1 1 18 0" stroke="var(--coral)" stroke-width="4"/><path d="M6 16a6 6 0 1 1 12 0" stroke="var(--gold)" stroke-width="3"/><path d="M9 16a3 3 0 1 1 6 0" stroke="var(--mint)" stroke-width="3"/><path d="M3 19h5m8 0h5" stroke-width="4"/></symbol>
+    <symbol id="i-retro" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" stroke="none" d="M7 1h10v3h3v3h2v9h-3v3h-5v2h2v3h-4v-3h-2v-2H5v-3H2V7h2V4h3zm0 5v3H5v3h3V9h3V6z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z" stroke-width="3" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="5"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" stroke-width="3"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19" stroke-width="3.2"/></symbol>
+    <symbol id="i-best" viewBox="0 0 24 24"><path d="M6 5H2q0 8 7 8M18 5h4q0 8-7 8M12 15v5M7 21h10"/><path d="M6 3h12v5q0 7-6 7T6 8z" fill="var(--gold)"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21C-8 9 5-2 12 6 19-2 32 9 12 21Z" stroke-width="1.6"/></symbol>
+    <symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-retry" viewBox="0 0 24 24"><path d="M5 10a8 8 0 1 1 1 7M5 4v6h6" stroke-width="3"/></symbol>
+  </defs>
+</svg>
+<canvas id="sky" aria-hidden="true"></canvas>
+<canvas id="fadeSky" aria-hidden="true" hidden></canvas>
+<canvas id="weather" aria-hidden="true"></canvas>
+<canvas id="decor" aria-hidden="true" hidden></canvas>
+<main id="app">
+  <div id="loading" role="status"><i></i><i></i><i></i></div>
+  <nav id="tools" hidden>
+    <button id="help" class="round" data-title="help">?</button>
+    <button id="music" class="round" data-icon="music"></button>
+    <button id="mute" class="round"></button>
+    <button id="pause" class="round" data-title="pause" data-icon="pause" hidden></button>
+  </nav>
+
+  <button id="studioOpen" class="round" hidden></button>
+  <dialog id="studio" class="panel dialog" aria-labelledby="studioTitle">
+    <header><h2 id="studioTitle"></h2><button id="studioClose" class="round">×</button></header>
+    <nav id="tabs"></nav>
+    <div id="bench"><canvas id="sampleSky"></canvas><canvas id="sampleFx"></canvas><canvas id="sampleBall"></canvas></div>
+    <p id="caption"></p>
+    <div id="choicesGrid"></div>
+  </dialog>
+  <dialog class="panel dialog" id="archive" aria-labelledby="archiveTitle">
+    <header><h2 id="archiveTitle"></h2><button class="round" id="archiveClose">×</button></header>
+    <label id="jump"><span></span><input id="pickDay" type="date"></label>
+    <div id="days"></div>
+    <div class="actions"><button id="older" class="secondary"></button><button id="newer" class="secondary"></button></div>
+  </dialog>
+  <section id="menu" hidden>
+    <h1><canvas id="brand" role="img" aria-label="Balloon Pop: Modern &amp; Retro"></canvas></h1>
+    <div id="journey" hidden>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M12 75 C23 84 19 39 31 44 S40 72 50 64 S59 29 69 34 S80 19 88 23" />
+      </svg>
+    </div>
+    <div class="panel choose">
+      <div class="toggle" id="modes">
+        <button id="campaign"><i data-icon="flag"></i><span data-text="campaign"></span></button>
+        <button id="endless"><i data-icon="loop"></i><span data-text="endless"></span></button>
+        <button id="daily"></button><button id="zen">Zen</button>
+      </div>
+      <div id="extra" hidden></div>
+      <div id="tour">
+      <div id="worldNav">
+        <button id="prev" data-title="previous" data-icon="next"></button>
+        <div aria-live="polite">
+          <h3 id="worldNum"></h3>
+          <h2 id="worldName"></h2>
+        </div>
+        <button id="forward" data-title="forward" data-icon="next"></button>
+      </div>
+      <div class="progress">
+        <span class="medal"><i data-icon="star"></i><b id="total"></b></span>
+        <div class="progressTrack"><div id="fill"></div><i></i></div>
+        <span id="access"></span>
+      </div>
+      <div id="levels"></div>
+      <button id="target" data-title="goals">
+        <span id="objective"></span><span class="spacer"></span>
+        <i data-icon="time"></i><span id="length"></span><i data-icon="next"></i>
+      </button>
+      </div>
+      <div id="marathon" hidden>
+        <div class="trophy">
+          <i data-icon="cup"></i>
+          <div><h3 data-text="personal"></h3><b id="highScore"></b></div>
+        </div>
+        <div class="rules"><span><i data-icon="heart"></i><b data-text="three"></b></span>
+          <span><i data-icon="time"></i><b data-text="seconds"></b></span></div>
+        <p data-text="penalty"></p>
+        <button id="waveHelp"><span data-text="eventsTitle"></span><i data-icon="next"></i></button>
+        <div id="testWave" hidden>
+          <button id="wavePrev" data-icon="next" data-title="wavePrev"></button>
+          <span id="wavePick"></span>
+          <button id="waveNext" data-icon="next" data-title="waveNext"></button>
+        </div>
+      </div>
+      <div class="choices">
+        <div class="setting">
+          <h3 data-text="theme"></h3>
+          <div class="toggle" id="theme">
+            <button data-theme="modern"><i data-icon="modern"></i><span data-text="modern"></span></button>
+            <button data-theme="retro"><i data-icon="retro"></i><span data-text="retro"></span></button>
+          </div>
+        </div>
+      </div>
+      <label class="backdrop"><span id="backdropName"></span>
+        <input id="backdrop" type="range" min="0" max="2" step="1">
+      </label>
+      <button class="primary" id="play"></button>
+    </div>
+  </section>
+
+  <section id="arena" hidden>
+    <div id="hud">
+      <div id="stats">
+        <span id="number"></span>
+        <b id="mission"></b>
+        <span id="earned"></span>
+        <span id="rush" data-text="finale" hidden></span>
+      </div>
+      <div id="status">
+        <span id="hearts"></span>
+        <span id="activity"><b id="points"></b><span id="combo"></span><b id="gust"></b></span>
+        <span id="time"><i data-icon="time"></i><b id="timer"></b></span>
+      </div>
+      <div id="meter"><div></div></div>
+    </div>
+    <div id="notices"><span id="sceneName" hidden></span><span id="notice" hidden></span><span id="slow" hidden></span></div>
+    <canvas id="field"></canvas>
+    <canvas id="rewardFx" aria-hidden="true" hidden></canvas>
+    <div id="hint" hidden></div>
+  </section>
+
+  <div id="overlay" hidden>
+    <section class="panel dialog" id="helpCard" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
+      <button class="round small" id="close" data-title="close" data-icon="close"></button>
+      <h2 data-text="help" id="helpTitle"></h2>
+      <p id="method" data-text="tapHelp"></p>
+      <div id="types"></div>
+      <p id="feature" data-text="streak"></p>
+      <p id="tip" data-text="tip"></p>
+      <div class="targets"></div>
+      <button class="primary" id="ok" data-text="done"></button>
+    </section>
+    <section class="panel dialog" id="pauseCard" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" hidden>
+      <h3 id="pausedLevel"></h3>
+      <h2 data-text="pause" id="pauseTitle"></h2><p id="pauseTip"></p>
+      <div class="targets"></div>
+      <button id="resume" class="primary"><i data-icon="play"></i><span data-text="resume"></span></button>
+      <button id="leave" class="secondary" data-text="home"></button>
+    </section>
+    <section class="panel dialog" id="resultCard" role="dialog" aria-modal="true" aria-labelledby="resultTitle" hidden>
+      <h3 id="resultLevel"></h3>
+      <h2 id="resultTitle"></h2>
+      <div id="resultStars"></div>
+      <div id="resultScore"></div>
+      <p id="summary"></p>
+      <div class="targets"></div>
+      <button id="rewards"></button>
+      <button id="next" class="primary"><i data-icon="play"></i><span data-text="next"></span></button>
+      <div class="actions">
+        <button id="retry" class="secondary"><i data-icon="retry"></i><span data-text="retry"></span></button>
+        <button id="back" class="secondary" data-text="home"></button>
+      </div>
+    </section>
+  </div>
+  <div id="storageNote" role="status" hidden></div>
+</main>
+</body>
+</html>
