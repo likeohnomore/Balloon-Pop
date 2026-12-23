@@ -551,8 +551,12 @@ BalloonPop.Art = (() => {
         if(b.type!=='normal')BalloonPop.Special.impact(c,b,age,retro);
       }
       for(const b of g.balls)trail(c,b,retro,g.combo>=20);
-      for (const b of g.balls) if(!BalloonPop.Round.foreground(b.type))drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);
-      for (const b of g.balls) if(BalloonPop.Round.foreground(b.type))drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);
+      for(const b of g.balls)if(!g.front(b)){
+        if(g.precision&&b.type==='normal')c.globalAlpha=.48;
+        drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);
+        c.globalAlpha=1;
+      }
+      for (const b of g.balls) if(g.front(b))drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);
       for(const w of g.waves)if(w.delay>0&&w.ghost)ripple(c,w,retro,this.skin);
       towers(c,g,retro);
       if(g.wind){

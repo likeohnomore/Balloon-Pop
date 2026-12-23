@@ -12,7 +12,7 @@ BalloonPop.Modes=(()=>{
     ['Великаны и крохи','Размеры шаров чередуются.','Big and small','Alternating balloon sizes.',3800,3],
     ['Разгон','Скорость растёт до конца раунда.','Acceleration','Balloons accelerate throughout the round.',3900,2],
     ['Фестиваль','Много шаров, ни одной бомбы.','Festival','A dense stream without bombs.',6900,4],
-    ['Последний шанс','Одна жизнь. Берегитесь бомб!','Last chance','One life. Avoid bombs!',3500,0]
+    ['Последний шанс','Сложное испытание. Всего одна жизнь!','Last chance','Hard challenge. Only one life!',3500,0]
   ];
   function challenge(day){
     const kind=(day+3)%7;

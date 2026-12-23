@@ -13,7 +13,7 @@ BalloonPop.Round = (() => {
     static thresholds=stages;
     constructor(level,sound,random=Math.random) {
       Object.assign(this,{level,sound,random,w:400,h:H,scale:1,
-        score:0,combo:0,lives:3,time:levels[level].duration,slow:0,shake:0,
+        missionRules:true,challenge:null,score:0,combo:0,lives:3,time:levels[level].duration,slow:0,shake:0,
         emptyHits:0,bestBolt:0,bombHits:0,bestBurst:0,festival:0,stageAt:-20,wave:0,misses:0,recordTarget:0,recordAt:-20,lifeAt:-20,
         speeds:[],groups:0,nextGroup:3.6,windOffset:0,spawned:0,spawnIn:0,nextPulse:PULSE_TIMES[0]+random()*1.5,
         bag:[], balls:[],bursts:[],particles:[],labels:[],waves:[],
@@ -36,6 +36,30 @@ BalloonPop.Round = (() => {
       if(this.special==='festival'){
         for(const b of this.balls)if(b.type==='bomb'){b.type='gold';b.color='#ffbd15';}
       }
+    }
+    get campaign(){return !this.wave&&!this.daily&&!this.zen;}
+    get precision(){return this.missionRules&&this.config.task==='gold';}
+    get manual(){return this.missionRules&&this.config.task==='chain';}
+    front(b){return Round.foreground(b.type)||(this.precision&&b.type==='gold');}
+    breakStreak(){
+      this.combo=0;
+      if(this.challenge?.kind==='clean')this.challenge.now=0;
+    }
+    // A chain is one gesture. Never apply its overflow to a newly unlocked task.
+    progressExtra(points,pops){
+      if(!this.campaign||!this.missionRules)return;
+      const task=this.challenge;
+      if(task){
+        task.now+=task.kind==='points'?points:task.kind==='pops'?pops:1;
+        task.best=Math.max(task.best,task.now);
+      }else if(this.earned===5){
+        const [kind,goal]=this.config.extra;
+        this.challenge={kind,goal,now:0,best:0};
+      }
+    }
+    get mastered(){
+      const task=this.challenge;
+      return !!task&&task.best>=task.goal&&this.earned===5;
     }
     get config(){return this._waveConfig||levels[this.level];}
     get special(){return this.wave&&this.elapsed<Flow.bonusTime?this.config.event:'';}
@@ -92,9 +116,11 @@ BalloonPop.Round = (() => {
       // Квоты на каждые 12 шаров исключают задания, зависимые от случайной удачи.
       const {world,task,cold,night}=this.config;
       const bag=[], put=(type,n)=>{for(let i=0;i<n;i++)bag.push(type);};
-      put('bomb',this.wave?this.config.bombs:worlds[world].bombs);
+      // Ease the transition to two bombs per bag in the first city final.
+      const ease=!this.wave&&this.level===14&&Math.floor((this.spawned-2)/12)%2===0;
+      put('bomb',this.wave?this.config.bombs:ease?1:worlds[world].bombs);
       put('gold',task==='gold'?4:task==='bonus'?3:2);
-      put('ice',['ice','slowPop','bonus'].includes(task)?3:1);
+      if(!this.precision)put('ice',['ice','slowPop','bonus'].includes(task)?3:1);
       if(cold)put('frozen',task==='frozen'?4:2);
       if(night)put('neon',task==='neon'?4:2);
       while(bag.length<12)bag.push('normal');
@@ -115,7 +141,7 @@ BalloonPop.Round = (() => {
         case 'glacier':return ['frozen','normal','frozen','ice'][n%4];
         case 'festival':return ['normal','neon','normal','gold','normal'][n%5];
       }
-      if(n<2)return 'normal';
+      if(n<2)return this.precision&&n===0?'gold':'normal';
       if(!this.bag.length)this.refill();
       return this.bag.pop();
     }
@@ -193,17 +219,23 @@ BalloonPop.Round = (() => {
         if(!this.visible(b))continue;
         // Молния рисуется поверх соседей. Касание её корпуса не заденет
         // цель, которую тот перекрывает в плотной финальной волне.
-        if(Round.foreground(b.type)&&d<=1){hit=i;break;}
+        if(this.front(b)&&d<=1){hit=i;break;}
         // A visible body takes priority over an enlarged touch margin.
+        if(this.campaign&&b.type==='bomb'&&d>1)continue;
         if(nearest>1&&d<nearest){hit=i;nearest=d;}
       }
       if(hit>=0)this.pop(hit);
       else if(!this.bursts.some(p=>p.age<0&&Math.hypot(x-p.b.x,y-p.b.y)<=p.b.r)){
-        this.emptyHits++;this.combo=0;
+        this.emptyHits++;this.breakStreak();
       }
     }
     pop(index){
       const first=this.balls[index];
+      if(this.precision&&first.type!=='gold'&&first.type!=='bomb'){
+        this.emptyHits++;this.breakStreak();
+        if(!this.labels.some(l=>l.miss))this.labels.push({x:first.x,y:clamp(first.y,65,H-32),delay:0,life:.55,text:'★ ?',bad:true,miss:true});
+        return;
+      }
       if(first.shell){
         first.shell=false;
         this.crack(first,0);
@@ -284,7 +316,8 @@ BalloonPop.Round = (() => {
       const before=this.score;
       const interval=Math.min(.045,.42/queue.length);
       const beforeStage=this.stage;
-      queue.forEach((b,i)=>this.award(b,times.get(b)??i*interval,queue.length===1,times.has(b)));
+      queue.forEach((b,i)=>this.award(b,times.get(b)??i*interval,queue.length===1,times.has(b),i===0));
+      if(first.type!=='bomb')this.progressExtra(this.score-before,queue.length);
       // A cascade can cross more than one threshold. Celebrate only the highest.
       if(this.stage>beforeStage){
         this.stageAt=this.clock+lastStrike;
@@ -305,15 +338,17 @@ BalloonPop.Round = (() => {
       for(let i=0;i<9;i++)this.particles.push({x:b.x,y:b.y,vx:Math.cos(i*.7)*190,
         vy:Math.sin(i*.7)*190,life:.30,color:'#ddffff',r:5,delay});
     }
-    award(b,delay,single,waiting=false){
+    award(b,delay,single,waiting=false,direct=true){
       if(b.shell)this.crack(b,delay,!single);
       const bad=b.type==='bomb';
       let label,gained=false;
       if(bad){
-        this.bombHits++;this.lives--;this.lifeAt=this.clock;this.combo=0;this.shake=.21;label='−1';
+        this.lastLoss='bomb';this.bombHits++;this.lives--;this.lifeAt=this.clock;this.breakStreak();this.shake=.21;label='−1';
       }else{
-        this.combo++;
-        if(this.combo===50||this.combo===100)this.festival=3;
+        if(!this.manual||direct){
+          this.combo++;
+          if(this.combo===50||this.combo===100)this.festival=3;
+        }
         const n=this.counters;
         n.pops++;n.chain=Math.max(n.chain,this.combo);
         if(Object.prototype.hasOwnProperty.call(n,b.type))n[b.type]++;
@@ -349,7 +384,7 @@ BalloonPop.Round = (() => {
 
     emit(dt){
       this.spawnIn-=dt*(this.finale?1.45:1);
-      if(this.elapsed>=this.nextPulse)this.spawnPulse();
+      if(!this.precision&&this.elapsed>=this.nextPulse)this.spawnPulse();
       if(this.elapsed>=this.nextGroup && this.time>2.7 && this.special!=='storm'){
         Flow.group(this);
         this.nextGroup+=this.wave?Math.max(4.4,8.5-this.wave*.23):8.5;
@@ -361,7 +396,7 @@ BalloonPop.Round = (() => {
       if(this.ended)return;
       const previous=this.elapsed;
       if(!this.zen)this.time=Math.max(0,this.time-dt);
-      if(!this.zen&&!this.daily)for(const [at,type] of [[11,'bolt'],[25,'heart']]){
+      if(!this.precision&&!this.zen&&!this.daily)for(const [at,type] of [[11,'bolt'],[25,'heart']]){
         if(previous>=at||this.elapsed<at||(type==='heart'&&this.wave&&this.wave%3!==1))continue;
         const b=this.ball(type,this.w*(type==='bolt' ? .43:.57),H+32);
         Object.assign(b,{color:type==='bolt'?Round.powers.bolt:'#ee2265',r:32*this.scale,vy:130});
@@ -391,9 +426,9 @@ BalloonPop.Round = (() => {
         Flow.flex(b,b.x-ox,b.y-oy,dt,gust);
         if(b.y< -b.r){
           this.balls.splice(i,1);
-          if(b.type!=='bomb')this.combo=0;
+          if(b.type!=='bomb'&&!this.manual&&(!this.precision||b.type==='gold'))this.combo=0;
           if(this.wave&&b.type==='normal'&&++this.misses===5){
-            this.misses=0;this.lives--;this.lifeAt=this.clock;this.shake=.17;
+            this.lastLoss='escape';this.misses=0;this.lives--;this.lifeAt=this.clock;this.shake=.17;
             this.sound('lost',0);
             if(!this.lives)return;
           }
@@ -430,10 +465,20 @@ BalloonPop.Round = (() => {
          !Array.isArray(s.bag)||s.bag.length>12||!s.bag.every(v=>Object.prototype.hasOwnProperty.call(points,v))||
          !counters.every(k=>Number.isSafeInteger(s.counters?.[k])&&s.counters[k]>=0&&(s.wave||s.counters[k]<500)))return null;
       const game=s.wave?Round.endless(sound,s.recordTarget,Math.random,s.wave):new Round(s.level,sound);
+      // In-flight pre-12.01 gold/chain rounds finish under their original rules.
+      s={...s,missionRules:s.missionRules??!['gold','chain'].includes(game.config.task),challenge:s.challenge??null};
+      if(typeof s.missionRules!=='boolean')return null;
+      if(s.challenge!==null){
+        const {kind,goal,now,best}=s.challenge;
+        const expected=levels[s.level].extra;
+        if(s.wave||!s.missionRules||kind!==expected[0]||goal!==expected[1]||!Number.isSafeInteger(now)||now<0||
+          !Number.isSafeInteger(best)||best<now||best>50000)return null;
+      }
       for(const key of Object.keys(game.snapshot())){
         if(typeof game[key]==='number'&&!Number.isFinite(s[key]))return null;
         game[key]=s[key];
       }
+      if(game.challenge&&game.earned!==5)return null;
       const valid=(o,keys)=>o&&keys.every(k=>Number.isFinite(o[k]))&&o.r>0&&o.r<100;
       if(!s.balls.every(b=>valid(b,['x','y','r','vy','amp','phase','base','bend','dir'])&&Flow.tracks.includes(b.route)&&
          (!b.pull||['x','y','left'].every(k=>Number.isFinite(b.pull[k])))&&typeof b.shell==='boolean'&&Object.prototype.hasOwnProperty.call(points,b.type)&&typeof b.color==='string'))return null;

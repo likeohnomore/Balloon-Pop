@@ -14,6 +14,10 @@ BalloonPop.Progress = (() => {
     },0));
     return {
       tap,
+      trials:levels.map((_,i)=>{
+        const trial=raw?.trials?.[i],best=trial?.best;
+        return {best:Number.isSafeInteger(best)&&best>0&&best<=50000?best:0,done:trial?.done===true};
+      }),
       material:Number.isInteger(raw?.material)?raw.material:0,
       effect:Number.isInteger(raw?.effect)?raw.effect:0,
       views:worlds.map((_,i)=>Number.isInteger(raw?.views?.[i])&&raw.views[i]>=0&&raw.views[i]<=5?raw.views[i]:-1),
@@ -32,6 +36,10 @@ BalloonPop.Progress = (() => {
     const data = clean(b.modified > a.modified ? b : a);
     for(const k of featKeys)data.feats[k]=Math.max(a.feats[k],b.feats[k]);
     data.tap = levels.map((_, i) => Math.max(a.tap[i], b.tap[i]));
+    data.trials=levels.map((_,i)=>({
+      best:Math.max(a.trials[i].best,b.trials[i].best),
+      done:a.trials[i].done||b.trials[i].done
+    }));
     data.bestRun=Math.max(a.bestRun,b.bestRun);
     return data;
   }
@@ -159,12 +167,18 @@ BalloonPop.Progress = (() => {
       this.data.bestRun=score;
       this.save(true);
     }
-    finish(i, score) {
-      const record = score > this.records[i];
-      if (record) {
-        this.records[i] = score;
-        this.save(true);
-      }
+    // Old gold/chain scores still unlock stars. Compare like-for-like on new attempts.
+    best(i){
+      return ['gold','chain'].includes(levels[i].task)?this.data.trials[i].best:this.records[i];
+    }
+    finish(i,score,mastered=false,modernRules=true) {
+      const trial=this.data.trials[i];
+      const record=score>(modernRules?this.best(i):this.records[i]);
+      const changed=record||score>this.records[i]||(mastered&&!trial.done);
+      this.records[i]=Math.max(score,this.records[i]);
+      if(modernRules)trial.best=Math.max(score,trial.best);
+      if(mastered)trial.done=true;
+      if(changed)this.save(true);
       this.store(null, '.round');
       return record;
     }
