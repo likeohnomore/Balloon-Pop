@@ -38,7 +38,7 @@ BalloonPop.Scenery = (() => {
       if(!this.active)return;
       if(this.last===null)this.last=now;
       const dt=now-this.last;
-      if(dt>=(this.illustrated&&!this.stage?60:32)) {
+      if(dt>=(this.busy?100:this.illustrated&&!this.stage?60:32)) {
         this.clock+=Math.min(.1,dt/1000);
         this.last=now;
         this.animate();
@@ -54,8 +54,9 @@ BalloonPop.Scenery = (() => {
       const {width:w,height:h}=this.base.getBoundingClientRect();
       if(!w||!h)return;
       const s=Math.max(.43,Math.min(w/580,h/740,1.8));
-      const ratio=retro?1/Math.max(2,Math.round(4*s)):Math.min(devicePixelRatio||1,2,2600/w);
       for(const canvas of [this.base,this.fx]){
+        const ratio=retro?1/Math.max(2,Math.round(4*s)):
+          Math.min(devicePixelRatio||1,canvas===this.fx&&!menu?1.25:2,2600/w,Math.sqrt(2200000/(w*h)));
         canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
         const c=canvas.getContext('2d');c.scale(canvas.width/w,canvas.height/h);c.lineCap=c.lineJoin='round';
       }

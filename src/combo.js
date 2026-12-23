@@ -10,7 +10,10 @@ BalloonPop.Combo=(()=>{
     const next=BalloonPop.Round.thresholds[stage];
     const start=BalloonPop.Round.thresholds[stage-1]||0;
     if(el.dataset.rank!==String(stage))el.dataset.rank=stage;
-    el.style.setProperty('--charge',((next?(n-start)/(next-start):1)*100)+'%');
+    if(el._combo!==n){
+      el._combo=n;
+      el.style.setProperty('--charge',((next?(n-start)/(next-start):1)*100)+'%');
+    }
     const title=stage?t.stages[stage]+' · '+n+(next?' / '+next:''):'';
     if(el.title!==title)el.title=title;
     const pulse=g.clock-g.stageAt;

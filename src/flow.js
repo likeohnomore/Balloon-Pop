@@ -10,6 +10,10 @@ BalloonPop.Flow=(()=>{
   // Weak keys keep motion out of saves, collision checks and the spawn RNG.
   const poses=new WeakMap();
   function pose(b){return poses.get(b);}
+  function spring(j,target,k,drag,h){
+    j.v+=((target-j.value)*k-j.v*drag)*h;
+    j.value+=j.v*h;
+  }
   function flex(b,dx,dy,dt,wind){
     if(!(dt>0))return;
     let p=poses.get(b);
@@ -20,20 +24,16 @@ BalloonPop.Flow=(()=>{
     }
     const vx=clamp(dx/dt,-420,420),rise=clamp(-dy/dt,0,490);
     const n=Math.ceil(Math.min(dt,.1)*120),h=Math.min(dt,.1)/n;
-    const spring=(j,target,k,drag)=>{
-      j.v+=((target-j.value)*k-j.v*drag)*h;
-      j.value+=j.v*h;
-    };
     const flow=clamp(wind*.26-vx*.002,-.76,.76);
     const lean=clamp(vx*.0012,-.25,.25)+.032*Math.sin(b.phase);
     const stretch=clamp((rise-145)*.00023,-.025,.062);
     for(let i=0;i<n;i++){
-      spring(p.lean,lean,120,15);
-      spring(p.stretch,stretch,210,18);
+      spring(p.lean,lean,120,15,h);
+      spring(p.stretch,stretch,210,18,h);
       let angle=-p.lean.value;
       for(let j=0;j<p.links.length;j++){
         const wave=.21*Math.sin(2.2*b.phase-.86*j);
-        spring(p.links[j],.64*angle+.36*(flow+wave),220,21);
+        spring(p.links[j],.64*angle+.36*(flow+wave),220,21,h);
         angle=p.links[j].value;
       }
     }

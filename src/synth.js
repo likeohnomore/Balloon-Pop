@@ -1,4 +1,4 @@
-BalloonPop.Synth=(()=>{
+(function synth(game){
 const rate=44100, scores=[[0],[0,.17,.34,.51,.68,.85],[0,.122,.216,.29,.35,.406,.46,.51,.56]];
 function render(style,scene,index=0,size=1){
  const times=scores[scene],out=new Float32Array(Math.ceil((times.at(-1)+.46)*rate));
@@ -32,5 +32,21 @@ function render(style,scene,index=0,size=1){
  return out.map(x=>Math.tanh(x));
 }
 
-return {rate,render,scores};
-})();
+function sample(key){
+  const style=Math.floor(key/9),i=key%9;
+  return render(style,0,i,[1,.79,1.15,.88,1.04,.81,1.13,.91,.78][i])
+    .slice(0,Math.round(rate*[.19,.25,.44][style]));
+}
+if(game){
+  game.Synth={rate,render,scores,sample,workerSource:()=> '('+synth.toString()+')(null);'};
+  return;
+}
+// The same module runs as a short-lived worker, with no AudioContext.
+self.onmessage=({data})=>{
+  for(const key of data){
+    const samples=sample(key);
+    self.postMessage({key,samples},[samples.buffer]);
+  }
+  self.close();
+};
+})(typeof BalloonPop==='undefined'?null:BalloonPop);

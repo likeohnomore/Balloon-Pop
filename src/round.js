@@ -1,6 +1,13 @@
 BalloonPop.Round = (() => {
   'use strict';
   const {levels,worlds,stars,Flow} = BalloonPop;
+  // Update effect lists in place. These objects never participate in hit testing.
+  function retain(list,active){
+    let out=0;
+    for(let i=0;i<list.length;i++)if(active(list[i]))list[out++]=list[i];
+    list.length=out;
+  }
+  const visibleBurst=b=>b.age<.5,alive=item=>item.life>0;
   const colors=['#ff436e','#388cff','#a16aff','#0ecaa4','#ff8843'];
   const points={normal:10, gold:50, ice:20, bomb:0, neon:30, frozen:25, bolt:50,heart:20,pulse:30, vortex:20, rocket:30, rainbow:30};
   const stages=Object.freeze([5,10,20,35,50,100,150]);
@@ -255,9 +262,14 @@ BalloonPop.Round = (() => {
           const start=Math.min(.35,indexInChain*.035);
           let hop=0;
           while(pool.length){
-            const distance=b=>Math.hypot(from.x-b.x,from.y-b.y);
-            const next=pool.reduce((a,b)=>distance(a)<=distance(b)?a:b);
-            pool.splice(pool.indexOf(next),1);
+            // Stable ties follow drawing order. Squared distances need no square root.
+            let index=0,nearest=Infinity;
+            for(let j=0;j<pool.length;j++){
+              const dx=from.x-pool[j].x,dy=from.y-pool[j].y,d=dx*dx+dy*dy;
+              if(d<nearest){nearest=d;index=j;}
+            }
+            const next=pool[index];
+            pool.splice(index,1);
             hop++;
             const delay=start+hop*dt;
             lastStrike=Math.max(lastStrike,delay);
@@ -273,14 +285,14 @@ BalloonPop.Round = (() => {
           break;
         }
         if(!Round.powers[source.type])continue;
-        const distance=b=>Math.hypot(source.x-b.x,source.y-b.y);
-        const visible=this.balls.filter(b=>b.type!=='bomb'&&this.visible(b))
-          .sort((a,b)=>distance(a)-distance(b));
+        const distance=b=>(source.x-b.x)**2+(source.y-b.y)**2;
+        const visible=this.balls.filter(b=>b.type!=='bomb'&&this.visible(b));
+        visible.sort((a,b)=>distance(a)-distance(b));
         let near=visible.filter(b=>!seen.has(b));
         const wave={x:source.x,y:source.y,r:this.radius,life:.46,type:source.type,delay:Math.min(.35,indexInChain*.035)};
         switch(source.type){
           case 'pulse':
-            near=near.filter(b=>distance(b)<=this.radius);
+            near=near.filter(b=>distance(b)<=this.radius**2);
             break;
           case 'rocket':
             near=near.slice(0,3);
@@ -292,7 +304,7 @@ BalloonPop.Round = (() => {
           }
           case 'vortex':
             wave.r*=source===first?1.8:1;
-            near=near.filter(b=>distance(b)<=wave.r);
+            near=near.filter(b=>distance(b)<=wave.r**2);
             if(source===first){
               // A manual pull leaves the blast available for a second tap.
               for(const b of near)b.pull={x:source.x,y:source.y,left:1.55};
@@ -335,7 +347,8 @@ BalloonPop.Round = (() => {
     }
     crack(b,delay,chain=false){
       this.sound('crack',this.combo,delay,chain?2:0);
-      for(let i=0;i<9;i++)this.particles.push({x:b.x,y:b.y,vx:Math.cos(i*.7)*190,
+      const fragments=chain?2:9;
+      for(let i=0;i<fragments&&this.particles.length<128;i++)this.particles.push({x:b.x,y:b.y,vx:Math.cos(i*.7)*190,
         vy:Math.sin(i*.7)*190,life:.30,color:'#ddffff',r:5,delay});
     }
     award(b,delay,single,waiting=false,direct=true){
@@ -371,11 +384,13 @@ BalloonPop.Round = (() => {
     }
     spray(b,delay,bad,gained=false){
       this.bursts.push({b,age:-delay,gained});
+      // Every balloon gets its own burst. Only decorative shrapnel shares a budget.
+      const count=Math.min(128-this.particles.length,this.bursts.length>24?1:this.bursts.length>10?2:5);
       // Consume the same random draws as Rev_07 so visuals do not change gameplay.
       for (let i = 0; i < 13; i++) {
         const a = i * 2.4, speed = 80 + this.random() * 130;
         const life=.23+this.random()*.16,r=2.5+this.random()*3;
-        if(i>=5)continue;
+        if(i>=count)continue;
         const k=this.zen ? .65:1;
         this.particles.push({x:b.x,y:b.y,vx:Math.cos(a)*speed*k,vy:Math.sin(a)*speed*k,
           delay:delay+(bad?0:.075),life,color:bad?'#ff455e':b.color,r,normal:b.type==='normal'});
@@ -435,9 +450,9 @@ BalloonPop.Round = (() => {
         }
       }
       for(const burst of this.bursts)burst.age+=dt;
-      this.bursts=this.bursts.filter(burst=>burst.age<.5);
+      retain(this.bursts,visibleBurst);
       for(const w of this.waves){if(w.delay>0)w.delay-=dt;else w.life-=dt;}
-      this.waves=this.waves.filter(w=>w.life>0);
+      retain(this.waves,alive);
       for (const p of this.particles) {
         if(p.delay>0){p.delay-=dt;continue;}
         p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 295 * dt; p.life -= dt;
@@ -446,8 +461,7 @@ BalloonPop.Round = (() => {
         if(l.delay>0){l.delay-=dt;continue;}
         l.life -= dt; l.y -= 73 * dt;
       }
-      this.particles = this.particles.filter(p => p.life > 0);
-      this.labels = this.labels.filter(l => l.life > 0);
+      retain(this.particles,alive);retain(this.labels,alive);
     }
 
     snapshot(){

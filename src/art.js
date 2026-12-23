@@ -6,8 +6,14 @@ BalloonPop.Art = (() => {
   const circle = (c, x, y, r, color) => {
     c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = color; c.fill();
   };
+  // Most contours are shared between every balloon and frame. Bound dynamic paths.
+  const outlines=new Map();
   function path(c, d, fill, stroke, width = 1) {
-    const p = new Path2D(d);
+    let p=outlines.get(d);
+    if(!p){
+      p=new Path2D(d);
+      if(outlines.size<128)outlines.set(d,p);
+    }
     if (fill) { c.fillStyle = fill; c.fill(p, 'evenodd'); }
     if (stroke) { c.lineWidth = width; c.strokeStyle = stroke; c.stroke(p); }
   }
@@ -16,12 +22,12 @@ BalloonPop.Art = (() => {
     colors.forEach((v,i) => g.addColorStop(i / (colors.length-1), v));
     return g;
   }
-  function context(canvas) {
+  function context(canvas,limit=2.5,pixels=Infinity) {
     const {width:w, height:h} = canvas.getBoundingClientRect();
-    const dpr = Math.min(2.5, window.devicePixelRatio || 1, 3200 / Math.max(1,w));
+    const dpr=Math.min(limit,window.devicePixelRatio||1,3200/Math.max(1,w),Math.sqrt(pixels/Math.max(1,w*h)));
     canvas.width = Math.max(1,Math.round(w*dpr)); canvas.height = Math.max(1,Math.round(h*dpr));
     const c = canvas.getContext('2d');
-    c.scale(dpr,dpr); c.lineCap = c.lineJoin = 'round';
+    c.setTransform(canvas.width/(w||1),0,0,canvas.height/(h||1),0,0); c.lineCap = c.lineJoin = 'round';
     return {c,w,h};
   }
   function sparkle(c,x,y,size,color='#fff') {
@@ -368,7 +374,35 @@ BalloonPop.Art = (() => {
     c.restore();
   }
 
-  function pop(c,b,age,retro,skin,zen){
+  // Share the paint of static bodies during dense scenes. Keep posture,
+  // strings and the position of every live target independent.
+  const frozenPaint=new Map();
+  function still(c,b,retro,skin,tail){
+    const key=Number(retro)+'/'+skin+'/'+b.type+'/'+b.color;
+    let tile=frozenPaint.get(key);
+    if(!tile){
+      tile=document.createElement('canvas');
+      tile.width=tile.height=160;
+      const brush=tile.getContext('2d');
+      brush.lineCap=brush.lineJoin='round';
+      drawBall(brush,{type:b.type,color:b.color,x:80,y:72,r:60,phase:0},retro,false,0,skin,true);
+      if(frozenPaint.size>=24)frozenPaint.delete(frozenPaint.keys().next().value);
+      frozenPaint.set(key,tile);
+    }
+    const p=BalloonPop.Flow.pose(b),k=b.r/60;
+    if(tail&&b.route)string(c,b,retro,p);
+    c.save();c.translate(b.x,b.y);
+    if(p&&!retro){
+      c.rotate(p.lean.value);
+      const sy=1+p.stretch.value;
+      c.scale(1/sy,sy);
+    }
+    if(retro)c.imageSmoothingEnabled=false;
+    c.drawImage(tile,-80*k,-72*k,160*k,160*k);
+    c.restore();
+  }
+
+  function pop(c,b,age,retro,skin,zen,compact=false){
     if(age<0||age>.48)return;
     const r=b.r;
     c.save();c.translate(b.x,b.y);
@@ -377,7 +411,8 @@ BalloonPop.Art = (() => {
       const size=u<.45?1-.36*u:.838+.54*(u-.45);
       c.scale(size,size*(1-.09*Math.sin(u*Math.PI)));
       c.translate(-b.x,-b.y);
-      drawBall(c,b,retro,false,0,skin,true);
+      if(compact)still(c,b,retro,skin,false);
+      else drawBall(c,b,retro,false,0,skin,true);
     }else{
       const u=Math.max(0,(age-.075)/.39);
       c.globalAlpha=(1-u)**2*(zen ? .55:.9);
@@ -385,7 +420,7 @@ BalloonPop.Art = (() => {
       c.strokeStyle=retro?lcd:'#fff';c.lineWidth=Math.max(1,r*.084*(1-u));
       if(retro)c.setLineDash([6,5]);
       c.beginPath();c.arc(0,0,radius,0,TAU);c.stroke();
-      if(!retro&&!reduced&&!zen&&age<.21){
+      if(!compact&&!retro&&!reduced&&!zen&&age<.21){
         for(let i=0;i<5;i++){
           c.rotate(TAU/5);c.beginPath();c.moveTo(0,radius*.79);c.lineTo(0,radius*1.14);c.stroke();
         }
@@ -527,7 +562,7 @@ BalloonPop.Art = (() => {
   class Field {
     constructor(el) { this.el=el; }
     size(round) {
-      const {c,w,h}=context(this.el);
+      const {c,w,h}=context(this.el,2,1100000);
       this.c=c; this.width=w; this.height=h;
       round.resize(w,h);
       c.scale(w/round.w,h/round.h);
@@ -545,15 +580,22 @@ BalloonPop.Art = (() => {
       }
       BalloonPop.Combo.backdrop(c,g,retro);
       BalloonPop.Special.backdrop(c,g,retro);
+      const dense=g.bursts.length>=14;
       for(const {b,age} of g.bursts){
-        if(age<0){drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);continue;}
-        if(b.type!=='bomb')pop(c,b,age,retro,this.skin,g.zen);
+        const compact=dense&&(b.type==='normal'||b.type==='gold');
+        if(age<0){
+          if(compact)still(c,b,retro,this.skin,true);
+          else drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);
+          continue;
+        }
+        if(b.type!=='bomb')pop(c,b,age,retro,this.skin,g.zen,compact);
         if(b.type!=='normal')BalloonPop.Special.impact(c,b,age,retro);
       }
       for(const b of g.balls)trail(c,b,retro,g.combo>=20);
       for(const b of g.balls)if(!g.front(b)){
         if(g.precision&&b.type==='normal')c.globalAlpha=.48;
-        drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);
+        if(g.balls.length>=24&&(b.type==='normal'||b.type==='gold'))still(c,b,retro,this.skin,true);
+        else drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);
         c.globalAlpha=1;
       }
       for (const b of g.balls) if(g.front(b))drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);
@@ -568,7 +610,10 @@ BalloonPop.Art = (() => {
         }
         c.restore();
       }
-      for (const w of g.waves)if(w.delay<=0)ripple(c,w,retro);
+      // In long lightning chains shorten only the fading trail behind the leading arc.
+      const crowded=g.waves.length>24;
+      for(const w of g.waves)if(w.delay<=0&&(!crowded||w.type!=='bolt'||w.life>.22))
+        ripple(c,w,retro);
       for (const p of g.particles) {
         if(p.delay>0)continue;
         c.globalAlpha=Math.min(1,p.life*3);
@@ -584,8 +629,9 @@ BalloonPop.Art = (() => {
         if(l.count){
           const text=this.cascade+' '+l.count+'  ·  '+l.text;
           c.save();
-          const scale=Math.min(1,g.w*.86/(c.measureText(text).width+26));
-          const half=(c.measureText(text).width/2+12)*scale;
+          const width=c.measureText(text).width;
+          const scale=Math.min(1,g.w*.86/(width+26));
+          const half=(width/2+12)*scale;
           c.translate(Math.max(half,Math.min(g.w-half,l.x)),Math.max(31*g.scale,l.y));
           c.scale(scale,scale);
           c.lineWidth=7*g.scale;

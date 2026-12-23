@@ -7,11 +7,25 @@ BalloonPop.backgrounds = (() => {
     let img = sheets.get(file);
     if (!img) {
       img = new Image();
-      sheets.set(file, img);
-      img.src = BalloonPop.inlineScenery?.[file] || 'src/backgrounds/' + file;
+      // Bound decoded sheets after rotating or browsing all three styles.
+      if(sheets.size>=2)sheets.delete(sheets.keys().next().value);
+      sheets.set(file,img);
+      img.decoding='async';
+      img.pending=true;
+      const ready=()=>{
+        img.pending=false;
+        for(const fn of img.waiters)fn();
+        img.waiters.clear();
+      };
+      img.waiters=new Set();
+      img.src=BalloonPop.inlineScenery?.[file]||'src/backgrounds/'+file;
+      if(img.decode)img.decode().then(ready,ready);
+      else img.onload=img.onerror=ready;
+    }else if(sheets.size>1){
+      sheets.delete(file);sheets.set(file,img);
     }
-    if (!img.complete) {
-      img.addEventListener('load', refresh, {once:true});
+    if(img.pending){
+      img.waiters.add(refresh);
       return false;
     }
     if (!img.naturalWidth) return false;

@@ -132,14 +132,56 @@ BalloonPop.Sound = class Sound {
     src.connect(filter);
     this.voice(src,filter,t,seconds,level,.001,bus);
   }
+  prepare(){
+    if(this.ready)return;
+    const bank=this.ready=new Map(),synth=BalloonPop.Synth;
+    // Prepare the selected chain first. Other styles stay available for the sound lab.
+    const keys=[];
+    for(const style of new Set([this.sounds[2],...this.sounds,0,1,2]))
+      for(let i=0;i<9;i++)keys.push(style*9+i);
+    const keep=(key,data)=>{if(!this.samples.has(key))bank.set(key,data);};
+    let worker,url;
+    const finish=()=>{
+      worker?.terminate();
+      if(url)URL.revokeObjectURL(url);
+    };
+    const fallback=()=>{
+      finish();
+      // A host can forbid workers. Never synthesize a whole chord on the input thread.
+      const idle=window.requestIdleCallback?.bind(window)||((fn)=>setTimeout(fn,32));
+      const next=()=>{
+        const key=keys.shift();
+        if(!bank.has(key)&&!this.samples.has(key))keep(key,synth.sample(key));
+        if(keys.length)idle(next);
+      };
+      idle(next);
+    };
+    try{
+      if(location.protocol==='file:'||document.documentElement.hasAttribute('data-playtest'))
+        url=URL.createObjectURL(new Blob([synth.workerSource()],{type:'text/javascript'}));
+      worker=new Worker(url||'src/synth.js');
+      worker.onerror=event=>{event.preventDefault();fallback();};
+      worker.onmessage=({data:{key,samples}})=>{
+        keep(key,samples);
+        if(key===keys[keys.length-1])finish();
+      };
+      worker.postMessage(keys);
+    }catch{fallback();}
+  }
   pop(t,style,index,level){
-    const {rate,render}=BalloonPop.Synth;
+    const {rate,sample}=BalloonPop.Synth;
     const key=style*9+index;
     if(!this.samples.has(key)){
-      const data=render(style,0,index,[1,.79,1.15,.88,1.04,.81,1.13,.91,.78][index]);
-      const frames=Math.round(rate*[.19,.25,.44][style]);
-      const buffer=this.ctx.createBuffer(1,frames,rate);
-      buffer.getChannelData(0).set(data.subarray(0,frames));
+      const data=this.ready?this.ready.get(key):sample(key);
+      // A tap immediately after startup still gets a short pop while the worker is busy.
+      if(!data){
+        this.hiss(t,1300,.035,level*.18);
+        this.tone(t,320,90,.085,level*.36);
+        return;
+      }
+      const buffer=this.ctx.createBuffer(1,data.length,rate);
+      buffer.getChannelData(0).set(data);
+      this.ready?.delete(key);
       this.samples.set(key,buffer);
     }
     const source=this.ctx.createBufferSource(),gain=this.ctx.createGain();
@@ -152,19 +194,21 @@ BalloonPop.Sound = class Sound {
   }
   // One gesture owns the lead. Schedule only sparse tails, even when two
   // cascades overlap or rocket arrivals come out of chronological order.
-  cascade(t,delay){
+  cascade(t,delay,pixel){
     if(!delay){
       this.chainNotes=0;
       this.busyUntil=Math.max(this.busyUntil,t+.45);
     }
+    if(delay&&this.chainNotes>=5)return false;
     this.echoes=this.echoes.filter(at=>at>this.ctx.currentTime-.08);
-    if(delay && (this.chainNotes>=5||this.echoes.some(at=>Math.abs(at-t)<.078)))return;
+    if(delay&&this.echoes.some(at=>Math.abs(at-t)<.078))return false;
     this.echoes.push(t);
     if(delay){
       const step=++this.chainNotes;
-      this.pop(t,this.sounds[2],step,.19-step*.015);
+      if(!pixel)this.pop(t,this.sounds[2],step,.19-step*.015);
       this.busyUntil=Math.max(this.busyUntil,t+.18);
     }
+    return true;
   }
   accent(t,stage){
     const patterns=[[],[12],[12,16],[12,19],[12,16,19],[12,19,24],[12,16,19,24],[12,19,24,28,31]];
@@ -212,10 +256,9 @@ BalloonPop.Sound = class Sound {
     const c=this.ctx;
     if(this.silent||!this.master||c.state==='closed'||this.voices.size>96)return;
     const t=c.currentTime+delay;
-    if(!retro&&scene===2){
-      if(type==='crack')return;
-      this.cascade(t,delay);
-      if(delay)return;
+    if(scene===2){
+      if(type==='crack'||!this.cascade(t,delay,retro))return;
+      if(delay&&!retro)return;
     }
     if(!retro&&type==='milestone')return this.accent(t,combo);
     // The result screen handles records together with other unlocks.

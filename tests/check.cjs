@@ -1,4 +1,4 @@
-// Запуск из Rev_12_01 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_12_02 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
@@ -1004,4 +1004,83 @@ test('Старые 12 звёзд и миры сохраняются, новые 
   assert.equal(q.best(3),22);assert.equal(q.count(3),5);assert.ok(q.open(5));
   assert.ok(q.data.trials[0].done&&q.data.trials[3].done);
   assert.equal(q.worldStars(0),20);
+});
+
+const perf=vm.runInContext(fs.readFileSync(path.resolve(__dirname,'../src/bench.js'),'utf8')+'\nBalloonPop.Bench',context);
+test('The phone test uses game input, counts all targets and reports frame gaps',()=>{
+  const g=make(),run=new perf.Run();
+  run.load(g,0);
+  for(const [start,count,points] of [[0,30,2120],[2520,100,7020]]){
+    assert.equal(g.balls.length,count);assert.equal(g.score,0);
+    run.tick(g,start+1199);assert.equal(g.counters.pops,0);
+    run.tick(g,start+1200);assert.equal(g.score,points);
+    assert.equal(g.counters.pops,count);
+    assert.equal(g.waves.length,count-1);assert.equal(g.bursts.length,count);
+    for(let i=1;i<=132;i++)run.tick(g,start+1200+i*10);
+  }
+  assert.ok(run.results.every(r=>r.frames===132&&r.p95===10&&r.over50===0&&r.hit===r.size));
+  const stats=perf.stats([8,16,16,33,65]);
+  assert.equal(stats.p50,16);assert.equal(stats.p95,65);assert.equal(stats.over50,1);
+});
+test('Mass pops cap decoration, preserve the RNG and clear every transient effect',()=>{
+  for(const size of [30,100]){
+    const g=make();perf.prepare(g,size);
+    let draws=0;g.random=()=>{draws++;return .13;};
+    const lists=[g.particles,g.bursts,g.waves,g.labels];
+    g.pop(0);
+    assert.equal(draws,size*39);
+    assert.equal(g.bursts.length,size);assert.ok(g.particles.length<=128);
+    assert.equal(g.combo,size);assert.equal(g.bestBurst,size);
+    assert.equal(g.balls.length,0);
+    assert.ok(g.waves.every((w,i,a)=>i===0||w.delay>a[i-1].delay));
+    assert.ok(!('particles' in g.snapshot()));
+    advance(g,2);
+    assert.ok(lists.every(a=>a.length===0));
+  }
+});
+test('A mixed frozen chain keeps its hearts, armour, points and bomb immunity',()=>{
+  const g=make(15);put(g,'bolt',120);
+  for(let i=1;i<=90;i++)put(g,'frozen',120+i);
+  put(g,'heart',260);put(g,'bomb',280);g.pop(0);
+  assert.equal(g.lives,4);assert.equal(g.bombHits,0);
+  assert.equal(g.counters.frozen,90);assert.equal(g.counters.pops,92);
+  assert.equal(g.bursts.length,92);assert.equal(g.waves.length,92);
+  assert.equal(g.score,50+25*(2+3+4+87*5)+20*5);
+  assert.ok(g.particles.length<=128);
+});
+test('Retro retains square notes without starting hundreds of simultaneous voices',()=>{
+  const {sound,events}=soundProbe(),g=make();
+  g.sound=(type,n,t,scene)=>sound.play(type,n,true,t,scene);
+  perf.prepare(g,100);g.pop(0);
+  assert.equal(g.score,7020);
+  assert.ok(events.some(e=>e[0]==='tone'&&e[6]==='square'));
+  assert.ok(events.every(e=>e[0]!=='pop'));
+  assert.ok(events.length<=38,events.length+' scheduled sounds');
+});
+test('Background preparation delivers the same PCM as the original three styles',()=>{
+  const game={};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/synth.js'),'utf8'),{BalloonPop:game});
+  const sent=new Map(),self={postMessage:({key,samples})=>sent.set(key,samples),close:()=>{}};
+  vm.runInNewContext(game.Synth.workerSource(),{self});
+  self.onmessage({data:[0,12,26]});
+  for(const [key,sample] of sent){
+    const i=key%9,style=Math.floor(key/9);
+    const original=game.Synth.render(style,0,i,[1,.79,1.15,.88,1.04,.81,1.13,.91,.78][i]);
+    assert.equal(sample.length,Math.round([.19,.25,.44][style]*44100));
+    assert.ok(sample.every((v,n)=>v===original[n]));
+  }
+  assert.equal(sent.size,3);
+});
+test('When workers are disabled the first tap stays responsive and idle work is bounded',()=>{
+  const idle=[],rendered=[],lib={Synth:{sample:i=>{rendered.push(i);return new Float32Array(2);}}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/audio.js'),'utf8'),{
+    BalloonPop:lib,window:{requestIdleCallback:f=>idle.push(f)},location:{protocol:'https:'},
+    document:{documentElement:{hasAttribute:()=>false}},Worker:class{constructor(){throw Error('disabled')}}
+  });
+  const a=new lib.Sound();
+  a.hiss=a.tone=()=>{};
+  a.prepare();a.prepare();a.pop(0,2,0,.2);
+  assert.equal(rendered.length,0);assert.equal(idle.length,1);
+  while(idle.length){assert.equal(idle.length,1);idle.shift()();}
+  assert.equal(new Set(rendered).size,27);assert.equal(rendered[0],18);
 });

@@ -147,7 +147,7 @@ BalloonPop.Special=(()=>{
       }
       c.restore();
     }
-    if(!retro&&!reduced)for(const w of g.waves)if(w.type==='bolt'&&w.delay<=0&&w.life>.23){
+    if(!retro&&!reduced)for(const w of g.waves)if(w.type==='bolt'&&w.delay<=0&&w.life>(g.waves.length>24?.34:.23)){
       const end=w.links[0];c.save();c.globalAlpha=(w.life-.23)*3;
       aura(c,end.x,end.y,94*g.scale,'#81f5ffbd');c.restore();
     }
@@ -155,17 +155,26 @@ BalloonPop.Special=(()=>{
   // An overlay spans both the playfield and the real HUD, including after a resize.
   function rewards(canvas,field,g,retro,heart,score){
     if(reduced)return;
-    const active=g.bursts.filter(p=>p.age>=0&&p.age<.5&&(p.b.type==='gold'||p.gained)).slice(-4);
-    if(!active.length){canvas.hidden=true;return;}
-    canvas.hidden=false;
-    const rect=canvas.getBoundingClientRect(),area=field.getBoundingClientRect();
-    if(canvas.clientWidth!==canvas._w||canvas.clientHeight!==canvas._h){
-      canvas._w=canvas.clientWidth;canvas._h=canvas.clientHeight;
-      canvas._brush=context(canvas).c;
+    const active=canvas._active??=[];
+    active.length=0;
+    for(let i=g.bursts.length-1;i>=0&&active.length<4;i--){
+      const p=g.bursts[i];
+      if(p.age>=0&&p.age<.5&&(p.b.type==='gold'||p.gained))active.push(p);
     }
+    if(!active.length){if(!canvas.hidden)canvas.hidden=true;return;}
+    if(canvas.hidden){canvas.hidden=false;canvas._layout=null;}
+    if(!canvas._layout){
+      const rect=canvas.getBoundingClientRect(),area=field.getBoundingClientRect();
+      canvas._layout={rect,area,life:heart.getBoundingClientRect(),points:score.getBoundingClientRect()};
+      if(rect.width!==canvas._w||rect.height!==canvas._h){
+        canvas._w=rect.width;canvas._h=rect.height;
+        canvas._brush=context(canvas,1.5,750000).c;
+      }
+    }
+    const {rect,area,life,points}=canvas._layout;
     const c=canvas._brush;c.clearRect(0,0,rect.width,rect.height);
     for(const {b,age,gained} of active){
-      const target=(gained?heart:score).getBoundingClientRect();
+      const target=gained?life:points;
       const x=area.left-rect.left+b.x/g.w*area.width,y=area.top-rect.top+b.y/g.h*area.height;
       const dx=target.left+target.width/2-rect.left-x,dy=target.top+target.height/2-rect.top-y;
       for(let i=0;i<(gained?1:3);i++){
