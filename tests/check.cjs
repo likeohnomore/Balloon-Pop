@@ -1,4 +1,4 @@
-// Запуск из Rev_11_01 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_11_02 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
@@ -667,7 +667,7 @@ test('Параллакс симметричен по краям, ближний 
 
 test('GitHub Pages запускает игру без SDK и отделяет тестовый прогресс',async()=>{
   for(const preview of [true,false]){
-    const scope={BalloonPop:{},location:{hostname:'likeohnomore.github.io',pathname:'/Balloon-Pop/rev-11-01/',
+    const scope={BalloonPop:{},location:{hostname:'likeohnomore.github.io',pathname:'/Balloon-Pop/rev-11-02/',
       protocol:'https:',search:preview?'?preview=1':''},window:{},navigator:{language:'ru'},URLSearchParams,
       document:{documentElement:{hasAttribute:()=>false}}};
     vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/platform.js'),'utf8'),scope);
@@ -761,4 +761,50 @@ test('Modern воспроизводит лабораторные образцы,
    const data=game.Synth.render(style,0);
    assert.ok(data.every(v=>Number.isFinite(v)&&Math.abs(v)<1)&&data.some(v=>Math.abs(v)>.1));
  }
+});
+
+function soundProbe(){
+ const lib={};
+ for(const file of ['audio','music'])vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/'+file+'.js'),'utf8'),{BalloonPop:lib});
+ const sound=new lib.Sound(),music=new lib.Music(sound),events=[];
+ Object.assign(sound,{silent:false,ctx:{currentTime:0,state:'running'},master:{},musicBus:{gain:{
+   cancelScheduledValues(){},setTargetAtTime(v){this.value=v}
+ }}});
+ for(const key of ['tone','pop','hiss'])sound[key]=(...args)=>events.push([key,...args]);
+ return {sound,music,events};
+}
+test('Молния на 30 и 100 целях сохраняет счёт и ограничивает отклики',()=>{
+ for(const size of [30,100]){
+  const {sound,events}=soundProbe(),g=make();
+  g.sound=(type,n,t,scene)=>sound.play(type,n,false,t,scene);
+  put(g,'bolt',125);
+  for(let i=1;i<size;i++)put(g,['gold','frozen','ice','vortex','heart'][i%5],100+i);
+  g.pop(0);
+  assert.equal(g.combo,size);
+  const hits=events.filter(e=>e[0]==='pop');
+  assert.equal(hits.length,6);
+  assert.equal(events.filter(e=>e[0]==='hiss').length,3);
+  assert.ok(hits.slice(1).every((e,i)=>e[1]-hits[i][1]>=.078&&e[4]<hits[i][4]));
+  assert.ok(events.length<=16);
+ }
+});
+test('Музыка отступает на время цепочки и возвращается после неё',()=>{
+ const {sound,music}=soundProbe(),g=make();
+ sound.play('pulse',2,false,0,2);music.update(g,false,true);
+ assert.equal(sound.musicBus.gain.value,.36);
+ sound.ctx.currentTime=1;music.update(g,false,true);
+ assert.equal(sound.musicBus.gain.value,1);
+ sound.music(false);sound.ctx.currentTime=2;music.update(g,false,false);
+ assert.equal(sound.musicBus.gain.value,0);
+ sound.stopVoices();assert.equal(sound.busyUntil,0);
+});
+test('Семь акцентов различаются, соседние разряды не дублируют отложенные ноты',()=>{
+ const patterns=Round.thresholds.map((_,i)=>{
+   const {sound,events}=soundProbe();sound.play('milestone',i+1,false);
+   return events.map(e=>e[2]).join(',');
+ });
+ assert.equal(new Set(patterns).size,7);
+ const {sound,events}=soundProbe();
+ for(let i=0;i<2;i++)for(const d of [0,.1,.2,.3])sound.play('normal',1,false,d,2);
+ assert.equal(events.length,5);
 });

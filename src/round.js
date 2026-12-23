@@ -300,13 +300,13 @@ BalloonPop.Round = (() => {
           count:queue.length,life:.85,delay:lastStrike?lastStrike+.08:.04});
       }
     }
-    crack(b,delay){
-      this.sound('crack',this.combo,delay);
+    crack(b,delay,chain=false){
+      this.sound('crack',this.combo,delay,chain?2:0);
       for(let i=0;i<9;i++)this.particles.push({x:b.x,y:b.y,vx:Math.cos(i*.7)*190,
         vy:Math.sin(i*.7)*190,life:.30,color:'#ddffff',r:5,delay});
     }
     award(b,delay,single,waiting=false){
-      if(b.shell)this.crack(b,delay);
+      if(b.shell)this.crack(b,delay,!single);
       const bad=b.type==='bomb';
       let label,gained=false;
       if(bad){

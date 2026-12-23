@@ -3,6 +3,7 @@ BalloonPop.Sound = class Sound {
     this.voices = new Set();
     this.samples=new Map();
     this.sounds=[1,1,2];
+    this.resetMix();
     this.silent = true;
   }
   unlock() {
@@ -35,12 +36,25 @@ BalloonPop.Sound = class Sound {
       if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
     } catch { /* Игровой процесс доступен и без Web Audio. */ }
   }
+  resetMix(){
+    this.echoes=[];
+    this.chainNotes=0;
+    this.busyUntil=0;
+    this.accentUntil=0;
+    this.beat=.25;
+    this.root=0;
+  }
   music(enabled){
-    if(this.musicBus)this.musicBus.gain.value=enabled?1:0;
+    this.ducked=false;
+    if(this.musicBus){
+      this.musicBus.gain.cancelScheduledValues(this.ctx.currentTime);
+      this.musicBus.gain.value=enabled?1:0;
+    }
   }
   stopVoices(){
     for(const voice of this.voices){voice.disconnect();voice.stop();}
     this.voices.clear();
+    this.resetMix();
   }
   silence(value) {
     this.silent = value;
@@ -98,6 +112,33 @@ BalloonPop.Sound = class Sound {
     source.onended=()=>{this.voices.delete(source);source.disconnect();gain.disconnect();};
     source.start(t);
   }
+  // One gesture owns the lead. Schedule only sparse tails, even when two
+  // cascades overlap or rocket arrivals come out of chronological order.
+  cascade(t,delay){
+    if(!delay){
+      this.chainNotes=0;
+      this.busyUntil=Math.max(this.busyUntil,t+.45);
+    }
+    this.echoes=this.echoes.filter(at=>at>this.ctx.currentTime-.08);
+    if(delay && (this.chainNotes>=5||this.echoes.some(at=>Math.abs(at-t)<.078)))return;
+    this.echoes.push(t);
+    if(delay){
+      const step=++this.chainNotes;
+      this.pop(t,this.sounds[2],step,.19-step*.015);
+      this.busyUntil=Math.max(this.busyUntil,t+.18);
+    }
+  }
+  accent(t,stage){
+    const patterns=[[],[12],[12,16],[12,19],[12,16,19],[12,19,24],[12,16,19,24],[12,19,24,28,31]];
+    const gap=this.beat*.5;
+    const start=Math.max(t+.045,this.busyUntil-.11);
+    const notes=patterns[stage];
+    notes.forEach((n,i)=>{
+      const hz=261.625565*2**((this.root+n)/12);
+      this.tone(start+i*gap,hz,hz,i===notes.length-1?.34:.17,.063,'sine');
+    });
+    this.accentUntil=start+gap*notes.length+.1;
+  }
   modern(type,t,combo,scene){
     const level=scene===2?.29:.48;
     const index=Math.max(0,combo-1)%9;
@@ -133,6 +174,13 @@ BalloonPop.Sound = class Sound {
     const c=this.ctx;
     if(this.silent||!this.master||c.state==='closed'||this.voices.size>96)return;
     const t=c.currentTime+delay;
+    if(!retro&&scene===2){
+      if(type==='crack')return;
+      this.cascade(t,delay);
+      if(delay)return;
+    }
+    if(!retro&&type==='milestone')return this.accent(t,combo);
+    if(!retro&&type==='record'&&this.accentUntil>c.currentTime)return;
     if(type==='milestone'){
       const tones=[659,830,988,1319,1661,1976];
       const size=[0,1,2,2,3,4,5,6][combo];

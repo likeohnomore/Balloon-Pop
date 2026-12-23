@@ -9,7 +9,7 @@ header{margin-bottom:14px}small{color:#8cebd9;letter-spacing:1px}
 button{color:#e1eeff;background:#293553;border-radius:10px;padding:10px}
 nav button{flex:1;padding:12px 0}
 button[aria-pressed=true],#again{background:#96efdf;color:#10243b}
-section{position:relative;overflow:hidden;height:clamp(300px,calc(100dvh - 265px),710px);border-radius:16px;margin:12px 0}
+section{position:relative;overflow:hidden;height:clamp(300px,calc(100dvh - 325px),710px);border-radius:16px;margin:12px 0}
 section canvas{position:absolute;inset:0;width:100%;height:100%}
 #line{background:#223052;padding:11px 16px;border-radius:12px;margin-top:12px}
 #combo{font-size:18px}
@@ -17,8 +17,9 @@ section canvas{position:absolute;inset:0;width:100%;height:100%}
 body.retro canvas{image-rendering:pixelated}
 @media(max-width:440px){header small{font-size:11px}button{font-size:14px}main{padding:9px}}
 </style>
-<main><header><small>BALLOON POP · 08.02</small><button id="theme">Modern</button><button id="audio">Звук выкл.</button></header>
+<main><header><small>BALLOON POP · 11.02</small><button id="theme">Modern</button><button id="audio">Звук выкл.</button></header>
 <nav aria-label="Длина серии"></nav>
+<button id="storm" style="width:100%;margin-top:8px">Молния · 30 шаров</button>
 <div id="line"><b id="name"></b><span id="combo"></span></div>
 <section><canvas id="land"></canvas><canvas id="clouds"></canvas><canvas id="demoField"></canvas></section>
 <footer><span id="note"></span><button id="again">Повторить</button></footer></main>
@@ -31,17 +32,23 @@ const sound=new Sound(),music=new Music(sound),t=BalloonPop.language('ru');
 const notes=['Короткий импульс счётчика. Множитель достиг ×5.','Золотой счётчик. Полоска показывает путь до 20.','Быстрые шары оставляют цветной след.','По краям поля появляется мягкая подсветка.','Конфетти и три секунды ускоренной подачи шаров.','Золотая дуга звёзд и ещё один трёхсекундный фестиваль.','Звёздный счётчик сохраняется до конца серии. Множитель остаётся ×5.'];
 let g,goal=50,retro=false,enabled=false,last=performance.now(),focus;
 function reset(n){
-  goal=n;
+  sound.stopVoices();goal=n;
   let seed=5;
-  g=new Round(20,(...args)=>sound.play(args[0],args[1],retro,args[2]),()=>((seed=seed*16807%2147483647)/2147483647));
-  g.combo=n-1;g.stageAt=-20;g.spawnIn=1.2;g.nextPulse=90;g.nextGroup=90;
+  g=new Round(20,(...args)=>sound.play(args[0],args[1],retro,args[2],args[3]),()=>((seed=seed*16807%2147483647)/2147483647));
+  g.combo=n?n-1:0;g.stageAt=-20;g.spawnIn=1.2;g.nextPulse=90;g.nextGroup=90;
   field.size(g);sky.layout(20,retro,false);music.reset();
-  for(let i=0;i<8;i++){
+  if(!n){
+    for(let i=0;i<30;i++){
+      const b=g.ball(i===14?'bolt':['normal','ice','gold','neon','heart'][i%5],g.w*((i%5)+.5)/5,130+Math.floor(i/5)*103);
+      b.vy=30;g.balls.push(b);if(i===14)focus=b;
+    }
+  }else for(let i=0;i<8;i++){
     const b=g.ball('normal',g.w*[.2,.73,.32,.82,.16,.68,.5,.5][i],[230,342,518,684,770,860,950,413][i]);
     b.vy=i===6?252:78+i*7;b.color=Round.colors[i%5];
     g.balls.push(b);focus=b;
   }
-  $('note').textContent=notes[Round.thresholds.indexOf(n)];
+  $('storm').setAttribute('aria-pressed',String(!n));
+  $('note').textContent=!n?'Один разряд, 30 попаданий. Сравните Modern и Retro.':notes[Round.thresholds.indexOf(n)];
   for(const button of document.querySelectorAll('nav button'))button.setAttribute('aria-pressed',String(+button.textContent===n));
   last=performance.now();paint();
 }
@@ -49,7 +56,7 @@ function paint(){
   field.draw(g,retro);
   $('line').classList.toggle('fever',g.fever);
   Combo.badge($('combo'),g,t);
-  $('name').textContent=g.combo===goal?t.stages[g.stage]:'До порога · 1';
+  $('name').textContent=!goal?'Цепная молния':g.combo===goal?t.stages[g.stage]:'До порога · 1';
 }
 function tick(now){
   let dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
@@ -68,6 +75,8 @@ for(const n of Round.thresholds){
   const button=document.createElement('button');button.textContent=n;
   button.onclick=()=>reset(n);document.querySelector('nav').append(button);
 }
+$('storm').onclick=()=>reset(0);
+document.addEventListener('visibilitychange',()=>sound.silence(document.hidden||!enabled));
 $('again').onclick=()=>reset(goal);
 $('theme').onclick=()=>{retro=!retro;document.body.classList.toggle('retro',retro);$('theme').textContent=retro?'Retro':'Modern';reset(goal);};
 $('audio').onclick=()=>{enabled=!enabled;sound.silence(!enabled);if(enabled)sound.unlock();$('audio').textContent=enabled?'Звук вкл.':'Звук выкл.';reset(goal);};

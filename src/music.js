@@ -17,7 +17,7 @@ BalloonPop.Music=(()=>{
   const hz=n=>261.625565*2**(n/12);
   return class Music{
     constructor(sound){this.sound=sound;this.index=0;this.next=0;}
-    reset(){this.index=0;this.next=0;}
+    reset(){this.index=0;this.next=0;this.sound.resetMix();}
     update(game,pixel,enabled){
       const s=this.sound,c=s.ctx;
       if(!enabled||s.silent||!s.master||c.state!=='running')return;
@@ -34,10 +34,22 @@ BalloonPop.Music=(()=>{
       const intense=game.festival>0||game.finale||!!game.special;
       const bpm=104+Math.min(14,(game.wave||game.config.world)*2)+(intense?23:0)+game.stage*3;
       const step=30/bpm;
+      if(!pixel){
+        s.beat=step;
+        const quiet=c.currentTime<Math.max(s.busyUntil,s.accentUntil);
+        if(quiet!==s.ducked){
+          const gain=s.musicBus.gain;
+          gain.cancelScheduledValues(c.currentTime);
+          gain.setTargetAtTime(quiet?.36:1,c.currentTime,quiet?.016:.105);
+          s.ducked=quiet;
+        }
+      }
       // Планируем лишь ближайшую восьмую. В фоне тактовый счётчик стоит.
       while(this.next<c.currentTime+.085){
         const beat=this.index%8,bar=Math.floor(this.index/8)%8;
         const t=this.next,root=roots[bar];
+        const quiet=!pixel&&t<Math.max(s.busyUntil,s.accentUntil);
+        if(!pixel)s.root=root;
         const note=(pixel?retro:modern)[bar][beat];
         const voice=(pitch,duration,vol,shape)=>s.tone(t,hz(pitch),hz(pitch),duration,vol,shape,s.musicBus);
         if(beat%4===0){
@@ -47,10 +59,18 @@ BalloonPop.Music=(()=>{
           voice(root-5,step*1.27,.052,'triangle');
           s.hiss(t,2100,.075,.042,s.musicBus);
         }
+        if(quiet){
+          this.next+=step;this.index++;continue;
+        }
+        // In the last measures trade the high counterline for a rising pulse.
+        if(!pixel&&game.finale&&beat%2===0){
+          const lift=game.time<=3?12:game.time<=6?7:0;
+          voice(root+lift,step*.86,.052,'triangle');
+        }
         if(note!==null)voice(note,pixel?step*.78:step*1.4,pixel ? .016:.058,pixel?'square':'sine');
         if(beat%2===1){
           s.hiss(t,6200,.053,intense ? .042:.021,s.musicBus);
-          if(game.stage>=3)voice(root+[19,24,19,26][(beat-1)/2],step*.82,pixel ? .008:.034,pixel?'square':'triangle');
+          if(game.stage>=3&&(pixel||!game.finale))voice(root+[19,24,19,26][(beat-1)/2],step*.82,pixel ? .008:.034,pixel?'square':'triangle');
         }
         if(game.stage>=4&&beat%4===0)voice(root+7,step*1.6,pixel ? .008:.021,'triangle');
         if(game.stage>=6&&beat===6)voice(root+24,step*1.8,pixel ? .009:.026,'sine');

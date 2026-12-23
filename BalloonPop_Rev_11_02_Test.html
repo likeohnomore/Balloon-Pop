@@ -1712,6 +1712,7 @@ return {rate,render,scores};
     this.voices = new Set();
     this.samples=new Map();
     this.sounds=[1,1,2];
+    this.resetMix();
     this.silent = true;
   }
   unlock() {
@@ -1744,12 +1745,25 @@ return {rate,render,scores};
       if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
     } catch { /* Игровой процесс доступен и без Web Audio. */ }
   }
+  resetMix(){
+    this.echoes=[];
+    this.chainNotes=0;
+    this.busyUntil=0;
+    this.accentUntil=0;
+    this.beat=.25;
+    this.root=0;
+  }
   music(enabled){
-    if(this.musicBus)this.musicBus.gain.value=enabled?1:0;
+    this.ducked=false;
+    if(this.musicBus){
+      this.musicBus.gain.cancelScheduledValues(this.ctx.currentTime);
+      this.musicBus.gain.value=enabled?1:0;
+    }
   }
   stopVoices(){
     for(const voice of this.voices){voice.disconnect();voice.stop();}
     this.voices.clear();
+    this.resetMix();
   }
   silence(value) {
     this.silent = value;
@@ -1807,6 +1821,33 @@ return {rate,render,scores};
     source.onended=()=>{this.voices.delete(source);source.disconnect();gain.disconnect();};
     source.start(t);
   }
+  // One gesture owns the lead. Schedule only sparse tails, even when two
+  // cascades overlap or rocket arrivals come out of chronological order.
+  cascade(t,delay){
+    if(!delay){
+      this.chainNotes=0;
+      this.busyUntil=Math.max(this.busyUntil,t+.45);
+    }
+    this.echoes=this.echoes.filter(at=>at>this.ctx.currentTime-.08);
+    if(delay && (this.chainNotes>=5||this.echoes.some(at=>Math.abs(at-t)<.078)))return;
+    this.echoes.push(t);
+    if(delay){
+      const step=++this.chainNotes;
+      this.pop(t,this.sounds[2],step,.19-step*.015);
+      this.busyUntil=Math.max(this.busyUntil,t+.18);
+    }
+  }
+  accent(t,stage){
+    const patterns=[[],[12],[12,16],[12,19],[12,16,19],[12,19,24],[12,16,19,24],[12,19,24,28,31]];
+    const gap=this.beat*.5;
+    const start=Math.max(t+.045,this.busyUntil-.11);
+    const notes=patterns[stage];
+    notes.forEach((n,i)=>{
+      const hz=261.625565*2**((this.root+n)/12);
+      this.tone(start+i*gap,hz,hz,i===notes.length-1?.34:.17,.063,'sine');
+    });
+    this.accentUntil=start+gap*notes.length+.1;
+  }
   modern(type,t,combo,scene){
     const level=scene===2?.29:.48;
     const index=Math.max(0,combo-1)%9;
@@ -1842,6 +1883,13 @@ return {rate,render,scores};
     const c=this.ctx;
     if(this.silent||!this.master||c.state==='closed'||this.voices.size>96)return;
     const t=c.currentTime+delay;
+    if(!retro&&scene===2){
+      if(type==='crack')return;
+      this.cascade(t,delay);
+      if(delay)return;
+    }
+    if(!retro&&type==='milestone')return this.accent(t,combo);
+    if(!retro&&type==='record'&&this.accentUntil>c.currentTime)return;
     if(type==='milestone'){
       const tones=[659,830,988,1319,1661,1976];
       const size=[0,1,2,2,3,4,5,6][combo];
@@ -1931,7 +1979,7 @@ BalloonPop.Music=(()=>{
   const hz=n=>261.625565*2**(n/12);
   return class Music{
     constructor(sound){this.sound=sound;this.index=0;this.next=0;}
-    reset(){this.index=0;this.next=0;}
+    reset(){this.index=0;this.next=0;this.sound.resetMix();}
     update(game,pixel,enabled){
       const s=this.sound,c=s.ctx;
       if(!enabled||s.silent||!s.master||c.state!=='running')return;
@@ -1948,10 +1996,22 @@ BalloonPop.Music=(()=>{
       const intense=game.festival>0||game.finale||!!game.special;
       const bpm=104+Math.min(14,(game.wave||game.config.world)*2)+(intense?23:0)+game.stage*3;
       const step=30/bpm;
+      if(!pixel){
+        s.beat=step;
+        const quiet=c.currentTime<Math.max(s.busyUntil,s.accentUntil);
+        if(quiet!==s.ducked){
+          const gain=s.musicBus.gain;
+          gain.cancelScheduledValues(c.currentTime);
+          gain.setTargetAtTime(quiet?.36:1,c.currentTime,quiet?.016:.105);
+          s.ducked=quiet;
+        }
+      }
       // Планируем лишь ближайшую восьмую. В фоне тактовый счётчик стоит.
       while(this.next<c.currentTime+.085){
         const beat=this.index%8,bar=Math.floor(this.index/8)%8;
         const t=this.next,root=roots[bar];
+        const quiet=!pixel&&t<Math.max(s.busyUntil,s.accentUntil);
+        if(!pixel)s.root=root;
         const note=(pixel?retro:modern)[bar][beat];
         const voice=(pitch,duration,vol,shape)=>s.tone(t,hz(pitch),hz(pitch),duration,vol,shape,s.musicBus);
         if(beat%4===0){
@@ -1961,10 +2021,18 @@ BalloonPop.Music=(()=>{
           voice(root-5,step*1.27,.052,'triangle');
           s.hiss(t,2100,.075,.042,s.musicBus);
         }
+        if(quiet){
+          this.next+=step;this.index++;continue;
+        }
+        // In the last measures trade the high counterline for a rising pulse.
+        if(!pixel&&game.finale&&beat%2===0){
+          const lift=game.time<=3?12:game.time<=6?7:0;
+          voice(root+lift,step*.86,.052,'triangle');
+        }
         if(note!==null)voice(note,pixel?step*.78:step*1.4,pixel ? .016:.058,pixel?'square':'sine');
         if(beat%2===1){
           s.hiss(t,6200,.053,intense ? .042:.021,s.musicBus);
-          if(game.stage>=3)voice(root+[19,24,19,26][(beat-1)/2],step*.82,pixel ? .008:.034,pixel?'square':'triangle');
+          if(game.stage>=3&&(pixel||!game.finale))voice(root+[19,24,19,26][(beat-1)/2],step*.82,pixel ? .008:.034,pixel?'square':'triangle');
         }
         if(game.stage>=4&&beat%4===0)voice(root+7,step*1.6,pixel ? .008:.021,'triangle');
         if(game.stage>=6&&beat===6)voice(root+24,step*1.8,pixel ? .009:.026,'sine');
@@ -2475,13 +2543,13 @@ BalloonPop.sprites = {
           count:queue.length,life:.85,delay:lastStrike?lastStrike+.08:.04});
       }
     }
-    crack(b,delay){
-      this.sound('crack',this.combo,delay);
+    crack(b,delay,chain=false){
+      this.sound('crack',this.combo,delay,chain?2:0);
       for(let i=0;i<9;i++)this.particles.push({x:b.x,y:b.y,vx:Math.cos(i*.7)*190,
         vy:Math.sin(i*.7)*190,life:.30,color:'#ddffff',r:5,delay});
     }
     award(b,delay,single,waiting=false){
-      if(b.shell)this.crack(b,delay);
+      if(b.shell)this.crack(b,delay,!single);
       const bad=b.type==='bomb';
       let label,gained=false;
       if(bad){
