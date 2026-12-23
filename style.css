@@ -771,3 +771,20 @@ body:not(.retro) #journey .tile:focus-visible{outline:3px solid #fff;outline-off
     }
   }
 }
+
+#backdropName{width:42%}
+#soundOpen{border-radius:.7rem;padding:.42rem .65rem;background:var(--track);color:#ffe396}
+#soundPanel{margin:auto;color:var(--ink);width:min(36rem,96vw);padding:1.1rem}
+#soundPanel::backdrop{background:#171137a8;backdrop-filter:blur(4px)}
+#soundPanel p{font-size:max(13px,.9rem)}
+#soundPanel fieldset{margin:.65rem 0;border:none;padding:0;min-width:0}
+#soundPanel legend{font-size:max(13px,.94rem);padding-bottom:.3rem}
+#soundPanel fieldset div,#specialSounds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem}
+#soundPanel button:not(.primary){background:#e5f1fb;border-radius:.72rem;padding:.44rem .12rem;font-size:clamp(11px,2.95vw,14px);flex-direction:column;gap:.12rem;overflow-wrap:anywhere;line-height:1.1}
+#soundPanel button[aria-pressed=true]{background:#45306e;color:#ffe194;box-shadow:inset 0 0 0 2px #ffc754}
+#soundPanel button b{font-size:1.25em}
+#specialHeading{margin:1rem 0 .45rem}
+#specialSounds canvas{width:2.55rem;height:2.55rem}
+#specialSounds button:disabled{opacity:.55}
+@media(min-width:480px){#specialSounds{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#soundClose{margin-top:.8rem;height:2.9rem;font-size:1rem}

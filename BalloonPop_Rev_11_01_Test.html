@@ -779,7 +779,25 @@ body:not(.retro) #journey .tile:focus-visible{outline:3px solid #fff;outline-off
     }
   }
 }
+
+#backdropName{width:42%}
+#soundOpen{border-radius:.7rem;padding:.42rem .65rem;background:var(--track);color:#ffe396}
+#soundPanel{margin:auto;color:var(--ink);width:min(36rem,96vw);padding:1.1rem}
+#soundPanel::backdrop{background:#171137a8;backdrop-filter:blur(4px)}
+#soundPanel p{font-size:max(13px,.9rem)}
+#soundPanel fieldset{margin:.65rem 0;border:none;padding:0;min-width:0}
+#soundPanel legend{font-size:max(13px,.94rem);padding-bottom:.3rem}
+#soundPanel fieldset div,#specialSounds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem}
+#soundPanel button:not(.primary){background:#e5f1fb;border-radius:.72rem;padding:.44rem .12rem;font-size:clamp(11px,2.95vw,14px);flex-direction:column;gap:.12rem;overflow-wrap:anywhere;line-height:1.1}
+#soundPanel button[aria-pressed=true]{background:#45306e;color:#ffe194;box-shadow:inset 0 0 0 2px #ffc754}
+#soundPanel button b{font-size:1.25em}
+#specialHeading{margin:1rem 0 .45rem}
+#specialSounds canvas{width:2.55rem;height:2.55rem}
+#specialSounds button:disabled{opacity:.55}
+@media(min-width:480px){#specialSounds{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#soundClose{margin-top:.8rem;height:2.9rem;font-size:1rem}
 </style>
+
 
 
 
@@ -839,6 +857,14 @@ body:not(.retro) #journey .tile:focus-visible{outline:3px solid #fff;outline-off
   </nav>
 
   <button id="studioOpen" class="round" hidden></button>
+  <dialog class="panel dialog" id="soundPanel" aria-labelledby="soundHeading">
+    <h2 id="soundHeading"></h2>
+    <p id="soundHint"></p>
+    <div id="soundChoices"></div>
+    <h3 id="specialHeading"></h3>
+    <div id="specialSounds"></div>
+    <button id="soundClose" class="primary" data-text="done"></button>
+  </dialog>
   <dialog id="studio" class="panel dialog" aria-labelledby="studioTitle">
     <header><h2 id="studioTitle"></h2><button id="studioClose" class="round">×</button></header>
     <nav id="tabs"></nav>
@@ -910,9 +936,10 @@ body:not(.retro) #journey .tile:focus-visible{outline:3px solid #fff;outline-off
           </div>
         </div>
       </div>
-      <label class="backdrop"><span id="backdropName"></span>
+      <div class="backdrop"><label for="backdrop" id="backdropName"></label>
         <input id="backdrop" type="range" min="0" max="2" step="1">
-      </label>
+        <button id="soundOpen"></button>
+      </div>
       <button class="primary" id="play"></button>
     </div>
   </section>
@@ -1454,6 +1481,7 @@ BalloonPop.Badges=(()=>{
       feats:Object.fromEntries(featKeys.map(k=>[k,Number.isSafeInteger(raw?.feats?.[k])&&raw.feats[k]>0?raw.feats[k]:0])),
       bestRun:Number.isSafeInteger(raw?.bestRun)&&raw.bestRun>0?raw.bestRun:0,
       music:raw?.music!==false,
+      sounds:[1,1,2].map((d,i)=>[0,1,2].includes(raw?.sounds?.[i])?raw.sounds[i]:d),
       backdrop:[0,1,2].includes(raw?.backdrop)?raw.backdrop:0,
       theme:raw?.theme === 'retro' ? 'retro' : 'modern',
       muted:raw?.muted === true,
@@ -1578,6 +1606,8 @@ BalloonPop.Badges=(()=>{
       const {world,view}=changes;
       if(Number.isInteger(world)&&worlds[world]&&Number.isInteger(view)&&view>=-1&&view<=Math.floor(this.worldStars(world)/5))
         this.data.views[world]=view;
+      if(Array.isArray(changes.sounds)&&changes.sounds.length===3&&
+         [0,1,2].every(i=>[0,1,2].includes(changes.sounds[i])))this.data.sounds=changes.sounds.slice();
       if ([0,1,2].includes(changes.backdrop)) this.data.backdrop=changes.backdrop;
       if (changes.theme==='modern' || changes.theme==='retro') this.data.theme=changes.theme;
       if (typeof changes.muted==='boolean') this.data.muted=changes.muted;
@@ -1640,9 +1670,48 @@ BalloonPop.Badges=(()=>{
   };
 })();
 </script>
+<script>BalloonPop.Synth=(()=>{
+const rate=44100, scores=[[0],[0,.17,.34,.51,.68,.85],[0,.122,.216,.29,.35,.406,.46,.51,.56]];
+function render(style,scene,index=0,size=1){
+ const times=scores[scene],out=new Float32Array(Math.ceil((times.at(-1)+.46)*rate));
+ times.forEach((time,i)=>{
+  const n=index+i,r=(1+.024*Math.sin(n*4))/(scene?[1,.79,1.15,.88,1.04,.81,1.13,.91,.78][i]:size);
+  const hz=392*2**([0,2,4,7,9,12,14,16,19][n%9]/12),offset=Math.round(time*rate);
+  const data=new Float32Array(Math.round(rate*[.19,.25,.44][style]));
+  let seed=127+n*31,low=0,body=0,energy=0;
+  for(let j=0;j<data.length;j++){
+   const t=j/rate,x=(seed=Math.imul(seed,1664525)+1013904223>>>0)/2147483648-1;
+   low+=.44*(x-low);body+=.095*(low-body);
+   const snap=(low-body)*Math.exp(-t*135),tau=2*Math.PI;
+   const sweep=(base,delta,k)=>Math.sin(tau*r*(base*t+delta*(1-Math.exp(-k*t))/k));
+   let v;
+   if(style===0){
+    v=1.55*snap+body*1.35*Math.exp(-t*51)+.62*sweep(117,310,175)*Math.exp(-t*83)+.22*sweep(291,583,210)*Math.exp(-t*112);
+   }else if(style===1){
+    const p=tau*r*(186*t+6.6*(1-Math.exp(-92*t)));
+    v=.53*snap+(.83*Math.sin(p)+.21*Math.sin(p*2.03))*Math.exp(-t*34)+.19*Math.sin(p*1.51)*Math.exp(-t*24);
+   }else{
+    const p=tau*hz*t;
+    v=.5*snap+.6*sweep(164,410,129)*Math.exp(-t*53)+(.4*Math.sin(p)+.11*Math.sin(2.003*p)*Math.exp(-26*t)+.06*Math.sin(3.01*p))*Math.exp(-t*13);
+   }
+   v*=Math.min(1,t*2600,(data.length-j)/240);
+   data[j]=v;energy+=v*v;
+  }
+  // Match energy per balloon, leaving extra headroom for cascades.
+  const gain=Math.sqrt(rate*.00145/energy)*(scene===2?.8:1);
+  for(let j=0;j<data.length;j++)out[offset+j]+=data[j]*gain;
+ });
+ return out.map(x=>Math.tanh(x));
+}
+
+return {rate,render,scores};
+})();
+</script>
 <script>BalloonPop.Sound = class Sound {
   constructor() {
     this.voices = new Set();
+    this.samples=new Map();
+    this.sounds=[1,1,2];
     this.silent = true;
   }
   unlock() {
@@ -1678,13 +1747,16 @@ BalloonPop.Badges=(()=>{
   music(enabled){
     if(this.musicBus)this.musicBus.gain.value=enabled?1:0;
   }
+  stopVoices(){
+    for(const voice of this.voices){voice.disconnect();voice.stop();}
+    this.voices.clear();
+  }
   silence(value) {
     this.silent = value;
     if (!this.master) return;
     this.master.gain.value = value ? 0 : 1;
     if (value) {
-      for (const voice of this.voices) { voice.disconnect(); voice.stop(); }
-      this.voices.clear();
+      this.stopVoices();
       this.ctx.suspend().catch(() => {});
     } else this.ctx.resume().catch(() => {});
   }
@@ -1717,7 +1789,56 @@ BalloonPop.Badges=(()=>{
     src.connect(filter);
     this.voice(src,filter,t,seconds,level,.001,bus);
   }
-  play(type,combo,retro,delay=0){
+  pop(t,style,index,level){
+    const {rate,render}=BalloonPop.Synth;
+    const key=style*9+index;
+    if(!this.samples.has(key)){
+      const data=render(style,0,index,[1,.79,1.15,.88,1.04,.81,1.13,.91,.78][index]);
+      const frames=Math.round(rate*[.19,.25,.44][style]);
+      const buffer=this.ctx.createBuffer(1,frames,rate);
+      buffer.getChannelData(0).set(data.subarray(0,frames));
+      this.samples.set(key,buffer);
+    }
+    const source=this.ctx.createBufferSource(),gain=this.ctx.createGain();
+    source.buffer=this.samples.get(key);
+    gain.gain.value=level;
+    source.connect(gain);gain.connect(this.master);
+    this.voices.add(source);
+    source.onended=()=>{this.voices.delete(source);source.disconnect();gain.disconnect();};
+    source.start(t);
+  }
+  modern(type,t,combo,scene){
+    const level=scene===2?.29:.48;
+    const index=Math.max(0,combo-1)%9;
+    if(type==='bomb'){
+      this.hiss(t,650,.18,.37);
+      this.tone(t,210,41,.37,.31,'triangle');
+      this.tone(t+.04,95,38,.44,.17);
+      return;
+    }
+    this.pop(t,this.sounds[scene],index,level);
+    const bell=(delay,hz,duration=.28)=>this.tone(t+delay,hz,hz,duration,level*.17);
+    switch(type){
+      case 'bolt':
+        for(const [d,f] of [[0,4200],[.045,2400],[.102,5300]]){
+          this.hiss(t+d,f,.085,.23);this.tone(t+d,f*.42,142,.105,.067,'triangle');
+        }
+        break;
+      case 'heart': [523,659,784,1047].forEach((f,i)=>bell(.065*i,f,.46));break;
+      case 'ice': case 'frozen':
+        this.hiss(t,5400,.07,.17);bell(.012,1760);bell(.047,2637);bell(.092,2093);break;
+      case 'vortex':
+        for(const f of [145,217,290])this.tone(t,f,f*4,.62,.066,'sine');
+        for(let i=0;i<4;i++)this.hiss(t+i*.078,580+i*530,.17,.065+i*.025);
+        break;
+      case 'pulse': this.tone(t,128,680,.26,.17,'triangle');this.hiss(t,950,.2,.16);break;
+      case 'rocket':this.tone(t,260,1650,.34,.12,'triangle');this.hiss(t,1900,.18,.14);break;
+      case 'rainbow':[523,659,784,988].forEach((f,i)=>bell(.045*i,f));break;
+      case 'gold':bell(.01,1319);bell(.062,1976);break;
+      case 'neon':this.tone(t,990,1980,.19,.075,'triangle');break;
+    }
+  }
+  play(type,combo,retro,delay=0,scene=0){
     const c=this.ctx;
     if(this.silent||!this.master||c.state==='closed'||this.voices.size>96)return;
     const t=c.currentTime+delay;
@@ -1755,6 +1876,7 @@ BalloonPop.Badges=(()=>{
       this.tone(t+.047,2760,2480,.17,.033);
       return;
     }
+    if(!retro)return this.modern(type,t,combo,scene);
     if(type==='bomb'){
       this.hiss(t,460,.19,.4);
       this.tone(t,199,44,.32,.32,'triangle');
@@ -2381,7 +2503,9 @@ BalloonPop.sprites = {
         }
         if(b.type==='ice')this.slow=3.5;
       }
-      this.sound(b.type,this.combo,delay);
+      const scene=!single?2:this.clock-this.lastPopTime<.42?1:0;
+      this.lastPopTime=bad?undefined:this.clock;
+      this.sound(b.type,this.combo,delay,scene);
       if(single)this.labels.push({x:b.x, y:clamp(b.y,65,H-32), delay:delay+.085, life:.66, text:label, bad});
       this.spray(b,waiting?delay:0,bad,gained);
     }
@@ -4109,7 +4233,7 @@ BalloonPop.MenuMotion = class {
   let progress, t, round, selected = 0, page = 'loading', ready = false, inTransition = false;
   let playing = false, last = 0, lastSavedSecond = 0, frame = 0, lastHud = '';
   const retro = () => progress.data.theme === 'retro';
-  const effect = (type, combo, delay) => audio.play(type, combo, retro(), delay);
+  const effect = (type, combo, delay, scene) => audio.play(type, combo, retro(), delay, scene);
   const style = () => document.body.classList.toggle('retro',retro());
   const checkpoint = () => {
     if (!extra && round && !round.ended && (page==='game' || page==='pause')) {
@@ -4131,7 +4255,8 @@ BalloonPop.MenuMotion = class {
     $('menu').classList.toggle('still',blocked);
     scenery.run(!blocked && (active||page==='menu'));
     $('arena').classList.toggle('live',active);
-    audio.silence(!active || progress.data.muted);
+    const previewing=page==='menu'&&$('soundPanel').open&&!blocked&&!audio.silent;
+    audio.silence((!active&&!previewing)||progress.data.muted);
     audio.music(progress.data.music);
     if (playing === active) return;
     playing = active;
@@ -4749,6 +4874,7 @@ BalloonPop.MenuMotion = class {
   title($('field'),t.live);
   progress = new Progress(platform, notifyStorage);
   await progress.init();
+  audio.sounds=progress.data.sounds;
   equip();
   style();
   selected=progress.initialLevel;
@@ -4788,7 +4914,42 @@ BalloonPop.MenuMotion = class {
     };
     $('levels').append(button);
   }
+  function soundSettings(){
+    const names=local(['Натуральный','Сочный','Музыкальный'],['Natural','Juicy','Musical']);
+    const scenes=local(['Один хлопок','Быстрая серия','Цепная реакция'],['Single pop','Quick streak','Chain reaction']);
+    $('soundHeading').textContent=local('Звуки шариков','Balloon sounds');
+    $('soundHint').textContent=progress.data.muted?local('Звук выключен. Выбор сохраняется без прослушивания.','Muted. Choices are saved silently.'):
+      local('Нажмите на вариант, чтобы послушать и выбрать его.','Tap a style to preview and select it.');
+    $('soundChoices').innerHTML=scenes.map((name,i)=>'<fieldset><legend>'+name+'</legend><div>'+
+      names.map((label,j)=>'<button data-row="'+i+'" data-style="'+j+'" aria-pressed="'+(audio.sounds[i]===j)+'"><b>'+'ABC'[j]+'</b>'+label+'</button>').join('')+'</div></fieldset>').join('');
+    $('specialHeading').textContent=local('Послушать особые шары','Preview special balloons');
+    $('specialSounds').innerHTML=['bolt','bomb','ice','heart','vortex','pulse','rocket','rainbow','gold','neon','frozen'].map(type=>
+      '<button data-test="'+type+'" '+(progress.data.muted?'disabled':'')+'><canvas aria-hidden="true"></canvas>'+t[type]+'</button>').join('');
+    $('soundPanel').showModal();
+    all('#specialSounds button').forEach(b=>Art.sample(b.firstChild,b.dataset.test,false));
+    motion.enter($('soundPanel'),0,8);
+  }
+  $('soundOpen').onclick=soundSettings;
+  $('soundClose').onclick=()=>{$('soundPanel').close();sync();};
+  $('soundPanel').onclose=()=>{if(page==='menu')sync();};
+  $('soundPanel').addEventListener('click',e=>{
+    const button=e.target.closest('button');
+    if(!button||button.disabled||button.id==='soundClose')return;
+    const {row,style,test}=button.dataset;
+    if(row!==undefined){
+      const sounds=audio.sounds.slice();
+      sounds[row]=Number(style);
+      progress.settings({sounds});
+      audio.sounds=progress.data.sounds;
+      for(const b of button.parentElement.children)b.setAttribute('aria-pressed',String(b===button));
+    }
+    if(progress.data.muted||locks.size)return;
+    audio.stopVoices();audio.silence(false);audio.unlock();
+    if(test)audio.play(test==='frozen'?'crack':test,1,false);
+    else BalloonPop.Synth.scores[row].forEach((time,i)=>audio.play('normal',i+1,false,time,Number(row)));
+  });
   function showBackdrop(){
+    $('soundOpen').textContent=local('Звуки','Sounds');
     const i=progress.data.backdrop;
     const name=local(['Игрушечный мир','Бумажный театр','Свет и воздух'],['Toy world','Paper theatre','Light and air'])[i];
     $('backdropName').textContent=name;
@@ -4827,7 +4988,7 @@ BalloonPop.MenuMotion = class {
     if (playing) audio.unlock();
   };
   window.addEventListener('keydown',e=>{
-    if ($('studio').open||$('archive').open)return;
+    if ($('studio').open||$('archive').open||$('soundPanel').open)return;
     if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || locks.size) return;
     if (e.code==='KeyP' || e.code==='Escape') {
       if (page==='game') pause();

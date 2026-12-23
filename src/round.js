@@ -328,7 +328,9 @@ BalloonPop.Round = (() => {
         }
         if(b.type==='ice')this.slow=3.5;
       }
-      this.sound(b.type,this.combo,delay);
+      const scene=!single?2:this.clock-this.lastPopTime<.42?1:0;
+      this.lastPopTime=bad?undefined:this.clock;
+      this.sound(b.type,this.combo,delay,scene);
       if(single)this.labels.push({x:b.x, y:clamp(b.y,65,H-32), delay:delay+.085, life:.66, text:label, bad});
       this.spray(b,waiting?delay:0,bad,gained);
     }

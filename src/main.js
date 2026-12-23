@@ -42,7 +42,7 @@
   let progress, t, round, selected = 0, page = 'loading', ready = false, inTransition = false;
   let playing = false, last = 0, lastSavedSecond = 0, frame = 0, lastHud = '';
   const retro = () => progress.data.theme === 'retro';
-  const effect = (type, combo, delay) => audio.play(type, combo, retro(), delay);
+  const effect = (type, combo, delay, scene) => audio.play(type, combo, retro(), delay, scene);
   const style = () => document.body.classList.toggle('retro',retro());
   const checkpoint = () => {
     if (!extra && round && !round.ended && (page==='game' || page==='pause')) {
@@ -64,7 +64,8 @@
     $('menu').classList.toggle('still',blocked);
     scenery.run(!blocked && (active||page==='menu'));
     $('arena').classList.toggle('live',active);
-    audio.silence(!active || progress.data.muted);
+    const previewing=page==='menu'&&$('soundPanel').open&&!blocked&&!audio.silent;
+    audio.silence((!active&&!previewing)||progress.data.muted);
     audio.music(progress.data.music);
     if (playing === active) return;
     playing = active;
@@ -682,6 +683,7 @@
   title($('field'),t.live);
   progress = new Progress(platform, notifyStorage);
   await progress.init();
+  audio.sounds=progress.data.sounds;
   equip();
   style();
   selected=progress.initialLevel;
@@ -721,7 +723,42 @@
     };
     $('levels').append(button);
   }
+  function soundSettings(){
+    const names=local(['Натуральный','Сочный','Музыкальный'],['Natural','Juicy','Musical']);
+    const scenes=local(['Один хлопок','Быстрая серия','Цепная реакция'],['Single pop','Quick streak','Chain reaction']);
+    $('soundHeading').textContent=local('Звуки шариков','Balloon sounds');
+    $('soundHint').textContent=progress.data.muted?local('Звук выключен. Выбор сохраняется без прослушивания.','Muted. Choices are saved silently.'):
+      local('Нажмите на вариант, чтобы послушать и выбрать его.','Tap a style to preview and select it.');
+    $('soundChoices').innerHTML=scenes.map((name,i)=>'<fieldset><legend>'+name+'</legend><div>'+
+      names.map((label,j)=>'<button data-row="'+i+'" data-style="'+j+'" aria-pressed="'+(audio.sounds[i]===j)+'"><b>'+'ABC'[j]+'</b>'+label+'</button>').join('')+'</div></fieldset>').join('');
+    $('specialHeading').textContent=local('Послушать особые шары','Preview special balloons');
+    $('specialSounds').innerHTML=['bolt','bomb','ice','heart','vortex','pulse','rocket','rainbow','gold','neon','frozen'].map(type=>
+      '<button data-test="'+type+'" '+(progress.data.muted?'disabled':'')+'><canvas aria-hidden="true"></canvas>'+t[type]+'</button>').join('');
+    $('soundPanel').showModal();
+    all('#specialSounds button').forEach(b=>Art.sample(b.firstChild,b.dataset.test,false));
+    motion.enter($('soundPanel'),0,8);
+  }
+  $('soundOpen').onclick=soundSettings;
+  $('soundClose').onclick=()=>{$('soundPanel').close();sync();};
+  $('soundPanel').onclose=()=>{if(page==='menu')sync();};
+  $('soundPanel').addEventListener('click',e=>{
+    const button=e.target.closest('button');
+    if(!button||button.disabled||button.id==='soundClose')return;
+    const {row,style,test}=button.dataset;
+    if(row!==undefined){
+      const sounds=audio.sounds.slice();
+      sounds[row]=Number(style);
+      progress.settings({sounds});
+      audio.sounds=progress.data.sounds;
+      for(const b of button.parentElement.children)b.setAttribute('aria-pressed',String(b===button));
+    }
+    if(progress.data.muted||locks.size)return;
+    audio.stopVoices();audio.silence(false);audio.unlock();
+    if(test)audio.play(test==='frozen'?'crack':test,1,false);
+    else BalloonPop.Synth.scores[row].forEach((time,i)=>audio.play('normal',i+1,false,time,Number(row)));
+  });
   function showBackdrop(){
+    $('soundOpen').textContent=local('Звуки','Sounds');
     const i=progress.data.backdrop;
     const name=local(['Игрушечный мир','Бумажный театр','Свет и воздух'],['Toy world','Paper theatre','Light and air'])[i];
     $('backdropName').textContent=name;
@@ -760,7 +797,7 @@
     if (playing) audio.unlock();
   };
   window.addEventListener('keydown',e=>{
-    if ($('studio').open||$('archive').open)return;
+    if ($('studio').open||$('archive').open||$('soundPanel').open)return;
     if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || locks.size) return;
     if (e.code==='KeyP' || e.code==='Escape') {
       if (page==='game') pause();

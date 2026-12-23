@@ -1,6 +1,8 @@
 BalloonPop.Sound = class Sound {
   constructor() {
     this.voices = new Set();
+    this.samples=new Map();
+    this.sounds=[1,1,2];
     this.silent = true;
   }
   unlock() {
@@ -36,13 +38,16 @@ BalloonPop.Sound = class Sound {
   music(enabled){
     if(this.musicBus)this.musicBus.gain.value=enabled?1:0;
   }
+  stopVoices(){
+    for(const voice of this.voices){voice.disconnect();voice.stop();}
+    this.voices.clear();
+  }
   silence(value) {
     this.silent = value;
     if (!this.master) return;
     this.master.gain.value = value ? 0 : 1;
     if (value) {
-      for (const voice of this.voices) { voice.disconnect(); voice.stop(); }
-      this.voices.clear();
+      this.stopVoices();
       this.ctx.suspend().catch(() => {});
     } else this.ctx.resume().catch(() => {});
   }
@@ -75,7 +80,56 @@ BalloonPop.Sound = class Sound {
     src.connect(filter);
     this.voice(src,filter,t,seconds,level,.001,bus);
   }
-  play(type,combo,retro,delay=0){
+  pop(t,style,index,level){
+    const {rate,render}=BalloonPop.Synth;
+    const key=style*9+index;
+    if(!this.samples.has(key)){
+      const data=render(style,0,index,[1,.79,1.15,.88,1.04,.81,1.13,.91,.78][index]);
+      const frames=Math.round(rate*[.19,.25,.44][style]);
+      const buffer=this.ctx.createBuffer(1,frames,rate);
+      buffer.getChannelData(0).set(data.subarray(0,frames));
+      this.samples.set(key,buffer);
+    }
+    const source=this.ctx.createBufferSource(),gain=this.ctx.createGain();
+    source.buffer=this.samples.get(key);
+    gain.gain.value=level;
+    source.connect(gain);gain.connect(this.master);
+    this.voices.add(source);
+    source.onended=()=>{this.voices.delete(source);source.disconnect();gain.disconnect();};
+    source.start(t);
+  }
+  modern(type,t,combo,scene){
+    const level=scene===2?.29:.48;
+    const index=Math.max(0,combo-1)%9;
+    if(type==='bomb'){
+      this.hiss(t,650,.18,.37);
+      this.tone(t,210,41,.37,.31,'triangle');
+      this.tone(t+.04,95,38,.44,.17);
+      return;
+    }
+    this.pop(t,this.sounds[scene],index,level);
+    const bell=(delay,hz,duration=.28)=>this.tone(t+delay,hz,hz,duration,level*.17);
+    switch(type){
+      case 'bolt':
+        for(const [d,f] of [[0,4200],[.045,2400],[.102,5300]]){
+          this.hiss(t+d,f,.085,.23);this.tone(t+d,f*.42,142,.105,.067,'triangle');
+        }
+        break;
+      case 'heart': [523,659,784,1047].forEach((f,i)=>bell(.065*i,f,.46));break;
+      case 'ice': case 'frozen':
+        this.hiss(t,5400,.07,.17);bell(.012,1760);bell(.047,2637);bell(.092,2093);break;
+      case 'vortex':
+        for(const f of [145,217,290])this.tone(t,f,f*4,.62,.066,'sine');
+        for(let i=0;i<4;i++)this.hiss(t+i*.078,580+i*530,.17,.065+i*.025);
+        break;
+      case 'pulse': this.tone(t,128,680,.26,.17,'triangle');this.hiss(t,950,.2,.16);break;
+      case 'rocket':this.tone(t,260,1650,.34,.12,'triangle');this.hiss(t,1900,.18,.14);break;
+      case 'rainbow':[523,659,784,988].forEach((f,i)=>bell(.045*i,f));break;
+      case 'gold':bell(.01,1319);bell(.062,1976);break;
+      case 'neon':this.tone(t,990,1980,.19,.075,'triangle');break;
+    }
+  }
+  play(type,combo,retro,delay=0,scene=0){
     const c=this.ctx;
     if(this.silent||!this.master||c.state==='closed'||this.voices.size>96)return;
     const t=c.currentTime+delay;
@@ -113,6 +167,7 @@ BalloonPop.Sound = class Sound {
       this.tone(t+.047,2760,2480,.17,.033);
       return;
     }
+    if(!retro)return this.modern(type,t,combo,scene);
     if(type==='bomb'){
       this.hiss(t,460,.19,.4);
       this.tone(t,199,44,.32,.32,'triangle');

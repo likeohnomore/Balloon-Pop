@@ -1,4 +1,4 @@
-// Запуск из Rev_10_02 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_11_01 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
@@ -68,7 +68,7 @@ test('Перенос лучших рекордов из Rev_02, без пере�
   const p=await init(platform(false,db));
   assert.equal(p.worldStars(0),12);assert.ok(p.open(5));assert.equal(p.load('.round'),null);
   assert.equal(p.data.theme,'retro');assert.ok(p.data.muted);
-  assert.deepEqual(Object.keys(p.data).sort(),['backdrop','bestRun','effect','feats','material','modified','music','muted','tap','theme','views']);
+  assert.deepEqual(Object.keys(p.data).sort(),['backdrop','bestRun','effect','feats','material','modified','music','muted','sounds','tap','theme','views']);
   assert.equal(db.get('balloon-pop.v2.local'),legacy);
   p.finish(1,21);assert.equal(p.records[1],50);
   p.settings({mode:'anything',theme:'modern'});
@@ -77,7 +77,7 @@ test('Перенос лучших рекордов из Rev_02, без пере�
   let written;
   Object.assign(remote,{player:{},read:async()=>JSON.parse(legacy),write:async data=>{written=data;}});
   const q=await init(remote);await q.flush();clearTimeout(q.timer);
-  assert.deepEqual(Object.keys(written).sort(),['backdrop','bestRun','effect','feats','material','modified','music','muted','tap','theme','views']);
+  assert.deepEqual(Object.keys(written).sort(),['backdrop','bestRun','effect','feats','material','modified','music','muted','sounds','tap','theme','views']);
   assert.equal(written.tap[1],50);
 });
 function put(g,type,x,y=320){
@@ -667,7 +667,7 @@ test('Параллакс симметричен по краям, ближний 
 
 test('GitHub Pages запускает игру без SDK и отделяет тестовый прогресс',async()=>{
   for(const preview of [true,false]){
-    const scope={BalloonPop:{},location:{hostname:'likeohnomore.github.io',pathname:'/Balloon-Pop/rev-10-02/',
+    const scope={BalloonPop:{},location:{hostname:'likeohnomore.github.io',pathname:'/Balloon-Pop/rev-11-01/',
       protocol:'https:',search:preview?'?preview=1':''},window:{},navigator:{language:'ru'},URLSearchParams,
       document:{documentElement:{hasAttribute:()=>false}}};
     vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/platform.js'),'utf8'),scope);
@@ -727,4 +727,38 @@ test('Повторное открытие панели заменяет неза
   const {motion,layer,actions}=menuEffects();
   layer.hidden=false;motion.enter(layer);motion.enter(layer);
   assert.equal(actions.length,2);assert.ok(actions[0].cancelled);
+});
+
+test('Профили хлопков переживают смену темы и перезагрузку',async()=>{
+ const db=new Map(),p=await init(platform(false,db));
+ assert.deepEqual([...p.data.sounds],[1,1,2]);
+ p.settings({sounds:[0,2,1],theme:'retro'});
+ p.settings({sounds:[3,0,2]});
+ const restored=await init(platform(false,db));
+ restored.settings({theme:'modern'});
+ assert.deepEqual([...restored.data.sounds],[0,2,1]);
+});
+test('Звук различает отдельный тап, быстрый повтор и все звенья цепи',()=>{
+ const g=make(),events=[];
+ g.sound=(type,n,t,scene)=>{if(scene!==undefined)events.push(scene)};
+ for(const time of [0,.16,.9]){
+   g.time=g.config.duration-time;put(g,'normal',120);g.pop(0);
+ }
+ put(g,'pulse',150);put(g,'normal',160);g.pop(0);
+ assert.deepEqual(events,[0,1,0,2,2]);
+});
+test('Modern воспроизводит лабораторные образцы, Retro и Zen обходят их',()=>{
+ const game={};
+ for(const file of ['synth','audio'])vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/'+file+'.js'),'utf8'),{BalloonPop:game});
+ const sound=new game.Sound(),heard=[];
+ sound.silent=false;sound.ctx={currentTime:0};sound.master={};
+ sound.pop=(t,style)=>heard.push(style);sound.tone=sound.hiss=()=>{};
+ sound.sounds=[2,0,1];
+ for(const scene of [0,1,2])sound.play('normal',1,false,0,scene);
+ sound.play('normal',1,true);sound.play('zen',1,false);
+ assert.deepEqual(heard,[2,0,1]);
+ for(const style of heard){
+   const data=game.Synth.render(style,0);
+   assert.ok(data.every(v=>Number.isFinite(v)&&Math.abs(v)<1)&&data.some(v=>Math.abs(v)>.1));
+ }
 });
