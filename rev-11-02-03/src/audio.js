@@ -1,0 +1,254 @@
+BalloonPop.Sound = class Sound {
+  constructor() {
+    this.voices = new Set();
+    this.samples=new Map();
+    this.sounds=[1,1,2];
+    this.resetMix();
+    this.silent = true;
+  }
+  unlock() {
+    if (this.silent) return;
+    try {
+      if (!this.ctx) {
+        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        this.master = this.ctx.createGain();
+        this.musicBus=this.ctx.createGain();
+        this.musicBus.connect(this.master);
+        const limiter=this.ctx.createDynamicsCompressor();
+        limiter.threshold.value=-9;
+        limiter.ratio.value=8;
+        limiter.attack.value=.002;
+        limiter.release.value=.09;
+        this.master.connect(limiter);
+        // Мягкое ограничение пиков при наложении нескольких быстрых серий.
+        const ceiling=this.ctx.createWaveShaper();
+        ceiling.curve=Float32Array.from({length:2049},(_,i)=>{
+          const x=i/1024-1;
+          return Math.abs(x)<.55?x:Math.sign(x)*(.55+.4*Math.tanh((Math.abs(x)-.55)/.4));
+        });
+        limiter.connect(ceiling);
+        ceiling.connect(this.ctx.destination);
+        const rate=this.ctx.sampleRate;
+        this.noise=this.ctx.createBuffer(1,Math.ceil(rate*.2),rate);
+        const samples=this.noise.getChannelData(0);
+        for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
+      }
+      if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+    } catch { /* Игровой процесс доступен и без Web Audio. */ }
+  }
+  resetMix(){
+    this.echoes=[];
+    this.chainNotes=0;
+    this.busyUntil=0;
+    this.accentUntil=0;
+    this.beat=.25;
+    this.root=0;
+  }
+  music(enabled){
+    if(!enabled)this.pauseTrack?.();
+    this.ducked=false;
+    if(this.musicBus){
+      this.musicBus.gain.cancelScheduledValues(this.ctx.currentTime);
+      this.musicBus.gain.value=enabled?1:0;
+    }
+  }
+  stopVoices(){
+    this.pauseTrack?.();
+    for(const voice of this.voices){voice.disconnect();voice.stop();}
+    this.voices.clear();
+    this.resetMix();
+  }
+  silence(value) {
+    this.silent = value;
+    if (!this.master) return;
+    this.master.gain.value = value ? 0 : 1;
+    if (value) {
+      this.stopVoices();
+      this.ctx.suspend().catch(() => {});
+    } else this.ctx.resume().catch(() => {});
+  }
+  // Все слои используют одни часы Web Audio. Пауза отменяет и ещё
+  // не прозвучавшие ноты цепочки, так что они не догонят игрока потом.
+  voice(source,out,t,length,level,attack=.003,bus=this.master) {
+    const gain=this.ctx.createGain();
+    out.connect(gain);gain.connect(bus);
+    gain.gain.setValueAtTime(0,t);
+    gain.gain.linearRampToValueAtTime(level,t+attack);
+    gain.gain.exponentialRampToValueAtTime(.0001,t+length);
+    this.voices.add(source);
+    source.onended=()=>{
+      this.voices.delete(source);
+      source.disconnect();if(out!==source)out.disconnect();gain.disconnect();
+    };
+    source.start(t);source.stop(t+length);
+  }
+  tone(t,hz,end,seconds,level,shape='sine',bus){
+    const osc=this.ctx.createOscillator();
+    osc.type=shape;
+    osc.frequency.setValueAtTime(hz,t);
+    if(end!==hz)osc.frequency.exponentialRampToValueAtTime(end,t+seconds*.74);
+    this.voice(osc,osc,t,seconds,level,.003,bus);
+  }
+  hiss(t,hz,seconds,level,bus){
+    const src=this.ctx.createBufferSource(),filter=this.ctx.createBiquadFilter();
+    src.buffer=this.noise;
+    filter.type='bandpass';filter.frequency.value=hz;filter.Q.value=.82;
+    src.connect(filter);
+    this.voice(src,filter,t,seconds,level,.001,bus);
+  }
+  pop(t,style,index,level){
+    const {rate,render}=BalloonPop.Synth;
+    const key=style*9+index;
+    if(!this.samples.has(key)){
+      const data=render(style,0,index,[1,.79,1.15,.88,1.04,.81,1.13,.91,.78][index]);
+      const frames=Math.round(rate*[.19,.25,.44][style]);
+      const buffer=this.ctx.createBuffer(1,frames,rate);
+      buffer.getChannelData(0).set(data.subarray(0,frames));
+      this.samples.set(key,buffer);
+    }
+    const source=this.ctx.createBufferSource(),gain=this.ctx.createGain();
+    source.buffer=this.samples.get(key);
+    gain.gain.value=level;
+    source.connect(gain);gain.connect(this.master);
+    this.voices.add(source);
+    source.onended=()=>{this.voices.delete(source);source.disconnect();gain.disconnect();};
+    source.start(t);
+  }
+  // One gesture owns the lead. Schedule only sparse tails, even when two
+  // cascades overlap or rocket arrivals come out of chronological order.
+  cascade(t,delay){
+    if(!delay){
+      this.chainNotes=0;
+      this.busyUntil=Math.max(this.busyUntil,t+.45);
+    }
+    this.echoes=this.echoes.filter(at=>at>this.ctx.currentTime-.08);
+    if(delay && (this.chainNotes>=5||this.echoes.some(at=>Math.abs(at-t)<.078)))return;
+    this.echoes.push(t);
+    if(delay){
+      const step=++this.chainNotes;
+      this.pop(t,this.sounds[2],step,.19-step*.015);
+      this.busyUntil=Math.max(this.busyUntil,t+.18);
+    }
+  }
+  accent(t,stage){
+    const patterns=[[],[12],[12,16],[12,19],[12,16,19],[12,19,24],[12,16,19,24],[12,19,24,28,31]];
+    const gap=this.beat*.5;
+    const start=Math.max(t+.045,this.busyUntil-.11);
+    const notes=patterns[stage];
+    notes.forEach((n,i)=>{
+      const hz=261.625565*2**((this.root+n)/12);
+      this.tone(start+i*gap,hz,hz,i===notes.length-1?.34:.17,.063,'sine');
+    });
+    this.accentUntil=start+gap*notes.length+.1;
+  }
+  modern(type,t,combo,scene){
+    const level=scene===2?.29:.48;
+    const index=Math.max(0,combo-1)%9;
+    if(type==='bomb'){
+      this.hiss(t,650,.18,.37);
+      this.tone(t,210,41,.37,.31,'triangle');
+      this.tone(t+.04,95,38,.44,.17);
+      return;
+    }
+    this.pop(t,this.sounds[scene],index,level);
+    const bell=(delay,hz,duration=.28)=>this.tone(t+delay,hz,hz,duration,level*.17);
+    switch(type){
+      case 'bolt':
+        for(const [d,f] of [[0,4200],[.045,2400],[.102,5300]]){
+          this.hiss(t+d,f,.085,.23);this.tone(t+d,f*.42,142,.105,.067,'triangle');
+        }
+        break;
+      case 'heart': [523,659,784,1047].forEach((f,i)=>bell(.065*i,f,.46));break;
+      case 'ice': case 'frozen':
+        this.hiss(t,5400,.07,.17);bell(.012,1760);bell(.047,2637);bell(.092,2093);break;
+      case 'vortex':
+        for(const f of [145,217,290])this.tone(t,f,f*4,.62,.066,'sine');
+        for(let i=0;i<4;i++)this.hiss(t+i*.078,580+i*530,.17,.065+i*.025);
+        break;
+      case 'pulse': this.tone(t,128,680,.26,.17,'triangle');this.hiss(t,950,.2,.16);break;
+      case 'rocket':this.tone(t,260,1650,.34,.12,'triangle');this.hiss(t,1900,.18,.14);break;
+      case 'rainbow':[523,659,784,988].forEach((f,i)=>bell(.045*i,f));break;
+      case 'gold':bell(.01,1319);bell(.062,1976);break;
+      case 'neon':this.tone(t,990,1980,.19,.075,'triangle');break;
+    }
+  }
+  play(type,combo,retro,delay=0,scene=0){
+    const c=this.ctx;
+    if(this.silent||!this.master||c.state==='closed'||this.voices.size>96)return;
+    const t=c.currentTime+delay;
+    if(!retro&&scene===2){
+      if(type==='crack')return;
+      this.cascade(t,delay);
+      if(delay)return;
+    }
+    if(!retro&&type==='milestone')return this.accent(t,combo);
+    if(!retro&&type==='record'&&this.accentUntil>c.currentTime)return;
+    if(type==='milestone'){
+      const tones=[659,830,988,1319,1661,1976];
+      const size=[0,1,2,2,3,4,5,6][combo];
+      for(let i=0;i<size;i++){
+        const hz=tones[i]*(combo===7?1.12:1);
+        this.tone(t+.065*(i+1),hz,hz,.23,retro ? .017:.047,retro?'square':'sine');
+      }
+      return;
+    }
+    if(type==='zen'){
+      const note=[392,440,523,659,784,659,587,523,440,392,330,294][combo%12];
+      this.tone(t,note,note,.78,.095,'sine');
+      this.tone(t+.04,note*2,note*2,.48,.018,'sine');
+      return;
+    }
+    if(type==='record'||type==='wave'||type==='win'){
+      const notes=type==='wave'?[523,784]:type==='win'?[392,523,659,784,1047]:[659,784,988,1319];
+      notes.forEach((f,i)=>this.tone(t+i*.092,f,f,i===notes.length-1 ? .46:.2,retro ? .032:.102,retro?'square':'sine'));
+      return;
+    }
+    if(type==='lost'){
+      this.tone(t,350,112,.3,.2,'triangle');
+      return;
+    }
+    if(type==='crack'){
+      // Короткий скол, два затухающих осколка и звон льда.
+      for(const [d,f,v] of [[0,3200,.34],[.024,5250,.26],[.062,2180,.2]]){
+        this.hiss(t+d,f,.065,v);
+        this.tone(t+d,f*.73,f*.41,.048,v*.3,retro?'square':'triangle');
+      }
+      this.tone(t+.018,1620,1480,.19,.075);
+      this.tone(t+.047,2760,2480,.17,.033);
+      return;
+    }
+    if(!retro)return this.modern(type,t,combo,scene);
+    if(type==='bomb'){
+      this.hiss(t,460,.19,.4);
+      this.tone(t,199,44,.32,.32,'triangle');
+      return;
+    }
+    // До-мажорная гамма, затем короткие обороты в верхнем регистре.
+    const step=Math.max(0,combo-1);
+    const semitones=step<8?[0,2,4,5,7,9,11,12][step]:[9,12,16,19,16,12][(step-8)%6];
+    const note=523.25*2**(semitones/12);
+    const shape=retro?'square':'sine';
+    this.hiss(t,1750,.043,retro ? .1:.22);
+    const hit=delay>0 ? .64:1;
+    this.tone(t,650,94,.092,hit*(retro ? .11:.32),retro?'triangle':'sine');
+    this.tone(t+.018,note,note,combo===5 ? .31:.26,retro ? .059:.155,shape);
+    if(type==='pulse'){
+      this.tone(t+.092,note*1.25,note*1.25,.22,retro ? .013:.034,shape);
+      this.tone(t+.13,note*1.5,note*1.5,.24,retro ? .012:.031,shape);
+    }
+    if(type==='bolt'){
+      this.hiss(t,3500,.33,.23);this.tone(t,980,75,.38,.16,'triangle');
+    }else if(type==='heart'){
+      [660,830,990].forEach((hz,i)=>this.tone(t+.08*i,hz,hz,.19,.075,shape));
+    }else if(type==='pulse'){
+      this.tone(t,112,708,.22,.21,'triangle');
+      this.hiss(t,910,.2,.2);
+    }else if(type==='vortex'){
+      this.tone(t,810,120,.35,.12,'triangle');
+    }else if(type==='rainbow'||type==='rocket'){
+      for(let i=0;i<3;i++)this.tone(t+i*.05,440+i*220,720+i*220,.14,.045,shape);
+    }else if(type==='gold'||type==='neon'||type==='ice'){
+      this.tone(t+.052,note*2,note*2,.24,retro ? .024:.049,shape);
+    }
+  }
+};
