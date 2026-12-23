@@ -38,8 +38,43 @@ BalloonPop.Music=(()=>{
   const roots=[0,4,5,7,-3,5,2,7];
   const hz=n=>261.625565*2**(n/12);
   return class Music{
-    constructor(sound){this.sound=sound;this.index=0;this.next=0;}
+    constructor(sound){
+      this.track='waltz';
+      sound.pauseTrack=()=>this.pauseTrack();
+      this.sound=sound;this.index=0;this.next=0;}
     reset(){this.index=0;this.next=0;this.sound.resetMix();}
+    select(id){
+      this.pauseTrack();
+      this.track=['satie','bach'].includes(id)?id:'waltz';
+      this.offset=0;
+      this.reset();
+    }
+    pauseTrack(){
+      if(!this.source)return;
+      this.offset=(this.sound.ctx.currentTime-this.started)%this.source.buffer.duration;
+      this.source.stop();this.source.disconnect();this.level.disconnect();
+      this.source=null;
+    }
+    recording(){
+      const s=this.sound,c=s.ctx,id=this.track;
+      if(this.clip?.id!==id){
+        const clip=this.clip={id};
+        fetch(BalloonPop.classics?.[id]||'src/classics/'+id+'.mp3')
+          .then(r=>{if(!r.ok)throw Error(id);return r.arrayBuffer();})
+          .then(data=>c.decodeAudioData(data))
+          .then(buffer=>{clip.buffer=buffer;})
+          .catch(()=>{clip.failed=true;});
+      }
+      if(this.clip.failed)return this.chamber();
+      if(this.source||!this.clip.buffer)return;
+      const source=this.source=c.createBufferSource(),gain=this.level=c.createGain();
+      source.buffer=this.clip.buffer;source.loop=true;
+      source.connect(gain);gain.connect(s.musicBus);
+      gain.gain.setValueAtTime(0,c.currentTime);
+      gain.gain.linearRampToValueAtTime(id==='bach'?.32:.26,c.currentTime+.18);
+      this.started=c.currentTime-this.offset;
+      source.start(0,this.offset);
+    }
     piano(t,pitch,volume,length){
       const s=this.sound,c=s.ctx;
       const key=keys.reduce((a,b)=>Math.abs(pitch-b)<Math.abs(pitch-a)?b:a);
@@ -82,6 +117,7 @@ BalloonPop.Music=(()=>{
       const s=this.sound,c=s.ctx;
       if(!enabled||s.silent||!s.master||c.state!=='running')return;
       if(this.next<c.currentTime)this.next=c.currentTime+.012;
+      if(pixel||game.zen)this.pauseTrack();
       if(game.zen){
         if(this.next<c.currentTime+.085){
           const bass=[0,-5,-3,-5][Math.floor(this.index/4)%4];
@@ -102,7 +138,7 @@ BalloonPop.Music=(()=>{
           gain.setTargetAtTime(quiet?.36:1,c.currentTime,quiet?.016:.105);
           s.ducked=quiet;
         }
-        return this.chamber();
+        return this.track==='waltz'?this.chamber():this.recording();
       }
       // Планируем лишь ближайшую восьмую. В фоне тактовый счётчик стоит.
       while(this.next<c.currentTime+.085){

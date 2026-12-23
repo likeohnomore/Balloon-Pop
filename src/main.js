@@ -723,10 +723,21 @@
     };
     $('levels').append(button);
   }
+  const trackKey='balloonPop.musicTrack';
+  try{music.select(localStorage.getItem(trackKey));}catch{}
+  let previewTimer;
+  function stopPreview(){
+    clearInterval(previewTimer);
+    audio.stopVoices();
+  }
   function soundSettings(){
+    $('trackTitle').textContent=local('Музыка · Modern','Music · Modern');
+    const titles=local(['Воздушный вальс','Сати · Гимнопедия № 1','Бах · Прелюдия до мажор'],['Air Waltz','Satie · Gymnopédie No. 1','Bach · Prelude in C']);
+    $('tracks').innerHTML=['waltz','satie','bach'].map((id,i)=>'<button data-track="'+id+'" aria-pressed="'+(music.track===id)+'">'+titles[i]+'</button>').join('');
+
     const names=local(['Натуральный','Сочный','Музыкальный'],['Natural','Juicy','Musical']);
     const scenes=local(['Один хлопок','Быстрая серия','Цепная реакция'],['Single pop','Quick streak','Chain reaction']);
-    $('soundHeading').textContent=local('Звуки шариков','Balloon sounds');
+    $('soundHeading').textContent=local('Музыка и звуки','Music & sounds');
     $('soundHint').textContent=progress.data.muted?local('Звук выключен. Выбор сохраняется без прослушивания.','Muted. Choices are saved silently.'):
       local('Нажмите на вариант, чтобы послушать и выбрать его.','Tap a style to preview and select it.');
     $('soundChoices').innerHTML=scenes.map((name,i)=>'<fieldset><legend>'+name+'</legend><div>'+
@@ -740,11 +751,25 @@
   }
   $('soundOpen').onclick=soundSettings;
   $('soundClose').onclick=()=>{$('soundPanel').close();sync();};
-  $('soundPanel').onclose=()=>{if(page==='menu')sync();};
+  $('soundPanel').onclose=()=>{stopPreview();if(page==='menu')sync();};
   $('soundPanel').addEventListener('click',e=>{
     const button=e.target.closest('button');
     if(!button||button.disabled||button.id==='soundClose')return;
-    const {row,style,test}=button.dataset;
+    stopPreview();
+    const {row,style,test,track}=button.dataset;
+    if(track){
+      music.select(track);
+      try{localStorage.setItem(trackKey,track);}catch{}
+      all('#tracks button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+      if(progress.data.muted||locks.size)return;
+      if(!progress.data.music){$('soundHint').textContent=local('Выбор сохранён. Включите музыку кнопкой с нотой.','Saved. Enable music with the note button.');return;}
+      audio.silence(false);audio.unlock();
+      previewTimer=setInterval(()=>{
+        if(audio.silent||!$('soundPanel').open){stopPreview();return;}
+        music.update({config:{world:1},stage:1},false,true);
+      },40);
+      return;
+    }
     if(row!==undefined){
       const sounds=audio.sounds.slice();
       sounds[row]=Number(style);
@@ -753,7 +778,7 @@
       for(const b of button.parentElement.children)b.setAttribute('aria-pressed',String(b===button));
     }
     if(progress.data.muted||locks.size)return;
-    audio.stopVoices();audio.silence(false);audio.unlock();
+    audio.silence(false);audio.unlock();
     if(test)audio.play(test==='frozen'?'crack':test,1,false);
     else BalloonPop.Synth.scores[row].forEach((time,i)=>audio.play('normal',i+1,false,time,Number(row)));
   });

@@ -1,4 +1,4 @@
-// Запуск из Rev_11_02_01 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_11_02_02 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
@@ -667,7 +667,7 @@ test('Параллакс симметричен по краям, ближний 
 
 test('GitHub Pages запускает игру без SDK и отделяет тестовый прогресс',async()=>{
   for(const preview of [true,false]){
-    const scope={BalloonPop:{},location:{hostname:'likeohnomore.github.io',pathname:'/Balloon-Pop/rev-11-02-01/',
+    const scope={BalloonPop:{},location:{hostname:'likeohnomore.github.io',pathname:'/Balloon-Pop/rev-11-02-02/',
       protocol:'https:',search:preview?'?preview=1':''},window:{},navigator:{language:'ru'},URLSearchParams,
       document:{documentElement:{hasAttribute:()=>false}}};
     vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/platform.js'),'utf8'),scope);
@@ -821,4 +821,16 @@ test('Modern plays a 32-bar piano cycle without oscillator or drum layers',()=>{
  sound.busyUntil=music.next+1;
  const count=notes.length;sound.ctx.currentTime=music.next;music.update(g,false,true);
  assert.equal(notes.length,count);
+});
+
+test('CC0 playback resumes after pause and stops when music is disabled',()=>{
+ const {sound,music}=soundProbe(),g=make(),starts=[];
+ sound.ctx.createBufferSource=()=>({connect(){},disconnect(){},stop(){},start(t,offset){starts.push(offset);}});
+ sound.ctx.createGain=()=>({connect(){},disconnect(){},gain:{setValueAtTime(){},linearRampToValueAtTime(){}}});
+ music.select('bach');music.clip={id:'bach',buffer:{duration:163}};
+ music.update(g,false,true);music.update(g,false,true);
+ sound.ctx.currentTime=5;sound.stopVoices();sound.ctx.currentTime=12;
+ music.update(g,false,true);assert.deepEqual(starts,[0,5]);
+ sound.music(false);assert.equal(music.source,null);
+ music.select('unknown');assert.equal(music.track,'waltz');
 });

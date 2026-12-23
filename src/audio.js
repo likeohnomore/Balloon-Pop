@@ -45,6 +45,7 @@ BalloonPop.Sound = class Sound {
     this.root=0;
   }
   music(enabled){
+    if(!enabled)this.pauseTrack?.();
     this.ducked=false;
     if(this.musicBus){
       this.musicBus.gain.cancelScheduledValues(this.ctx.currentTime);
@@ -52,6 +53,7 @@ BalloonPop.Sound = class Sound {
     }
   }
   stopVoices(){
+    this.pauseTrack?.();
     for(const voice of this.voices){voice.disconnect();voice.stop();}
     this.voices.clear();
     this.resetMix();

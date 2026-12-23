@@ -1,10 +1,10 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Balloon Pop · Воздушный вальс</title>
-<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 75% 15%,#ffedca,transparent 55%),linear-gradient(#98cfff,#faf4ef);font:17px system-ui;color:#183558}main{margin:16px;text-align:center;padding:32px 18px;background:#ffffffdc;border:2px solid;border-radius:32px;box-shadow:0 7px #183558}h1{font-size:clamp(23px,6vw,36px)}button{display:block;width:100%;margin:12px auto;border:0;border-radius:17px;background:#dceffc;color:inherit;padding:15px;font:bold 17px system-ui;cursor:pointer}#start{background:#bd4020;color:white}small,a{color:#416584}button:disabled{opacity:.5}</style>
-<main><b>BALLOON POP · MODERN</b><h1>Воздушный вальс</h1>
-<p id="info">Рояль соло · 32 такта</p>
+<title>Balloon Pop · Музыкальная гостиная</title>
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 75% 15%,#ffedca,transparent 55%),linear-gradient(#98cfff,#faf4ef);font:17px system-ui;color:#183558}main{margin:16px;text-align:center;padding:32px 18px;background:#ffffffdc;border:2px solid;border-radius:32px;box-shadow:0 7px #183558}h1{font-size:clamp(23px,6vw,36px)}button{display:block;width:100%;margin:12px auto;border:0;border-radius:17px;background:#dceffc;color:inherit;padding:15px;font:bold 17px system-ui;cursor:pointer}#start{background:#bd4020;color:white}small,a{color:#416584}button:disabled{opacity:.5}button[aria-pressed=true]{background:#423665;color:#ffe597}main{padding:18px}button{padding:12px}h1{font-size:24px}</style>
+<main><b>BALLOON POP · MODERN</b><h1>Музыкальная гостиная</h1>
+<div id="playlist"><button data-id="waltz" aria-pressed="true">Воздушный вальс · 1:16</button><button data-id="satie">Сати · Гимнопедия № 1 · 3:25</button><button data-id="bach">Бах · Прелюдия до мажор · 2:43</button></div><p id="info">Выберите пьесу для прослушивания</p>
 <button id="start">Слушать</button><button id="chain" disabled>Добавить цепочку</button>
-<small>Salamander Grand Piano · Alexander Holm<br><a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></small></main>
+<small>Сати · Teknopazzo / Бах · Kimiko Ishizaka · CC0<br>Вальс · Salamander Grand Piano · Alexander Holm<br><a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></small></main>
 <script>window.BalloonPop={};
 /*ENGINE*/
 const sound=new BalloonPop.Sound(),music=new BalloonPop.Music(sound);
@@ -13,12 +13,22 @@ start.onclick=()=>{
   if(sound.silent){sound.silent=false;sound.unlock();sound.silence(false);music.reset();start.textContent='Остановить';}
   else{sound.silence(true);start.textContent='Слушать';chain.disabled=true;}
 };
+document.querySelectorAll('[data-id]').forEach(button=>button.onclick=()=>{
+  sound.stopVoices();music.select(button.dataset.id);
+  document.querySelectorAll('[data-id]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+  if(sound.silent)start.click();
+});
 chain.onclick=()=>{for(let i=0;i<30;i++)sound.play('normal',1,false,i*.02,2);};
 document.onvisibilitychange=()=>{if(document.hidden&&!sound.silent)start.click();};
 setInterval(()=>{
  if(sound.silent)return;
  if(!sound.ctx){info.textContent='Звук недоступен';return;}
  music.update({config:{world:1},stage:1},false,true);
+ if(music.track!=='waltz'){
+   chain.disabled=!music.source;
+   info.textContent=music.clip?.failed?'Запись недоступна · звучит вальс':music.source?'Рояль · '+Math.floor(sound.ctx.currentTime-music.started)+' с':'Загрузка записи…';
+   return;
+ }
  chain.disabled=!music.bank;
  info.textContent=music.bank?'Рояль соло · такт '+(1+Math.floor(Math.max(0,music.index-1)/6)%32)+' из 32':'Подготовка рояля…';
 },32);
