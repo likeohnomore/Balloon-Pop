@@ -1,12 +1,34 @@
-// Собственная восьмитактовая тема. Значения — полутоны от до, null — пауза.
-// Бас, мелодия, ритм и подголосок звучат через один регулятор музыки.
+// Salamander Grand Piano, Alexander Holm, CC BY 3.0
+// https://creativecommons.org/licenses/by/3.0/ • https://tonejs.github.io/audio/salamander/
+// Pitch, dynamics and timing arranged for Balloon Pop.
 BalloonPop.Music=(()=>{
-  const modern=[
-    [4,null,7,9,null,7,4,null], [2,4,0,null,null,4,7,null],
-    [5,null,9,12,null,9,7,null],[4,2,null,0,2,null,7,null],
-    [9,7,null,4,0,null,4,7],[9,null,5,4,null,2,0,null],
-    [2,5,9,null,7,5,2,null],[7,null,11,9,7,null,null,2]
+  // 32 bars in 3/4. Scale degrees are semitones relative to middle C.
+  const chords=[
+    [-12,-5,4],[-13,-5,2],[-15,-8,0],[-17,-8,0],
+    [-19,-12,-3],[-17,-10,-3],[-14,-7,-3],[-17,-10,-1]
   ];
+  const harmony=[0,1,2,3,4,6,5,7, 0,1,2,3,4,5,7,0,
+                 2,3,4,0,6,2,5,7, 0,1,2,3,4,6,7,0];
+  // Each pair gives an eighth-note offset and a pitch. Leave space between phrases.
+  const tune=[
+    [0,4,3,7,4,9],[0,7,4,2],[0,4,2,0],[],
+    [0,5,3,9,4,12],[0,9,4,5],[0,4,2,2],[4,-1],
+    [0,0,2,4,4,7],[0,11,3,9,4,7],[0,9,4,4],[0,7],
+    [0,5,2,4,4,0],[0,2,4,5],[0,4,2,2],[0,0],
+    [2,0,4,4],[0,7,4,4],[0,5,3,4,4,0],[],
+    [0,2,2,5,4,9],[0,12,4,9],[0,7,2,5],[0,2,4,-1],
+    [0,4,3,7,4,9],[0,7,4,2],[0,4,2,0],[4,4],
+    [0,5,2,9,4,7],[0,5,3,4,4,2],[0,0,2,-1],[0,0]
+  ];
+  const keys=[-15,-12,-6,0,6,12];
+  const names=['A2','C3','Fs3','C4','Fs4','C5'];
+  async function load(ctx){
+    return Promise.all(names.map(async name=>{
+      const response=await fetch(BalloonPop.piano?.[name]||'src/piano/'+name+'.mp3');
+      if(!response.ok)throw Error(name);
+      return ctx.decodeAudioData(await response.arrayBuffer());
+    }));
+  }
   const retro=[
     [0,7,12,null,7,4,7,null],[4,11,14,null,11,7,4,null],
     [5,9,12,17,null,12,9,null], [7,11,14,null,12,11,7,null],
@@ -18,6 +40,44 @@ BalloonPop.Music=(()=>{
   return class Music{
     constructor(sound){this.sound=sound;this.index=0;this.next=0;}
     reset(){this.index=0;this.next=0;this.sound.resetMix();}
+    piano(t,pitch,volume,length){
+      const s=this.sound,c=s.ctx;
+      const key=keys.reduce((a,b)=>Math.abs(pitch-b)<Math.abs(pitch-a)?b:a);
+      const source=c.createBufferSource(),gain=c.createGain();
+      source.buffer=this.bank[keys.indexOf(key)];
+      source.playbackRate.value=2**((pitch-key)/12);
+      source.connect(gain);gain.connect(s.musicBus);
+      gain.gain.setValueAtTime(volume,t);
+      gain.gain.setTargetAtTime(0,t+length,.10);
+      s.voices.add(source);
+      source.onended=()=>{s.voices.delete(source);source.disconnect();gain.disconnect();};
+      source.start(t);source.stop(t+length+.7);
+    }
+    chamber(){
+      const s=this.sound,c=s.ctx;
+      if(!this.bank){
+        if(!this.loading&&c.decodeAudioData){
+          this.loading=load(c).then(bank=>{this.bank=bank;})
+            .catch(error=>console.warn('Piano unavailable',error));
+        }
+        return;
+      }
+      while(this.next<c.currentTime+.085){
+        const bar=Math.floor(this.index/6)%32,i=this.index%6,t=this.next;
+        const chord=chords[harmony[bar]],line=tune[bar];
+        s.root=chord[0]+12;
+        const step=30/(76+3*Math.sin(bar*Math.PI/8)-(bar%8===7?5:0));
+        s.beat=step;
+        if(t>=Math.max(s.busyUntil,s.accentUntil)){
+          if(i===0)this.piano(t,chord[0],.19,step*4);
+          if(i===1||i===3&&bar%4!==3)this.piano(t+.012,chord[(i+1)/2],.12,step*2.7);
+          for(let j=0;j<line.length;j+=2){
+            if(line[j]===i)this.piano(t+.018,line[j+1],i===0?.34:.26,step*((line[j+2]??6)-i+.35));
+          }
+        }
+        this.next+=step;this.index++;
+      }
+    }
     update(game,pixel,enabled){
       const s=this.sound,c=s.ctx;
       if(!enabled||s.silent||!s.master||c.state!=='running')return;
@@ -35,7 +95,6 @@ BalloonPop.Music=(()=>{
       const bpm=104+Math.min(14,(game.wave||game.config.world)*2)+(intense?23:0)+game.stage*3;
       const step=30/bpm;
       if(!pixel){
-        s.beat=step;
         const quiet=c.currentTime<Math.max(s.busyUntil,s.accentUntil);
         if(quiet!==s.ducked){
           const gain=s.musicBus.gain;
@@ -43,14 +102,13 @@ BalloonPop.Music=(()=>{
           gain.setTargetAtTime(quiet?.36:1,c.currentTime,quiet?.016:.105);
           s.ducked=quiet;
         }
+        return this.chamber();
       }
       // Планируем лишь ближайшую восьмую. В фоне тактовый счётчик стоит.
       while(this.next<c.currentTime+.085){
         const beat=this.index%8,bar=Math.floor(this.index/8)%8;
         const t=this.next,root=roots[bar];
-        const quiet=!pixel&&t<Math.max(s.busyUntil,s.accentUntil);
-        if(!pixel)s.root=root;
-        const note=(pixel?retro:modern)[bar][beat];
+        const note=retro[bar][beat];
         const voice=(pitch,duration,vol,shape)=>s.tone(t,hz(pitch),hz(pitch),duration,vol,shape,s.musicBus);
         if(beat%4===0){
           voice(root-12,step*2.15,.087,'triangle');
@@ -59,21 +117,13 @@ BalloonPop.Music=(()=>{
           voice(root-5,step*1.27,.052,'triangle');
           s.hiss(t,2100,.075,.042,s.musicBus);
         }
-        if(quiet){
-          this.next+=step;this.index++;continue;
-        }
-        // In the last measures trade the high counterline for a rising pulse.
-        if(!pixel&&game.finale&&beat%2===0){
-          const lift=game.time<=3?12:game.time<=6?7:0;
-          voice(root+lift,step*.86,.052,'triangle');
-        }
-        if(note!==null)voice(note,pixel?step*.78:step*1.4,pixel ? .016:.058,pixel?'square':'sine');
+        if(note!==null)voice(note,step*.78,.016,'square');
         if(beat%2===1){
           s.hiss(t,6200,.053,intense ? .042:.021,s.musicBus);
-          if(game.stage>=3&&(pixel||!game.finale))voice(root+[19,24,19,26][(beat-1)/2],step*.82,pixel ? .008:.034,pixel?'square':'triangle');
+          if(game.stage>=3)voice(root+[19,24,19,26][(beat-1)/2],step*.82,.008,'square');
         }
-        if(game.stage>=4&&beat%4===0)voice(root+7,step*1.6,pixel ? .008:.021,'triangle');
-        if(game.stage>=6&&beat===6)voice(root+24,step*1.8,pixel ? .009:.026,'sine');
+        if(game.stage>=4&&beat%4===0)voice(root+7,step*1.6,.008,'triangle');
+        if(game.stage>=6&&beat===6)voice(root+24,step*1.8,.009,'sine');
         if(intense&&beat%4===3)s.tone(t,112,57,.09,.055,'sine',s.musicBus);
         this.next+=step;this.index++;
       }

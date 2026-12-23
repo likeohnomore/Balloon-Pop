@@ -1,4 +1,4 @@
-// Запуск из Rev_11_02 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_11_02_01 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
@@ -667,7 +667,7 @@ test('Параллакс симметричен по краям, ближний 
 
 test('GitHub Pages запускает игру без SDK и отделяет тестовый прогресс',async()=>{
   for(const preview of [true,false]){
-    const scope={BalloonPop:{},location:{hostname:'likeohnomore.github.io',pathname:'/Balloon-Pop/rev-11-02/',
+    const scope={BalloonPop:{},location:{hostname:'likeohnomore.github.io',pathname:'/Balloon-Pop/rev-11-02-01/',
       protocol:'https:',search:preview?'?preview=1':''},window:{},navigator:{language:'ru'},URLSearchParams,
       document:{documentElement:{hasAttribute:()=>false}}};
     vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/platform.js'),'utf8'),scope);
@@ -807,4 +807,18 @@ test('Семь акцентов различаются, соседние раз�
  const {sound,events}=soundProbe();
  for(let i=0;i<2;i++)for(const d of [0,.1,.2,.3])sound.play('normal',1,false,d,2);
  assert.equal(events.length,5);
+});
+
+test('Modern plays a 32-bar piano cycle without oscillator or drum layers',()=>{
+ const {sound,music,events}=soundProbe(),g=make(),notes=[];
+ music.bank=[];music.piano=(...args)=>notes.push(args);
+ for(let i=0;i<192;i++){
+   sound.ctx.currentTime=music.next;music.update(g,false,true);
+ }
+ assert.equal(events.length,0);assert.equal(music.index,192);
+ assert.ok(notes.length>100&&music.next>74&&music.next<79);
+ assert.ok(notes.every(note=>note.every(Number.isFinite)));
+ sound.busyUntil=music.next+1;
+ const count=notes.length;sound.ctx.currentTime=music.next;music.update(g,false,true);
+ assert.equal(notes.length,count);
 });
