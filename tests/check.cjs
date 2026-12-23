@@ -1,4 +1,4 @@
-// Запуск из Rev_11_02_03 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_11_03 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
@@ -667,7 +667,7 @@ test('Параллакс симметричен по краям, ближний 
 
 test('GitHub Pages запускает игру без SDK и отделяет тестовый прогресс',async()=>{
   for(const preview of [true,false]){
-    const scope={BalloonPop:{},location:{hostname:'likeohnomore.github.io',pathname:'/Balloon-Pop/rev-11-02-03/',
+    const scope={BalloonPop:{},location:{hostname:'likeohnomore.github.io',pathname:'/Balloon-Pop/rev-11-03/',
       protocol:'https:',search:preview?'?preview=1':''},window:{},navigator:{language:'ru'},URLSearchParams,
       document:{documentElement:{hasAttribute:()=>false}}};
     vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/platform.js'),'utf8'),scope);
@@ -858,4 +858,23 @@ test('Shuffle advances on natural endings including the waltz, never on pause',(
  music.update(g,false,true);music.source.onended();assert.equal(music.track,'waltz');
  music.bank=[];music.position=192;music.update(g,false,true);
  assert.equal(music.track,'tarrega');
+});
+
+test('Location ambience respects music, chains, pause, Retro and zero volume',()=>{
+ const {sound}=soundProbe(),lib={};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/atmosphere.js'),'utf8'),{BalloonPop:lib});
+ const air=new lib.Atmosphere(sound);
+ let starts=0,stops=0;
+ sound.ctx.createBufferSource=()=>({connect(){},disconnect(){},stop(){stops++},start(){starts++}});
+ sound.ctx.createGain=()=>({connect(){},disconnect(){},gain:{setTargetAtTime(){}}});
+ for(let world=0;world<5;world++){
+   assert.ok(fs.statSync(path.join(__dirname,'../src/atmos/'+world+'.mp3')).size>100000);
+   air.clip={world,buffer:{}};
+   air.update(world,false);const solo=air.live.target;
+   air.update(world,true);const normal=air.live.target;assert.ok(normal<solo);
+   sound.busyUntil=1;air.update(world,true);assert.ok(air.live.target<normal/3);
+   sound.stopVoices();assert.equal(air.live,null);
+ }
+ air.update(4,true,true);air.volume=0;air.update(4,true);
+ assert.equal(starts,5);assert.equal(stops,5);
 });

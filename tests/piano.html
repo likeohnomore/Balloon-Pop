@@ -1,20 +1,28 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Balloon Pop · Музыкальная гостиная</title>
-<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 75% 15%,#ffedca,transparent 55%),linear-gradient(#98cfff,#faf4ef);font:17px system-ui;color:#183558}main{margin:16px;text-align:center;padding:32px 18px;background:#ffffffdc;border:2px solid;border-radius:32px;box-shadow:0 7px #183558}h1{font-size:clamp(23px,6vw,36px)}button{display:block;width:100%;margin:12px auto;border:0;border-radius:17px;background:#dceffc;color:inherit;padding:15px;font:bold 17px system-ui;cursor:pointer}#start{background:#bd4020;color:white}small,a{color:#416584}button:disabled{opacity:.5}button[aria-pressed=true]{background:#423665;color:#ffe597}main{padding:18px}button{padding:12px}h1{font-size:24px}main{max-width:480px}#playlist button{margin:6px auto;font-size:15px}#info{font-size:14px;min-height:2.4em}small{font-size:12px}</style>
-<main><b>BALLOON POP · MODERN</b><h1>Музыкальная гостиная</h1>
-<div id="playlist"><button data-id="waltz" aria-pressed="true">Воздушный вальс · 1:16</button><button data-id="satie">Сати · Гимнопедия № 1 · 3:25</button><button data-id="bach">Бах · Прелюдия до мажор · 2:43</button><button data-id="tarrega">Таррега · Большой вальс · Гитара · 3:02</button><button data-id="garden">Летний сад · Камерный оркестр · 1:18</button><button data-id="shuffle">Вперемешку</button></div><p id="info">Выберите пьесу для прослушивания</p>
+<title>Balloon Pop · Музыка и атмосфера</title>
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 75% 15%,#ffedca,transparent 55%),linear-gradient(#98cfff,#faf4ef);font:17px system-ui;color:#183558}main{margin:16px;text-align:center;padding:32px 18px;background:#ffffffdc;border:2px solid;border-radius:32px;box-shadow:0 7px #183558}h1{font-size:clamp(23px,6vw,36px)}button{display:block;width:100%;margin:12px auto;border:0;border-radius:17px;background:#dceffc;color:inherit;padding:15px;font:bold 17px system-ui;cursor:pointer}#start{background:#bd4020;color:white}small,a{color:#416584}button:disabled{opacity:.5}button[aria-pressed=true]{background:#423665;color:#ffe597}main{padding:18px}button{padding:12px}h1{font-size:24px}main{max-width:480px}#playlist button{margin:6px auto;font-size:15px}#info{font-size:14px;min-height:2.4em}small{font-size:12px}section{background:#edf5fc;border-radius:18px;padding:12px}section label{display:flex;align-items:center;gap:8px;justify-content:center;margin:6px 0;font-size:15px}select{font:inherit;color:inherit;max-width:70%;padding:5px;border:1px solid #99b4d2;border-radius:9px}input{accent-color:#423665}#volume{width:42%}main{min-width:0}body{align-items:safe center}</style>
+<main><b>BALLOON POP · MODERN</b><h1>Музыка и атмосфера</h1>
+<section><label>Локация <select id="place"><option>Солнечная долина</option><option>Морское побережье</option><option>Большой город</option><option>Снежные горы</option><option>Ночной фестиваль</option></select></label>
+<label>Атмосфера <input type="range" min="0" max="100" step="5" value="30" id="volume"><output id="pct">30%</output></label>
+<label><input type="checkbox" id="solo"> Только атмосфера</label></section><div id="playlist"><button data-id="waltz" aria-pressed="true">Воздушный вальс · 1:16</button><button data-id="satie">Сати · Гимнопедия № 1 · 3:25</button><button data-id="bach">Бах · Прелюдия до мажор · 2:43</button><button data-id="tarrega">Таррега · Большой вальс · Гитара · 3:02</button><button data-id="garden">Летний сад · Камерный оркестр · 1:18</button><button data-id="shuffle">Вперемешку</button></div><p id="info">Выберите пьесу для прослушивания</p>
 <button id="start">Слушать</button><button id="chain" disabled>Добавить цепочку</button>
 <small>Таррега · Joni Ikäläinen / Оркестр · VSCO 2 CE · семплы CC0<br>Сати · Teknopazzo / Бах · Kimiko Ishizaka · CC0<br>Вальс · Salamander Grand Piano · Alexander Holm<br><a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></small></main>
 <script>window.BalloonPop={};
 /*ENGINE*/
 const sound=new BalloonPop.Sound(),music=new BalloonPop.Music(sound);
 const start=document.querySelector('#start'),chain=document.querySelector('#chain'),info=document.querySelector('#info');
+const air=new BalloonPop.Atmosphere(sound),place=document.querySelector('#place'),solo=document.querySelector('#solo');
+document.querySelector('#volume').oninput=e=>{
+  air.volume=Number(e.target.value);document.querySelector('#pct').textContent=air.volume+'%';
+};
+solo.onchange=()=>{sound.music(!solo.checked);if(sound.silent)start.click();};
+place.onchange=()=>{if(sound.silent)start.click();};
 start.onclick=()=>{
-  if(sound.silent){sound.silent=false;sound.unlock();sound.silence(false);music.reset();start.textContent='Остановить';}
+  if(sound.silent){sound.silent=false;sound.unlock();sound.silence(false);sound.music(!solo.checked);music.reset();start.textContent='Остановить';}
   else{sound.silence(true);start.textContent='Слушать';chain.disabled=true;}
 };
 document.querySelectorAll('[data-id]').forEach(button=>button.onclick=()=>{
-  sound.stopVoices();
+  solo.checked=false;sound.music(true);sound.stopVoices();
   if(button.dataset.id==='shuffle'&&music.mode==='shuffle')music.advance();
   else music.select(button.dataset.id);
   document.querySelector('[data-id=shuffle]').textContent=music.mode==='shuffle'?'Вперемешку · Следующая →':'Вперемешку';
@@ -26,6 +34,8 @@ document.onvisibilitychange=()=>{if(document.hidden&&!sound.silent)start.click()
 setInterval(()=>{
  if(sound.silent)return;
  if(!sound.ctx){info.textContent='Звук недоступен';return;}
+ air.update(place.selectedIndex,!solo.checked);
+ if(solo.checked){chain.disabled=false;info.textContent=air.volume===0?'Атмосфера выключена':air.clip?.failed?'Запись недоступна':air.live?place.value:'Загрузка…';return;}
  music.update({config:{world:1},stage:1},false,true);
  if(music.track!=='waltz'){
    chain.disabled=!music.source;

@@ -53,6 +53,7 @@ BalloonPop.Sound = class Sound {
     }
   }
   stopVoices(){
+    this.stopAtmosphere?.();
     this.pauseTrack?.();
     for(const voice of this.voices){voice.disconnect();voice.stop();}
     this.voices.clear();

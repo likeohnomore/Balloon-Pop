@@ -788,3 +788,8 @@ body:not(.retro) #journey .tile:focus-visible{outline:3px solid #fff;outline-off
 #specialSounds button:disabled{opacity:.55}
 @media(min-width:480px){#specialSounds{grid-template-columns:repeat(4,minmax(0,1fr))}}
 #soundClose{margin-top:.8rem;height:2.9rem;font-size:1rem}
+
+#airPanel label{display:flex;align-items:center;gap:.8rem;margin-bottom:.3rem}
+#airVolume{width:100%;min-width:0;height:32px;accent-color:#45306e;touch-action:pan-y}
+#airValue{min-width:3.2em;font-variant-numeric:tabular-nums}
+#airScenes button{min-height:40px}

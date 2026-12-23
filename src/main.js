@@ -18,7 +18,7 @@
     },{passive:false});
   }
   document.addEventListener('keydown', e => {
-    if(e.target.id==='backdrop')return;
+    if(['backdrop','airVolume'].includes(e.target.id))return;
     if (['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','PageUp','PageDown','Home','End'].includes(e.code) ||
         (e.code === 'Space' && e.target.tagName !== 'BUTTON')) e.preventDefault();
   });
@@ -26,6 +26,12 @@
   const locks = new Set();
   const audio = new Sound();
   const music = new BalloonPop.Music(audio);
+  const air=new BalloonPop.Atmosphere(audio);
+  const airKey='balloonPop.atmosphere';
+  try{
+    const v=localStorage.getItem(airKey);
+    if(v!==null&&Number.isFinite(+v)&&+v>=0&&+v<=100)air.volume=+v;
+  }catch{}
   const {Flow}=BalloonPop;
   const samples=[1,5,10,15,20,25,30];
   let continuous=false,sampleIndex=0,lastWorld=-1;
@@ -666,6 +672,7 @@
     }else if(Math.ceil(round.time)!==lastSavedSecond)checkpoint();
     if(round.wave)updateWorld();
     music.update(round,retro(),progress.data.music);
+    air.update(round.config.world,progress.data.music,retro());
     field.draw(round,retro());
     hud();
     if(!round.zen)BalloonPop.Special.rewards($('rewardFx'),pad,round,retro(),
@@ -728,13 +735,27 @@
   let previewTimer;
   function stopPreview(){
     clearInterval(previewTimer);
+    all("#airScenes [aria-pressed]").forEach(b=>b.setAttribute("aria-pressed","false"));
     audio.stopVoices();
   }
   function trackNames(){
     return local(['Воздушный вальс','Сати · Гимнопедия № 1','Бах · Прелюдия до мажор','Таррега · Гитара','Летний сад · Оркестр','Вперемешку'],
       ['Air Waltz','Satie · Gymnopédie No. 1','Bach · Prelude in C','Tárrega · Guitar','Summer Garden · Orchestra','Shuffle']);
   }
+  function airControls(){
+    $('airTitle').textContent=local('Атмосфера локаций','Location ambience');
+    $('airVolume').value=air.volume;
+    $('airValue').textContent=air.volume+'%';
+    $('airScenes').innerHTML=worlds.map((w,i)=>'<button data-air="'+i+'" aria-pressed="false">'+w[t.lang]+'</button>').join('')+
+      '<button data-air="stop">'+local('Стоп','Stop')+'</button>';
+  }
+  $('airVolume').oninput=e=>{
+    air.volume=Number(e.target.value);
+    $('airValue').textContent=air.volume+'%';
+    try{localStorage.setItem(airKey,air.volume);}catch{}
+  };
   function soundSettings(){
+    airControls();
     $('trackTitle').textContent=local('Музыка · Modern','Music · Modern');
     const titles=trackNames();
     $('tracks').innerHTML=BalloonPop.Music.tracks.map((id,i)=>'<button data-track="'+id+'" aria-pressed="'+(music.mode===id)+'">'+titles[i]+'</button>').join('');
@@ -760,6 +781,17 @@
     const button=e.target.closest('button');
     if(!button||button.disabled||button.id==='soundClose')return;
     stopPreview();
+    const scene=button.dataset.air;
+    if(scene!==undefined){
+      if(scene==='stop'||progress.data.muted||locks.size)return;
+      button.setAttribute('aria-pressed','true');
+      audio.silence(false);audio.unlock();
+      previewTimer=setInterval(()=>{
+        if(audio.silent||!$('soundPanel').open){stopPreview();return;}
+        air.update(Number(scene),false);
+      },50);
+      return;
+    }
     const {row,style,test,track}=button.dataset;
     if(track){
       if(track==='shuffle'&&music.mode===track)music.advance();
