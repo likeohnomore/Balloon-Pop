@@ -1,5 +1,6 @@
 BalloonPop.Sound = class Sound {
   constructor() {
+    this.feedbackVolume=35;
     this.voices = new Set();
     this.samples=new Map();
     this.sounds=[1,1,2];
@@ -35,6 +36,40 @@ BalloonPop.Sound = class Sound {
       }
       if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
     } catch { /* Игровой процесс доступен и без Web Audio. */ }
+  }
+  static reward({world,badge,record,daily,stars}){
+    if(world)return 'world';
+    if(badge)return 'badge';
+    if(daily)return 'daily';
+    if(record)return 'best';
+    return stars?'stars':null;
+  }
+  feedback(kind,pixel=false,stars=3){
+    const c=this.ctx;
+    if(!this.feedbackVolume||this.silent||!this.master||c.state==='closed')return false;
+    const t=c.currentTime,volume=this.feedbackVolume/100;
+    if(kind==='tap'){
+      if(t<this.tapUntil||t<this.prizeUntil)return false;
+      this.tapUntil=t+.14;
+      this.tone(t,pixel?392:380,pixel?294:175,.063,volume*(pixel?.032:.087),pixel?'square':'sine');
+      if(!pixel)this.hiss(t,1150,.026,volume*.022);
+      return true;
+    }
+    // One short accent replaces the old win cue, even for several unlocks.
+    const notes={
+      stars:[330,440,554].slice(0,Math.min(3,Math.ceil(stars/2))),
+      badge:[494,659],world:[330,494,659],daily:[392,523],best:[440,554,659]
+    }[kind];
+    if(!notes?.length)return false;
+    const gap=kind==='world'?.139:.098;
+    notes.forEach((hz,i)=>{
+      const start=t+.045+i*gap,tail=i===notes.length-1;
+      const length=pixel?.108:tail?.36:.215;
+      this.tone(start,hz,hz,length,volume*(pixel?.039:.103),pixel?'square':'sine');
+      if(!pixel)this.tone(start,hz*2.01,hz*2,.089,volume*.019,'sine');
+    });
+    this.prizeUntil=t+.045+(notes.length-1)*gap+.36;
+    return true;
   }
   resetMix(){
     this.echoes=[];
@@ -183,7 +218,8 @@ BalloonPop.Sound = class Sound {
       if(delay)return;
     }
     if(!retro&&type==='milestone')return this.accent(t,combo);
-    if(!retro&&type==='record'&&this.accentUntil>c.currentTime)return;
+    // The result screen handles records together with other unlocks.
+    if(type==='record')return;
     if(type==='milestone'){
       const tones=[659,830,988,1319,1661,1976];
       const size=[0,1,2,2,3,4,5,6][combo];
@@ -199,8 +235,8 @@ BalloonPop.Sound = class Sound {
       this.tone(t+.04,note*2,note*2,.48,.018,'sine');
       return;
     }
-    if(type==='record'||type==='wave'||type==='win'){
-      const notes=type==='wave'?[523,784]:type==='win'?[392,523,659,784,1047]:[659,784,988,1319];
+    if(type==='wave'){
+      const notes=[523,784];
       notes.forEach((f,i)=>this.tone(t+i*.092,f,f,i===notes.length-1 ? .46:.2,retro ? .032:.102,retro?'square':'sine'));
       return;
     }

@@ -18,13 +18,18 @@
     },{passive:false});
   }
   document.addEventListener('keydown', e => {
-    if(['backdrop','airVolume'].includes(e.target.id))return;
+    if(['backdrop','airVolume','feedbackVolume'].includes(e.target.id))return;
     if (['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','PageUp','PageDown','Home','End'].includes(e.code) ||
         (e.code === 'Space' && e.target.tagName !== 'BUTTON')) e.preventDefault();
   });
 
   const locks = new Set();
   const audio = new Sound();
+  const feedbackKey='balloonPop.feedbackVolume';
+  try{
+    const v=localStorage.getItem(feedbackKey);
+    if(v!==null&&Number.isFinite(+v)&&+v>=0&&+v<=100)audio.feedbackVolume=+v;
+  }catch{}
   const music = new BalloonPop.Music(audio);
   const air=new BalloonPop.Atmosphere(audio);
   const airKey='balloonPop.atmosphere';
@@ -241,7 +246,7 @@
       const detail=document.createElement('span');
       detail.textContent=[...prizes.slice(fresh.length),local('Мастерская ›','Workshop ›')].join(' · ');
       button.append(detail);
-      return;
+      return true;
     }
     button.textContent=(prizes.length?(en()?'Unlocked: ':'Открыто: ')+prizes.join(' · ')+' › ':'')+(en()?'Workshop':'Мастерская');
   }
@@ -326,7 +331,7 @@
     $('resultScore').textContent=score+' / '+q.goal;
     $('summary').textContent=(score>record?t.record:t.best)+' · '+Math.max(score,record);
     $('retry').className='primary';
-    targets('result',0);screen('result');if(score>=q.goal)celebrate();
+    targets('result',0);screen('result');if(score>=q.goal)celebrate({daily:true});
   }
   function screen(next) {
     const previous=page;
@@ -586,12 +591,12 @@
       $('resultTitle').textContent=won?(round.recordTarget?t.record:t.firstRecord):t.endRun;
       $('resultScore').textContent=t.score+' '+round.score;
       $('summary').textContent=t.personal+' · '+progress.data.bestRun;
-      rewards(previous,total);
+      const badge=rewards(previous,total);
       targets('result',0);
       show('next',false);
       $('retry').className='primary';
       hud();screen('result');
-      if(won)celebrate();
+      celebrate({badge,record:won});
       return;
     }
     const w=cfg.world,wasOpen=progress.worldOpen(w+1);
@@ -610,19 +615,37 @@
     else if(count<5)summary.push((count?t.more:t.need)+' '+(cfg.goals[count]-value));
     if(cfg.slot===4 && !last && !progress.worldOpen(w+1))summary.push(t.gate(w+1));
     $('summary').textContent=summary.join(' · ');
-    rewards(previous,total);
+    const badge=rewards(previous,total);
     targets('result',level);
     show('next',canNext);
     $('next').querySelector('span').textContent=cfg.slot===4?t.nextWorld:t.next;
     $('retry').className=canNext?'secondary':'primary';
     hud();
     screen('result');
-    if(count)celebrate();
+    celebrate({world:newWorld,badge,stars:count});
   }
-  function celebrate(){
-    if(progress.data.muted||locks.size)return;
-    audio.silence(false);audio.unlock();effect('win',0);
+  let idleFeedback;
+  function playFeedback(kind,count){
+    if(!kind||!audio.feedbackVolume||progress.data.muted||locks.size||inTransition||document.hidden)return;
+    if(audio.silent)audio.tapUntil=audio.prizeUntil=0;
+    audio.silence(false);audio.unlock();
+    const sounded=audio.feedback(kind,retro(),count);
+    if(!sounded&&idleFeedback)return;
+    clearTimeout(idleFeedback);
+    idleFeedback=setTimeout(()=>{
+      idleFeedback=null;
+      if(!playing&&!$('soundPanel').open)audio.silence(true);
+    },kind==='tap'?180:810);
   }
+  function celebrate(result){
+    playFeedback(Sound.reward(result),result.stars);
+  }
+  document.addEventListener('click',event=>{
+    const button=event.target.closest('button');
+    if(!button||button.disabled||playing||button.closest('#soundPanel')||
+       button.matches('#mute,#music,#pause,#soundOpen,[aria-disabled=true],.locked'))return;
+    playFeedback('tap');
+  });
   async function again(i) {
     if(page!=='result'||inTransition||locks.size||(!continuous&&!progress.open(i)))return;
     inTransition=true;
@@ -732,8 +755,9 @@
   }
   const trackKey='balloonPop.musicTrack';
   try{music.select(localStorage.getItem(trackKey));}catch{}
-  let previewTimer;
+  let previewTimer,previewFeedback=false;
   function stopPreview(){
+    previewFeedback=false;
     clearInterval(previewTimer);
     all("#airScenes [aria-pressed]").forEach(b=>b.setAttribute("aria-pressed","false"));
     audio.stopVoices();
@@ -754,7 +778,20 @@
     $('airValue').textContent=air.volume+'%';
     try{localStorage.setItem(airKey,air.volume);}catch{}
   };
+  $('feedbackVolume').oninput=e=>{
+    audio.feedbackVolume=Number(e.target.value);
+    $('feedbackValue').textContent=audio.feedbackVolume+'%';
+    if(!audio.feedbackVolume&&previewFeedback)stopPreview();
+    try{localStorage.setItem(feedbackKey,audio.feedbackVolume);}catch{}
+  };
   function soundSettings(){
+    $('feedbackTitle').textContent=local('Интерфейс и награды','Interface & rewards');
+    $('feedbackVolume').value=audio.feedbackVolume;
+    $('feedbackValue').textContent=audio.feedbackVolume+'%';
+    const labels=local(['Кнопка','Звёзды','Значок','Новый мир','Испытание','Рекорд'],
+      ['Button','Stars','Badge','New world','Challenge','Record']);
+    $('feedbackChoices').innerHTML=['tap','stars','badge','world','daily','best'].map((kind,i)=>
+      '<button data-feedback="'+kind+'">'+labels[i]+'</button>').join('');
     airControls();
     $('trackTitle').textContent=local('Музыка · Modern','Music · Modern');
     const titles=trackNames();
@@ -781,6 +818,12 @@
     const button=e.target.closest('button');
     if(!button||button.disabled||button.id==='soundClose')return;
     stopPreview();
+    if(button.dataset.feedback){
+      previewFeedback=true;
+      audio.tapUntil=audio.prizeUntil=0;
+      playFeedback(button.dataset.feedback,5);
+      return;
+    }
     const scene=button.dataset.air;
     if(scene!==undefined){
       if(scene==='stop'||progress.data.muted||locks.size)return;

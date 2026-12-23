@@ -72,6 +72,10 @@
     <h2 id="soundHeading"></h2>
     <p id="soundHint"></p>
     <fieldset><legend id="trackTitle"></legend><div id="tracks"></div></fieldset>
+    <fieldset id="feedbackPanel"><legend id="feedbackTitle"></legend>
+      <label><input id="feedbackVolume" type="range" min="0" max="100" step="5" aria-labelledby="feedbackTitle"><output id="feedbackValue" for="feedbackVolume"></output></label>
+      <div id="feedbackChoices"></div>
+    </fieldset>
     <fieldset id="airPanel"><legend id="airTitle"></legend><label><input id="airVolume" type="range" min="0" max="100" step="5" aria-labelledby="airTitle"><output id="airValue" for="airVolume"></output></label><div id="airScenes"></div></fieldset>
     <div id="soundChoices"></div>
     <h3 id="specialHeading"></h3>

@@ -1,0 +1,35 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Balloon Pop · Интерфейс и награды</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 86% 20%,#fff5cd,transparent 58%),linear-gradient(#9bceff,#f7effc);font:16px system-ui;color:#183558}
+main{width:min(94vw,480px);padding:24px 18px;border:2px solid;border-radius:26px;box-shadow:0 6px #183558;background:#ffffffec;text-align:center}
+b{font-size:12px;letter-spacing:2px}h1{font-size:clamp(21px,5vw,28px);margin:8px 0 18px}
+nav{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}button{border:none;border-radius:14px;padding:15px 4px;background:#dceffc;box-shadow:0 3px #a5cae4;color:inherit;font:inherit;font-weight:650;cursor:pointer}
+button:active,button[aria-pressed=true]{background:#423665;color:#ffe597;transform:translateY(2px)}
+label{display:flex;align-items:center;gap:8px;justify-content:center;margin:20px auto}input{min-width:0;flex:1;accent-color:#423665}output{min-width:42px}
+#all{background:#bd4020;color:white;width:100%;box-shadow:0 3px #85280b}
+p{min-height:3em;font-size:14px;margin-bottom:0}body.pixel{background:#302957;font-family:monospace}.pixel main,.pixel button{border-radius:0}
+</style><main><b>BALLOON POP · REV 11.04</b><h1>Интерфейс и награды</h1>
+<nav><button id="modern" aria-pressed="true">Modern</button><button id="retro" aria-pressed="false">Retro</button></nav>
+<label>Громкость<input id="vol" type="range" min="0" max="100" step="5" value="35"><output id="value">35%</output></label>
+<nav id="choices"><button data-id="tap">Кнопка</button><button data-id="stars">5 звёзд</button><button data-id="badge">Значок</button><button data-id="daily">Испытание</button><button data-id="best">Рекорд</button><button data-id="world">Новый мир</button></nav>
+<br><button id="all">Все награды за один раунд</button><p id="statusText" aria-live="polite">Нажмите на событие, чтобы услышать его.</p></main>
+<script>window.BalloonPop={};
+/*ENGINE*/
+const sound=new BalloonPop.Sound(),el=id=>document.getElementById(id);
+let retro=false;
+for(const mode of ['modern','retro'])el(mode).onclick=()=>{
+ sound.stopVoices();retro=mode==='retro';document.body.classList.toggle('pixel',retro);
+ for(const id of ['modern','retro'])el(id).setAttribute('aria-pressed',String(mode===id));
+};
+el('vol').oninput=e=>{sound.feedbackVolume=Number(e.target.value);el('value').textContent=e.target.value+'%';if(!sound.feedbackVolume)sound.stopVoices()};
+function play(kind,label){
+ if(!sound.feedbackVolume){el('statusText').textContent='Звук выключен';return;}
+ sound.silence(false);sound.unlock();
+ if(kind!=='tap'){sound.stopVoices();sound.prizeUntil=0;}
+ if(sound.feedback(kind,retro,5))el('statusText').textContent=label;
+}
+document.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>play(b.dataset.id,b.textContent));
+el('all').onclick=()=>play(BalloonPop.Sound.reward({stars:5,badge:true,world:true}),'Открыт новый мир. Звёзды и значок показаны без дополнительных сигналов.');
+document.onvisibilitychange=()=>{if(document.hidden)sound.silence(true)};
+</script></html>

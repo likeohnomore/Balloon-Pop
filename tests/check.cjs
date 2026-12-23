@@ -1,4 +1,4 @@
-// Запуск из Rev_11_03 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_11_04 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
@@ -667,7 +667,7 @@ test('Параллакс симметричен по краям, ближний 
 
 test('GitHub Pages запускает игру без SDK и отделяет тестовый прогресс',async()=>{
   for(const preview of [true,false]){
-    const scope={BalloonPop:{},location:{hostname:'likeohnomore.github.io',pathname:'/Balloon-Pop/rev-11-03/',
+    const scope={BalloonPop:{},location:{hostname:'likeohnomore.github.io',pathname:'/Balloon-Pop/rev-11-04/',
       protocol:'https:',search:preview?'?preview=1':''},window:{},navigator:{language:'ru'},URLSearchParams,
       document:{documentElement:{hasAttribute:()=>false}}};
     vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/platform.js'),'utf8'),scope);
@@ -877,4 +877,38 @@ test('Location ambience respects music, chains, pause, Retro and zero volume',()
  }
  air.update(4,true,true);air.volume=0;air.update(4,true);
  assert.equal(starts,5);assert.equal(stops,5);
+});
+
+test('Only the highest priority round reward plays, including badges on a lost run',()=>{
+ const {sound}=soundProbe(),pick=sound.constructor.reward;
+ assert.equal(pick({world:true,badge:true,stars:5}),'world');
+ assert.equal(pick({badge:true,stars:5}),'badge');
+ assert.equal(pick({record:true,badge:true}),'badge');
+ assert.equal(pick({stars:0}),null);
+ assert.equal(pick({stars:1}),'stars');
+ assert.equal(pick({record:true}),'best');
+ assert.equal(pick({daily:true}),'daily');
+});
+test('Menu taps are rate limited and silent during a reward, mute and zero volume',()=>{
+ const {sound,events}=soundProbe();
+ assert.ok(sound.feedback('tap'));assert.equal(sound.feedback('tap'),false);
+ sound.ctx.currentTime=.2;assert.ok(sound.feedback('world'));
+ assert.equal(sound.feedback('tap'),false);
+ const n=events.length;sound.feedbackVolume=0;sound.feedback('badge');
+ sound.feedbackVolume=35;sound.silent=true;sound.feedback('daily');
+ assert.equal(events.length,n);
+});
+test('Five stars use at most three soft attacks, Retro uses short square pulses',()=>{
+ for(const retro of [false,true]){
+   const {sound,events}=soundProbe();sound.feedback('stars',retro,5);
+   assert.equal(new Set(events.map(e=>e[1])).size,3);
+   assert.ok(events.every(e=>e[5]<.04&&e[6]===(retro?'square':'sine')));
+ }
+});
+
+test('Record cue is reserved for the results screen',()=>{
+ const {sound,events}=soundProbe();
+ for(const pixel of [false,true])sound.play('record',0,pixel,.12);
+ assert.equal(events.length,0);
+ assert.ok(sound.feedback('best'));
 });
