@@ -1,4 +1,4 @@
-// Запуск из Rev_11_02_02 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_11_02_03 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
@@ -667,7 +667,7 @@ test('Параллакс симметричен по краям, ближний 
 
 test('GitHub Pages запускает игру без SDK и отделяет тестовый прогресс',async()=>{
   for(const preview of [true,false]){
-    const scope={BalloonPop:{},location:{hostname:'likeohnomore.github.io',pathname:'/Balloon-Pop/rev-11-02-02/',
+    const scope={BalloonPop:{},location:{hostname:'likeohnomore.github.io',pathname:'/Balloon-Pop/rev-11-02-03/',
       protocol:'https:',search:preview?'?preview=1':''},window:{},navigator:{language:'ru'},URLSearchParams,
       document:{documentElement:{hasAttribute:()=>false}}};
     vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/platform.js'),'utf8'),scope);
@@ -833,4 +833,29 @@ test('CC0 playback resumes after pause and stops when music is disabled',()=>{
  music.update(g,false,true);assert.deepEqual(starts,[0,5]);
  sound.music(false);assert.equal(music.source,null);
  music.select('unknown');assert.equal(music.track,'waltz');
+});
+
+test('Shuffle plays every piece once per cycle without adjacent repeats',()=>{
+ const {music}=soundProbe();music.select('shuffle');
+ let previous;
+ for(let i=0;i<30;i++){
+   const played=new Set();
+   for(let j=0;j<5;j++){
+     assert.notEqual(music.track,previous);previous=music.track;
+     played.add(previous);music.advance();
+   }
+   assert.deepEqual([...played].sort(),['bach','garden','satie','tarrega','waltz']);
+ }
+});
+test('Shuffle advances on natural endings including the waltz, never on pause',()=>{
+ const {music,sound}=soundProbe(),g=make();
+ sound.ctx.createBufferSource=()=>({connect(){},disconnect(){},stop(){},start(){}});
+ sound.ctx.createGain=()=>({connect(){},disconnect(){},gain:{setValueAtTime(){},linearRampToValueAtTime(){}}});
+ music.select('shuffle');music.track='garden';music.queue=['waltz','tarrega'];
+ music.clip={id:'garden',buffer:{duration:78}};
+ music.update(g,false,true);assert.equal(music.source.loop,false);
+ sound.stopVoices();assert.equal(music.track,'garden');
+ music.update(g,false,true);music.source.onended();assert.equal(music.track,'waltz');
+ music.bank=[];music.position=192;music.update(g,false,true);
+ assert.equal(music.track,'tarrega');
 });

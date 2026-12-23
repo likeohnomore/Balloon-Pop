@@ -730,10 +730,14 @@
     clearInterval(previewTimer);
     audio.stopVoices();
   }
+  function trackNames(){
+    return local(['Воздушный вальс','Сати · Гимнопедия № 1','Бах · Прелюдия до мажор','Таррега · Гитара','Летний сад · Оркестр','Вперемешку'],
+      ['Air Waltz','Satie · Gymnopédie No. 1','Bach · Prelude in C','Tárrega · Guitar','Summer Garden · Orchestra','Shuffle']);
+  }
   function soundSettings(){
     $('trackTitle').textContent=local('Музыка · Modern','Music · Modern');
-    const titles=local(['Воздушный вальс','Сати · Гимнопедия № 1','Бах · Прелюдия до мажор'],['Air Waltz','Satie · Gymnopédie No. 1','Bach · Prelude in C']);
-    $('tracks').innerHTML=['waltz','satie','bach'].map((id,i)=>'<button data-track="'+id+'" aria-pressed="'+(music.track===id)+'">'+titles[i]+'</button>').join('');
+    const titles=trackNames();
+    $('tracks').innerHTML=BalloonPop.Music.tracks.map((id,i)=>'<button data-track="'+id+'" aria-pressed="'+(music.mode===id)+'">'+titles[i]+'</button>').join('');
 
     const names=local(['Натуральный','Сочный','Музыкальный'],['Natural','Juicy','Musical']);
     const scenes=local(['Один хлопок','Быстрая серия','Цепная реакция'],['Single pop','Quick streak','Chain reaction']);
@@ -758,14 +762,19 @@
     stopPreview();
     const {row,style,test,track}=button.dataset;
     if(track){
-      music.select(track);
+      if(track==='shuffle'&&music.mode===track)music.advance();
+      else music.select(track);
+      $('trackTitle').textContent=local('Музыка · Modern','Music · Modern');
       try{localStorage.setItem(trackKey,track);}catch{}
       all('#tracks button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+      $('tracks').lastElementChild.textContent=track==='shuffle'?local('Следующая ↻','Next ↻'):trackNames().at(-1);
       if(progress.data.muted||locks.size)return;
       if(!progress.data.music){$('soundHint').textContent=local('Выбор сохранён. Включите музыку кнопкой с нотой.','Saved. Enable music with the note button.');return;}
       audio.silence(false);audio.unlock();
       previewTimer=setInterval(()=>{
         if(audio.silent||!$('soundPanel').open){stopPreview();return;}
+        const label=track==='shuffle'?local('Играет · ','Playing · ')+trackNames()[BalloonPop.Music.tracks.indexOf(music.track)]:local('Музыка · Modern','Music · Modern');
+        if($('trackTitle').textContent!==label)$('trackTitle').textContent=label;
         music.update({config:{world:1},stage:1},false,true);
       },40);
       return;

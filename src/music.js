@@ -37,22 +37,40 @@ BalloonPop.Music=(()=>{
   ];
   const roots=[0,4,5,7,-3,5,2,7];
   const hz=n=>261.625565*2**(n/12);
+  const library=['waltz','satie','bach','tarrega','garden'];
   return class Music{
+    static get tracks(){return [...library,'shuffle'];}
+    advance(){
+      this.pauseTrack();
+      if(!this.queue.length){
+        this.queue=library.slice();
+        for(let i=this.queue.length-1;i>0;i--){
+          const j=Math.floor(Math.random()*(i+1));
+          [this.queue[i],this.queue[j]]=[this.queue[j],this.queue[i]];
+        }
+        if(this.queue[0]===this.track)this.queue.push(this.queue.shift());
+      }
+      this.track=this.queue.shift();
+      this.offset=this.position=this.index=this.next=0;
+    }
     constructor(sound){
-      this.track='waltz';
+      this.mode=this.track='waltz';
       sound.pauseTrack=()=>this.pauseTrack();
       this.sound=sound;this.index=0;this.next=0;}
     reset(){this.index=0;this.next=0;this.sound.resetMix();}
     select(id){
       this.pauseTrack();
-      this.track=['satie','bach'].includes(id)?id:'waltz';
+      this.mode=library.includes(id)||id==='shuffle'?id:'waltz';
+      this.queue=[];
+      if(this.mode==='shuffle')this.advance();
+      else this.track=this.mode;
       this.offset=0;
       this.reset();
     }
     pauseTrack(){
       if(!this.source)return;
       this.offset=(this.sound.ctx.currentTime-this.started)%this.source.buffer.duration;
-      this.source.stop();this.source.disconnect();this.level.disconnect();
+      this.source.onended=null;this.source.stop();this.source.disconnect();this.level.disconnect();
       this.source=null;
     }
     recording(){
@@ -65,10 +83,18 @@ BalloonPop.Music=(()=>{
           .then(buffer=>{clip.buffer=buffer;})
           .catch(()=>{clip.failed=true;});
       }
-      if(this.clip.failed)return this.chamber();
+      if(this.clip.failed){
+        if(this.mode==='shuffle'){this.advance();return;}
+        return this.chamber();
+      }
       if(this.source||!this.clip.buffer)return;
       const source=this.source=c.createBufferSource(),gain=this.level=c.createGain();
-      source.buffer=this.clip.buffer;source.loop=true;
+      source.buffer=this.clip.buffer;source.loop=this.mode!=='shuffle';
+      if(!source.loop)source.onended=()=>{
+        if(this.source!==source)return;
+        this.source=null;source.disconnect();gain.disconnect();
+        this.advance();
+      };
       source.connect(gain);gain.connect(s.musicBus);
       gain.gain.setValueAtTime(0,c.currentTime);
       gain.gain.linearRampToValueAtTime(id==='bach'?.32:.26,c.currentTime+.18);
@@ -98,6 +124,10 @@ BalloonPop.Music=(()=>{
         return;
       }
       while(this.next<c.currentTime+.085){
+        if(this.mode==='shuffle'){
+          if(this.position>=192){this.advance();return;}
+          this.index=this.position++;
+        }
         const bar=Math.floor(this.index/6)%32,i=this.index%6,t=this.next;
         const chord=chords[harmony[bar]],line=tune[bar];
         s.root=chord[0]+12;
