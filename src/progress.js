@@ -2,6 +2,8 @@ BalloonPop.Progress = (() => {
   'use strict';
   const {levels, stars, worlds, gate} = BalloonPop;
   const featKeys=['streak','burst','gold','clean','wave','precise','lightning'];
+  const winterRecords=(...lists)=>BalloonPop.Winter.chapters.map(({goal},i)=>
+    Math.max(0,...lists.map(a=>Number.isInteger(a?.[i])&&a[i]<=goal?a[i]:0)));
   function clean(raw) {
     // В старом формате каждое поле-массив содержало 25 рекордов.
     // Сохраняем ровно тот максимум, по которому открывались миры.
@@ -14,6 +16,7 @@ BalloonPop.Progress = (() => {
     },0));
     return {
       tap,
+      winter:winterRecords(raw?.winter),
       trials:levels.map((_,i)=>{
         const trial=raw?.trials?.[i],best=trial?.best;
         const old=stars(i,tap[i]);
@@ -45,6 +48,7 @@ BalloonPop.Progress = (() => {
       done:a.trials[i].done||b.trials[i].done
     }));
     data.bestRun=Math.max(a.bestRun,b.bestRun);
+    data.winter=winterRecords(a.winter,b.winter);
     return data;
   }
 
@@ -93,6 +97,8 @@ BalloonPop.Progress = (() => {
         }
       }
       this.data=clean(initial);
+      // Older versions share this profile and discard unrecognised keys.
+      this.data.winter=winterRecords(this.data.winter,this.load('.winter26'));
       if (this.p.player) {
         try {
           const saved = await this.p.read();
@@ -103,6 +109,7 @@ BalloonPop.Progress = (() => {
         } catch { this.dirty = true; }
       }
       this.store(this.data);
+      if(this.data.winter.some(Boolean))this.store(this.data.winter,'.winter26');
       this.status();
       if (this.dirty) this.schedule(1500);
     }
@@ -189,6 +196,15 @@ BalloonPop.Progress = (() => {
       if (typeof changes.music==='boolean') this.data.music=changes.music;
       this.data.modified=Date.now();
       this.save(false);
+    }
+    finishWinter(i,n){
+      const {chapters,level}=BalloonPop.Winter;
+      if(!Number.isInteger(i)||!chapters[i]||i>level(this.data.winter)||
+         !Number.isInteger(n)||n<=this.data.winter[i]||n>chapters[i].goal)return false;
+      this.data.winter[i]=n;
+      this.store(this.data.winter,'.winter26');
+      this.save(true);
+      return n===chapters[i].goal;
     }
     rememberRun(score) {
       if(!Number.isSafeInteger(score)||score<=this.data.bestRun)return;

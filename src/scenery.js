@@ -45,9 +45,9 @@ BalloonPop.Scenery = (() => {
       }
       this.frame=requestAnimationFrame(this.update);
     }
-    layout(level,retro,menu,stage=0,style=0) {
+    layout(level,retro,menu,stage=0,style=0,winter=null) {
       const refresh=this.refresh=()=>{
-        if(this.refresh===refresh)this.layout(level,retro,menu,stage,style);
+        if(this.refresh===refresh)this.layout(level,retro,menu,stage,style,winter);
       };
       this.stage=stage;
       const {world,slot}=BalloonPop.levels[level];
@@ -64,6 +64,13 @@ BalloonPop.Scenery = (() => {
       const color=(normal,i)=>retro?pal[i]:normal;
       Object.assign(this,{w,h,s,world,slot,menu,retro,color});
       const c=this.base.getContext('2d'), night=world===4;
+      this.winter=winter;
+      if(winter){
+        this.illustrated=false;
+        BalloonPop.WinterSky.paint(c,this);
+        this.animate();
+        return;
+      }
       this.illustrated=!retro && BalloonPop.backgrounds?.(style,w,h,world,c,refresh);
       if(!this.illustrated){
         rect(c,0,0,w,h,gradient(c,0,h*.9,...(retro?[pal[3],pal[4],pal[3]]:skies[world])));
@@ -286,6 +293,11 @@ BalloonPop.Scenery = (() => {
       const {fx,clock:t,w,h,s,color:f,world,retro,menu}=this;
       const c=fx.getContext('2d');c.clearRect(0,0,w,h);c.save();
       c.globalAlpha=menu?1:.8;
+      if(this.winter){
+        BalloonPop.WinterSky.snow(c,this);
+        c.restore();
+        return;
+      }
       if(this.illustrated){
         if(!reduced){
           BalloonPop.ambient(c,this);

@@ -431,7 +431,7 @@ BalloonPop.Round = (() => {
       if(this.ended)return;
       const previous=this.elapsed;
       if(!this.zen)this.time=Math.max(0,this.time-dt);
-      if(!this.precision&&!this.zen&&!this.daily)for(const [at,type] of [[11,'bolt'],[25,'heart']]){
+      if(!this.precision&&!this.zen&&!this.daily&&!this.winter)for(const [at,type] of [[11,'bolt'],[25,'heart']]){
         if(previous>=at||this.elapsed<at||(type==='heart'&&this.wave&&this.wave%3!==1))continue;
         const b=this.ball(type,this.w*(type==='bolt' ? .43:.57),H+32);
         Object.assign(b,{color:type==='bolt'?Round.powers.bolt:'#ee2265',r:32*this.scale,vy:130});
@@ -470,6 +470,9 @@ BalloonPop.Round = (() => {
           }
         }
       }
+      this.advanceEffects(dt);
+    }
+    advanceEffects(dt){
       for(const burst of this.bursts)burst.age+=dt;
       retain(this.bursts,visibleBurst);
       for(const w of this.waves){if(w.delay>0)w.delay-=dt;else w.life-=dt;}

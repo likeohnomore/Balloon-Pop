@@ -29,6 +29,10 @@ BalloonPop.Workshop=(()=>{
 
   function count(p){return items(p,0).filter(a=>a.open).length;}
   function allowed(p,key,id){
+    if(id===costs[key].length&&BalloonPop.Winter){
+      const {chapters,level}=BalloonPop.Winter;
+      return chapters.slice(0,level(p.data.winter)).some(q=>q.key===key&&q.id===id);
+    }
     return Number.isInteger(id)&&id>=0&&id<costs[key].length&&(p.p.preview||costs[key][id]<=count(p));
   }
   function stage(p,w){

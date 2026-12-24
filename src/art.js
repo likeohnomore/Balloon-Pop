@@ -267,7 +267,7 @@ BalloonPop.Art = (() => {
       // Dither only around the rim, preserving the colour glyph.
       for(let y=-24;y<=24;y+=4)for(let x=-24;x<=24;x+=4){
         const d=Math.hypot(x,y);
-        if(d>14&&d<26&&[(x+y)%8,y%12,x%12,d<22?1:0,(x-y)%12,(x+2*y)%16,y%8][id-1]===0){
+        if(d>14&&d<26&&[(x+y)%8,y%12,x%12,d<22?1:0,(x-y)%12,(x+2*y)%16,y%8,(x+y)%16][id-1]===0){
           c.fillStyle=id%2?lcd:'#fff4bc';c.fillRect(x-2,y-2,4,4);
         }
       }
@@ -306,13 +306,30 @@ BalloonPop.Art = (() => {
       wash('#ac5710','#ffe548','#fffac8','#b9520b','#ffca24','#fff293','#b6660c');
       c.lineWidth=12;c.strokeStyle=color;c.stroke(body);
       sparkle(c,14,-14,8);
+    }else if(id===8){
+      for(let y=-48;y<=56;y+=22){
+        c.save();c.translate(0,y);
+        path(c,'M-34 7Q0 2 34 -24L34 -14Q0 13 -34 17Z','#fffcf0ea');
+        path(c,'M-34 20Q0 15 34 -12',null,'#f64050',3);
+        c.restore();
+      }
+      wash('#fff6','#fff0','#90244544');
     }
 
     c.restore();
   }
 
+  let snowCrystal;
   function particle(c,p,retro,id){
     const {x,y,r}=p,col=retro?lcd:p.color;
+    if(id===5){
+      snowCrystal??=new Path2D('M0 -7V7 M-6 -3.5L6 3.5 M-6 3.5L6 -3.5 M-2 -5L0 -3L2 -5 M-2 5L0 3L2 5');
+      c.save();c.translate(x,y);
+      if(!retro)c.rotate(p.life*4+p.vx);
+      c.scale(r*.22,r*.22);
+      c.lineWidth=retro?2.5:2;c.strokeStyle=retro?lcd:'#d5ffff';c.stroke(snowCrystal);
+      c.restore();return;
+    }
     if(id===3)return sparkle(c,x,y,r*1.6,retro?lcd:'#fff095');
     if(id===2){
       c.strokeStyle=col;c.lineWidth=r*.62;c.beginPath();c.moveTo(x,y);

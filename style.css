@@ -983,3 +983,54 @@ body:not(.retro) #helpBody .goals>div:last-child{background:#ffefb9;color:#693f0
   #menu .choose{padding-block:.55rem .9rem}
   #pauseCard .actions button{min-height:36px}
 }
+
+/* Wishing Tree. Keep the four usual modes in their original two rows. */
+#modes.season{grid-template-columns:repeat(10,minmax(0,1fr))}
+#modes.season :is(#campaign,#endless){grid-column:span 5}
+#modes.season #daily{grid-column:span 5}
+#modes.season #zen{grid-column:span 2}
+#modes.season #winter{grid-column:span 3;gap:.22em}
+#winter svg{flex:none;width:1.55em;height:1.55em}
+body:not(.retro) #winter[aria-pressed=false]{
+  background:linear-gradient(#117d76,#07535c);border:1px solid #73ead2;color:#fff9de}
+.retro #winter svg{display:none}
+.retro #winter[aria-pressed=false]{border:2px solid currentColor}
+#menu.snowy{gap:.65rem;flex-direction:column;padding-top:max(55px,var(--top));justify-content:center}
+#menu.snowy h1{width:min(90vw,30rem);height:40dvh;flex:0 1 auto;min-height:1rem}
+#menu.snowy #brand{display:none}
+#menu.snowy .choose{flex:none;max-height:calc(100dvh - 94px)}
+#menu.snowy .backdrop{display:none}
+#menu.snowy #play{margin-top:.65rem}
+body:not(.retro) #menu.snowy .choose,body:not(.retro) #resultCard.winterResult{
+  --track:#173856;--sub:#c0eff9;--line:#206880;--panel:#0e2746;--ink:#fff8df;
+  background:radial-gradient(ellipse at 50% 12%,#145470,#0e2746 76%);
+  box-shadow:inset 0 -4px #0e1937,0 5px #081630,0 16px 35px #06183252;
+}
+#menu.festive #extra header{display:flex;align-items:center;justify-content:space-between;margin:.86rem 0 .56rem}
+#menu.festive #extra header h2{color:var(--deep);font-size:1.54rem}
+#menu.festive #extra header b{font-size:max(11px,.82rem);color:var(--sub)}
+#parcels button{display:flex;flex-direction:column;gap:0;height:auto;padding:.22em 0 .5em;font-size:max(12px,.94rem)}
+#parcels canvas{width:3.24em;height:3.24em}
+#parcels span{display:flex;align-items:center}
+#parcels .lock{width:.9em;height:.9em}
+#parcels button:disabled{opacity:.68}
+#menu.festive #winterGoal{min-height:2.5em;display:grid;place-items:center;line-height:1.25;color:var(--ink);font-size:max(12px,1rem)}
+#winterPrize{color:var(--deep);font-size:max(12px,.97rem)}
+body:not(.retro) #menu.snowy #play,body:not(.retro) #resultCard.winterResult #winterNext{
+  color:#fff9e6;background:linear-gradient(#fd5671,#cf1947);border-color:#ffb4a1;
+  box-shadow:inset 0 2px #ffffff45,0 .22rem #8c0d35;text-shadow:0 1px 2px #8c0d35}
+body:not(.retro) #resultCard.winterResult #summary{color:#ffe491}
+#menu.festive small{display:block;color:var(--sub);margin-top:.3rem;font-size:max(11px,.85rem)}
+#winterNext{font-size:1.16rem;height:3rem;margin:.5rem 0}
+@media(min-aspect-ratio:6/5){
+  #menu.snowy{flex-direction:row;gap:3vw;padding:var(--top) max(66px,var(--right)) var(--bottom) var(--left)}
+  #menu.snowy h1{width:min(40vw,28rem);height:min(75dvh,36rem)}
+  #menu.snowy .choose{max-height:96dvh}
+}
+@media(max-height:440px) and (orientation:landscape){
+  #menu.festive #extra header{margin:.33rem 0}
+  #menu.festive #extra{margin-bottom:0}
+  #menu.festive #winterGoal{margin:.25rem 0}
+  #menu.festive .choices{display:none}
+  #parcels canvas{width:2.3em;height:2.3em}
+}

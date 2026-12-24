@@ -21,7 +21,9 @@
   <script defer src="src/sprites.js"></script>
   <script defer src="src/round.js"></script>
   <script defer src="src/modes.js"></script>
+  <script defer src="src/winter.js"></script>
   <script defer src="src/art.js"></script>
+  <script defer src="src/winter-sky.js"></script>
   <script defer src="src/combo.js"></script>
   <script defer src="src/special.js"></script>
   <script defer src="src/backgrounds.js"></script>
@@ -117,6 +119,14 @@
         <button id="campaign"><i data-icon="flag"></i><span data-text="campaign"></span></button>
         <button id="endless"><i data-icon="loop"></i><span data-text="endless"></span></button>
         <button id="daily"></button><button id="zen">Zen</button>
+        <button id="winter" hidden>
+          <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
+            <path fill="none" stroke="#ffe88d" stroke-width="3" d="M16 11C1 11 7-5 16 11C25-5 31 11 16 11Z"/>
+            <rect x="4" y="12" width="24" height="17" rx="3" fill="#e52c52"/>
+            <rect x="2" y="10" width="28" height="7" rx="2" fill="#ff6374"/>
+            <path fill="#ffe386" d="M13 10h6v19h-6z"/>
+          </svg><span></span>
+        </button>
       </div>
       <div id="extra" hidden></div>
       <div id="tour">
@@ -236,6 +246,7 @@
         <div class="targets"></div>
       </div>
       <div id="resultActions">
+        <button id="winterNext" class="primary" hidden></button>
         <button id="rewards"></button>
         <button id="equipPrize" class="secondary" hidden></button>
         <button id="worldRoute" class="secondary" hidden></button>
