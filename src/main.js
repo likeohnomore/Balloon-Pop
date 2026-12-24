@@ -17,11 +17,8 @@
       blockBrowser(e);
     },{passive:false});
   }
-  document.addEventListener('keydown', e => {
-    if(['backdrop','airVolume','feedbackVolume'].includes(e.target.id))return;
-    if (['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','PageUp','PageDown','Home','End'].includes(e.code) ||
-        (e.code === 'Space' && e.target.tagName !== 'BUTTON')) e.preventDefault();
-  });
+  // Keep native keyboard control for dates, checkboxes, sliders and scrolling panels.
+  // Only game-specific keys and the selectors below consume navigation keys.
 
   const locks = new Set();
   const audio = new Sound();
@@ -69,7 +66,7 @@
     if (!ready) return;
     // Never resume an unattended round after switching apps or locking the phone.
     if(on&&trial)stopTrial(true);
-    else if(on&&page==='game'&&(key==='hidden'||key==='page'))showPause();
+    else if(on&&page==='game'&&['hidden','page','focus'].includes(key))showPause();
     if (on) { checkpoint(); if(round?.wave)progress.rememberRun(round.score); progress.flush(); }
     sync();
   }
@@ -95,6 +92,7 @@
   function visibility() {
     setBlock('hidden',document.hidden);
     if (!document.hidden && document.hasFocus()) setBlock('focus',false);
+    if (ready && !document.hidden && !watcher) watchBack();
   }
   document.addEventListener('visibilitychange',visibility);
   window.addEventListener('blur', () => setBlock('focus',true));
@@ -142,7 +140,7 @@
       field.size(round);
       field.draw(round,retro());
     }
-    if (page==='help') all('[data-ball]').forEach(el => Art.sample(el,el.dataset.ball,retro(),retro()?0:field.skin));
+    if (page==='help'&&!$('helpBalls').hidden)drawBallGuide();
   }
   const shop=BalloonPop.Workshop;
   const en=()=>Number(t.lang==='en');
@@ -209,6 +207,7 @@
   function openStudio(){
     equip();
     world=levels[scene()].world;
+    title($('studioClose'),t.close);
     $('studio').showModal();display();$('studio').scrollTop=0;
     if(!retro())motion.enter($('studio'),0,10);
   }
@@ -297,20 +296,30 @@
         (en()?q.description:q.info)+'</p><b>'+local('Цель','Goal')+' '+q.goal+' · '+t.best+' '+best(d)+'</b>'+
         '<div class="actions"><button id="today" class="secondary">'+local('Сегодня','Today')+
         '</button><button id="history" class="secondary">'+local('Архив','Archive')+'</button></div>';
-      $('today').onclick=()=>{chosen=null;select(selected);};
+      $('today').onclick=()=>{chosen=null;select(selected);focusOn('today');};
       $('history').onclick=openArchive;
     }else{
       el.innerHTML='<h2>Zen</h2><p>'+local('Без бомб, очков и таймера. Лопайте шары в своём ритме.','No bombs, score or timer. Pop at your own pace.')+
         '</p><div id="zenNav"><button id="zenPrev">◀</button><b>'+worldName(calm.world)+'</b><button id="zenNext">▶</button></div>'+
         '<div class="toggle">'+(en()?['Slow','Gentle','Brisk']:['Медленно','Плавно','Бодро']).map((v,i)=>'<button data-speed="'+i+'" aria-pressed="'+(i===calm.speed)+'">'+v+'</button>').join('')+
         '</div><label><input id="quiet" type="checkbox" '+(calm.hide?'checked':'')+'>'+local('Скрыть кнопки · пауза вверху справа','Hide buttons · tap top right to pause')+'</label>';
+      title($('zenPrev'),t.previous);title($('zenNext'),t.forward);
       $('zenPrev').onclick=()=>changeZen(-1);$('zenNext').onclick=()=>changeZen(1);
-      all('[data-speed]').forEach(b=>b.onclick=()=>{calm.speed=Number(b.dataset.speed);saveZen();renderExtra();});
+      all('[data-speed]').forEach(b=>b.onclick=()=>{
+        calm.speed=Number(b.dataset.speed);saveZen();
+        all('[data-speed]').forEach(item=>item.setAttribute('aria-pressed',String(item===b)));
+      });
       $('quiet').onchange=()=>{calm.hide=$('quiet').checked;saveZen();};
     }
   }
   function saveZen(){progress.store(calm,'.zen');}
-  function changeZen(n){calm.world=(calm.world+n+5)%5;saveZen();select(selected);}
+  function changeZen(n){
+    calm.world=(calm.world+n+5)%5;saveZen();select(selected);focusOn(n<0?'zenPrev':'zenNext');
+  }
+  function chooseDay(d){
+    chosen=d===modes.today()?null:d;
+    $('archive').close();select(selected);focusOn('play');
+  }
   function openArchive(){
     archivePage=Math.max(0,Math.floor((modes.today()-dayNumber())/7));
     const input=$('pickDay'),iso=d=>new Date(d*86400000).toISOString().slice(0,10);
@@ -318,8 +327,7 @@
     input.min=iso(modes.first);input.max=iso(modes.today());input.value=iso(dayNumber());
     input.onchange=()=>{
       if(input.value&&input.validity.valid){
-        chosen=input.valueAsNumber/86400000;
-        $('archive').close();select(selected);
+        chooseDay(input.valueAsNumber/86400000);
       }
     };
     $('archive').showModal();listDays();
@@ -335,15 +343,16 @@
     for(let d=start;d>=Math.max(modes.first,start-6);d--){
       const q=modes.challenge(d),b=document.createElement('button'),score=best(d);
       b.innerHTML='<span>'+dayName(d)+'<b>'+q[t.lang]+'</b></span><strong>'+(score>=q.goal?'✓ ':'')+score+' / '+q.goal+'</strong>';
-      b.onclick=()=>{chosen=d;$('archive').close();select(selected);};
+      b.setAttribute('aria-pressed',String(d===dayNumber()));
+      b.onclick=()=>chooseDay(d);
       $('days').append(b);
     }
     $('archive').scrollTop=0;
   }
-  function startExtra(){
+  function startExtra(day=dayNumber()){
     dailyClock=0;
     equip();music.reset();lastHud='';
-    round=new modes.Session(effect,extra==='zen'?calm:{day:dayNumber()});
+    round=new modes.Session(effect,extra==='zen'?calm:{day});
     if(round.daily){chosen=round.daily.day;round.recordTarget=best(chosen);}
     $('hint').textContent=round.daily?(en()?round.daily.description:round.daily.info):'';
     screen('game');round.spawn();field.draw(round,retro());audio.unlock();
@@ -361,11 +370,54 @@
     $('retry').className='primary';
     targets('result',0);screen('result');if(score>=q.goal)celebrate({daily:true});
   }
-  let resultTimer;
+  let resultTimer,helpOrigin='help',watcher;
+  function focusOn(id){
+    const el=$(id);
+    if(!el||!el.getClientRects().length)return;
+    el.focus({preventScroll:true});
+    const panel=el.closest('.dialog,.choose');
+    if(panel){
+      const box=el.getBoundingClientRect(),clip=panel.getBoundingClientRect();
+      if(box.top<clip.top||box.bottom>clip.bottom)el.scrollIntoView({block:'nearest'});
+    }
+  }
+  // Close the active layer on a system Back gesture where supported. No history entries.
+  function back(){
+    if(inTransition||locks.size)return;
+    if(page==='game')pause();
+    else if(page==='pause')resume();
+    else if(page==='help')screen('menu');
+    else if(page==='result'&&!$('resultCard').inert)home();
+  }
+  function watchBack(){
+    if(page==='menu'||document.hidden||typeof window.CloseWatcher!=='function')return;
+    try { watcher=new window.CloseWatcher(); }
+    catch { return; } // A page being suspended may no longer be fully active.
+    watcher.addEventListener('close',()=>{
+      watcher=null;
+      back();
+      if(!watcher)watchBack();
+    });
+  }
+  function navigate(previous,next){
+    watcher?.destroy();watcher=null;
+    watchBack();
+    if(next==='menu'){
+      if(previous!=='loading')focusOn(previous==='help'?helpOrigin:'play');
+      return;
+    }
+    if(next==='game'){focusOn('field');return;}
+    $(next+'Card').scrollTop=0;
+    if(next==='pause')focusOn('resume');
+    if(next==='help')focusOn($('helpGoals').hidden?'ballsTab':'goalsTab');
+  }
   function screen(next) {
     clearTimeout(resultTimer);
     $('resultCard').inert=next==='result';
-    if(next==='result')resultTimer=setTimeout(()=>{$('resultCard').inert=false;},260);
+    if(next==='result')resultTimer=setTimeout(()=>{
+      $('resultCard').inert=false;
+      focusOn('resultTitle');
+    },260);
     const previous=page;
     page = next;
     show('rewardFx',false);
@@ -382,6 +434,7 @@
     $('arena').classList.toggle('onMission',!!round?.campaign);
     show('hud',!zen);show('notices',!zen);
     show('tools',page!=='help'&&page!=='result'&&!(zen&&calm.hide&&page==='game'));
+    show('quietPause',zen&&calm.hide&&page==='game');
     if(zen)show('hint',false);
     show('studioOpen',page==='menu');
     show('music',page==='menu'||page==='pause');
@@ -391,6 +444,7 @@
     muteIcon();
     redraw();
     sync();
+    navigate(previous,next);
     if(!retro()&&previous!==next){
       if(next==='game'){
         if(!zen)motion.enter($('hud'),0,0,160);
@@ -421,7 +475,7 @@
     if(!map && $('levels').parentElement!==$('tour'))$('target').before($('levels'));
     showBackdrop();
     const cfg=config(),w=cfg.world;
-    const starCount=progress.worldStars(w), allowed=progress.open(selected);
+    const starCount=progress.worldStars(w),route=progress.route(selected);
     const diamonds=progress.data.trials.filter(c=>c.done).length;
     $('worldNum').textContent=(platform.preview?t.preview+' · ':'')+t.world+' '+(w+1)+' / 5'+
       (retro()?'':'　◆ '+diamonds+'/25');
@@ -429,7 +483,9 @@
     $('total').textContent=starCount+' / 25';
     $('fill').style.width=starCount*4+'%';
     document.querySelector('.progressTrack i').hidden=w===worlds.length-1;
-    $('access').textContent=w===4?t.star+' '+progress.total+' / 125':starCount>=gate?t.unlocked:t.unlock;
+    $('access').textContent=route?.remaining?
+      t.world+' '+(route.world+1)+local(' · ещё ',' · need ')+route.remaining+' ★':
+      w===4?t.star+' '+progress.total+' / 125':starCount>=gate?t.unlocked:t.unlock;
     title($('total').parentElement,t.star+' '+starCount+'/25');
     all('.tile').forEach((el,k)=>{
       const i=w*5+k, locked=!progress.open(i), count=progress.count(i);
@@ -441,22 +497,28 @@
       el.setAttribute('aria-pressed',String(i===selected));
       el.classList.toggle('locked',locked);
       el.innerHTML='<b>'+(k+1)+'</b>'+(locked?icon('lock'):'')+'<span class="rating">'+rating(count)+'</span>';
-      title(el,t.level+' '+levels[i].id+' · '+mission(i)+' · '+t.star+' '+count+'/5'+
+      title(el,t.level+' '+levels[i].id+' · '+(locked?local('Закрыт · ','Locked · '):'')+mission(i)+' · '+t.star+' '+count+'/5'+
         (done?local(' · Бонус выполнен',' · Bonus complete'):count===5?local(' · Задание открыто',' · Challenge unlocked'):''));
     });
     all('[data-theme]').forEach(el => el.setAttribute('aria-pressed',String(theme===el.dataset.theme)));
     const unlocked=progress.count(selected)===5;
     $('objective').textContent=unlocked?diamondLabel(selected,progress.data.trials[selected].done):mission(selected);
+    title($('target'),t.goals+' · '+cfg.id+' · '+$('objective').textContent);
     $('length').textContent=cfg.duration+' '+t.sec;
     if(extra){
       $('play').disabled=false;
       $('play').innerHTML=icon('play')+'<span>'+t.play+'</span>';
       title($('play'),t.play+' · '+$(extra).textContent);return;
     }
-    const action=!continuous&&allowed&&unlocked&&!progress.data.trials[selected].done?
-      local('К заданию ◆','Play for ◆'):continuous||allowed?t.play:progress.worldOpen(w)?t.openAfter(levels[selected-1].id):t.gate(w);
-    $('play').disabled=!allowed&&!continuous;
-    $('play').innerHTML=icon(allowed||continuous?'play':'lock')+'<span>'+action+'</span>';
+    if(!continuous&&route){
+      const action=local('К уровню ','Go to level ')+levels[route.to].id;
+      if(!route.remaining)$('access').textContent=t.openAfter(levels[route.to].id);
+      $('play').innerHTML=icon('next')+'<span>'+action+'</span>';
+      title($('play'),action+' · '+$('access').textContent);
+      return;
+    }
+    const action=!continuous&&unlocked&&!progress.data.trials[selected].done?local('К заданию ◆','Play for ◆'):t.play;
+    $('play').innerHTML=icon('play')+'<span>'+action+'</span>';
     title($('play'),action+' · '+(continuous?t.run:t.level+' '+cfg.id));
   }
   function select(i){
@@ -493,19 +555,45 @@
           '<progress max="'+g.config.goals[g.earned]+'" value="'+g.value+'"></progress>':'');
       return;
     }
-    const levelBest=progress.records[i];
-    const legacy=id==='pause'&&!round.missionRules;
-    const goal=legacy?(levels[i].task==='gold'?t.gold:t.comboBest)+' · '+levels[i].goals[0]:mission(i);
-    const old=id==='pause'&&!round.ratingRules;
-    const bonus=legacy?'':old?'<br><small>'+local('Прежние правила','Previous rules')+'</small>':
-      '<div class="ratingHelp">'+ratingHelp(i)+'</div><small class="diamondHelp">'+
-      (progress.count(i)<5?local('◆ Откроется после завершения уровня на 5 ★','◆ Finish with 5 ★ to unlock'):
+    if(id==='pause'){
+      const g=round,c=g.challenge;
+      const stats=[[t.score,g.score],[t.time,Math.ceil(g.time)+' '+t.sec],[t.lives,g.lives]];
+      const task=g.config.task,goal=g.config.goals[g.earned];
+      const current=c?'◆ '+extraLabel(c.kind)+' · '+(c.best>=c.goal?'✓':c.now+' / '+c.goal):
+        !g.ratingRules?local('Прежние правила','Previous rules'):
+        t.missions[task][0]+' · '+g.value+(goal?' / '+goal:' ✓');
+      const note=!g.ratingRules?'':c&&c.best>=c.goal?t.keep:
+        local('Ошибки · ','Errors · ')+g.mistakes+'　'+local('Финиш · ','Finish · ')+
+        Math.min(g.closingHits,g.closingNeed)+' / '+g.closingNeed+local(' за 9 с',' in 9 s');
+      element.innerHTML='<div class="runStats">'+stats.map(([k,n])=>'<span>'+k+'<b>'+n+'</b></span>').join('')+
+        '</div><div class="currentGoal">'+current+'</div><small>'+note+'</small>';
+      return;
+    }
+    const bonus='<div class="ratingHelp">'+ratingHelp(i)+'</div><small class="diamondHelp">'+
+      (progress.count(i)<5?local('◆ Задание откроется после 5 ★','◆ Finish with 5 ★ to unlock'):
         diamondLabel(i,progress.data.trials[i].done)+local(' · Доживите до конца',' · Survive to the end'))+'</small>';
-    element.innerHTML='<h3>'+goal+'</h3><div class="goals">'+
+    element.innerHTML='<h3>'+mission(i)+'</h3><div class="goals">'+
       levels[i].goals.map((goal,j)=>'<div><span>'+icon('star',progress.count(i)>j?'':'off')+'×'+(j+1)+'</span><b>'+goal+'</b></div>').join('')+'</div>'+
-      '<small>'+t.best+' · '+(legacy?levelBest:progress.best(i))+'</small>'+bonus;
+      '<small>'+t.best+' · '+progress.best(i)+'</small>'+bonus;
   }
-  function help(){
+  function drawBallGuide(){
+    all('[data-ball]').forEach(el=>Art.sample(el,el.dataset.ball,retro(),retro()?0:field.skin));
+  }
+  function guide(balls){
+    show('helpBalls',balls);show('helpGoals',!balls);
+    $('ballsTab').setAttribute('aria-pressed',String(balls));
+    $('goalsTab').setAttribute('aria-pressed',String(!balls));
+    $('helpBody').scrollTop=0;
+    $('helpBody').setAttribute('aria-labelledby',balls?'ballsTab':'goalsTab');
+    requestAnimationFrame(()=>{
+      if(page==='help')$('helpBody').tabIndex=$('helpBody').scrollHeight>$('helpBody').clientHeight?0:-1;
+    });
+    if(balls&&page==='help')drawBallGuide();
+  }
+  function help(event){
+    helpOrigin=event.currentTarget.id;
+    $('goalsTab').textContent=continuous?local('Волны','Waves'):t.level+' '+config().id;
+    $('ballsTab').textContent=local('Шары','Balloons');
     $('method').textContent=continuous?t.runIntro:t.tapHelp;
     const task=config().task,starsOnly=!continuous&&task==='gold';
     if(!continuous&&t.hints[task])$('method').textContent=hint(selected);
@@ -521,6 +609,7 @@
       '<div><canvas aria-hidden="true" data-ball="'+type+'"></canvas><b>'+t[type]+
       '</b><small>'+label+'</small></div>').join('');
     targets('help',selected);
+    guide(helpOrigin==='help');
     screen('help');
   }
 
@@ -543,7 +632,7 @@
   }
   function ratingHelp(i){
     const need=levels[i].task==='gold'?1:3;
-    return local('4 ★ до 3 ошибок · 5 ★ без ошибок','4 ★ up to 3 errors · 5 ★ no errors')+'<br>'+
+    return '<b>'+local('4 ★ до 3 ошибок · 5 ★ без ошибок','4 ★ up to 3 errors · 5 ★ no errors')+'</b>'+
       local('Ошибки — промах, череп или упущенная цель. ','Errors include misses, skulls and escaped targets. ')+targetRule(i)+
       '.<br>'+local('Для 4–5 ★ доживите до конца. За последние 9 с нужно ','For 4–5 ★ survive to the end. In the last 9 s make ')+
       (need===1?local('1 попадание.','1 hit.'):local('3 попадания.','3 hits.'));
@@ -589,7 +678,7 @@
       if(lastHud===label)return;
       lastHud=label;
       $('rewardFx')._layout=null;
-      $('number').textContent='Rev 12.03';
+      $('number').textContent='Rev 12.04';
       $('mission').textContent=local('Тест','Test')+' · '+trial.size;
       $('questText').textContent=local('Молния · ','Lightning · ')+g.counters.pops+' / '+trial.size;
       $('points').textContent='';$('timer').textContent='';
@@ -695,6 +784,8 @@
       $('pausedLevel').textContent=round.zen?'Zen':round.daily[t.lang];
       $('pauseTip').textContent=round.zen?worldName(cfg.world):dayName(round.daily.day)+' · '+round.score+' / '+round.daily.goal;
     }
+    show('restart',!round.zen);
+    $('restart').querySelector('span').textContent=local('Заново','Restart');
     targets('pause',selected);
     screen('pause');
   }
@@ -709,9 +800,28 @@
     screen('game');
     audio.unlock();
   }
+  function exitPause(restart){
+    if(page!=='pause'||locks.size)return;
+    if(round.zen||(!round.score&&!round.bombHits&&!round.emptyHits&&round.clock<5))return finishExit(restart);
+    const dialog=$('abandon');
+    $('abandonTitle').textContent=restart?local('Начать заново?','Start over?'):local('Выйти в меню?','Return to menu?');
+    $('abandonNote').textContent=round.wave?
+      local('Текущий забег завершится. Рекорд сохранится.','This run will end. Your best score will be saved.'):
+      local('Текущая попытка прервётся. Прошлые результаты сохранятся.','This attempt will end. Previous results will be kept.');
+    $('cancelAbandon').textContent=local('Отмена','Cancel');
+    $('confirmAbandon').textContent=restart?local('Заново','Restart'):t.home;
+    $('confirmAbandon').onclick=()=>{dialog.close();finishExit(restart);};
+    dialog.showModal();
+  }
+  function finishExit(restart){
+    if(!restart)return home();
+    if(round.wave){progress.rememberRun(round.score);progress.collect(round);}
+    if(round.daily)startExtra(round.daily.day);
+    else start(selected);
+  }
   function home() {
     if(round?.wave){progress.rememberRun(round.score);progress.collect(round);}
-    progress.store(null,'.round');
+    if(!extra)progress.store(null,'.round');
     round=null;
     style();
     screen('menu');
@@ -767,7 +877,8 @@
       summary.push(local('Финиш за 9 с · ','Last 9 s · ')+round.closingHits+' / '+round.closingNeed);
     else if(round.earned<5)summary.push((count?t.more:t.need)+' '+(cfg.goals[round.earned]-value));
     else if(count<5)summary.push(local('Для 5 ★ нужен раунд без ошибок','Play without errors for 5 ★'));
-    if(cfg.slot===4 && !last && !progress.worldOpen(w+1))summary.push(t.gate(w+1));
+    const gap=cfg.slot===4&&!last&&!progress.worldOpen(w+1)?gate-progress.worldStars(w):0;
+    if(gap)summary.push(local('До нового мира ещё ','Next world needs ')+gap+' ★');
     $('summary').textContent=summary.join(' · ');
     const badge=rewards(previous,total);
     targets('result',level);
@@ -775,6 +886,9 @@
     if(canNext)$('next').querySelector('span').textContent=(cfg.slot===4?t.nextWorld:t.level)+' '+levels[level+1].id;
     if(newWorld&&cfg.slot!==4){
       $('worldRoute').textContent=t.nextWorld+' · '+worldName(w+1);
+      show('worldRoute',true);
+    }else if(gap&&count){
+      $('worldRoute').textContent=local('Улучшить результат · ','Improve level ')+levels[progress.suggest(w)].id;
       show('worldRoute',true);
     }
     $('retry').className=canNext?'secondary':'primary';
@@ -893,7 +1007,6 @@
   if(savedZen&&[0,1,2,3,4].includes(savedZen.world)&&[0,1,2].includes(savedZen.speed))calm=savedZen;
   for(const id of ['campaign','endless','daily','zen'])$(id).onclick=()=>{
     extra=['daily','zen'].includes(id)?id:'';
-    if(extra==='daily')chosen=null;
     continuous=id==='endless';select(selected);
     if(!retro())motion.enter($(extra?'extra':continuous?'marathon':'tour'),0,7);
   };
@@ -972,15 +1085,16 @@
     $('specialSounds').innerHTML=['bolt','bomb','ice','heart','vortex','pulse','rocket','rainbow','gold','neon','frozen'].map(type=>
       '<button data-test="'+type+'" '+(progress.data.muted?'disabled':'')+'><canvas aria-hidden="true"></canvas>'+t[type]+'</button>').join('');
     $('soundPanel').showModal();
+    $('soundPanel').scrollTop=0;
     all('#specialSounds button').forEach(b=>Art.sample(b.firstChild,b.dataset.test,false,retro()?0:field.skin));
     motion.enter($('soundPanel'),0,8);
   }
   $('soundOpen').onclick=soundSettings;
-  $('soundClose').onclick=()=>{$('soundPanel').close();sync();};
+  $('soundExit').onclick=$('soundClose').onclick=()=>{$('soundPanel').close();sync();};
   $('soundPanel').onclose=()=>{stopPreview();if(page==='menu')sync();};
   $('soundPanel').addEventListener('click',e=>{
     const button=e.target.closest('button');
-    if(!button||button.disabled||button.id==='soundClose')return;
+    if(!button||button.disabled||button.id==='soundClose'||button.id==='soundExit')return;
     stopPreview();
     if(button.dataset.feedback){
       previewFeedback=true;
@@ -1050,22 +1164,38 @@
     style(); renderMenu(); redraw();
   }; });
   $('play').onclick=()=>{
-    if (page!=='menu' || locks.size || (!extra&&!continuous&&!progress.open(selected))) return;
+    if (page!=='menu' || locks.size) return;
+    const route=!extra&&!continuous&&progress.route(selected);
+    if(route){
+      select(route.to);
+      if(!retro())motion.enter($('journey'),0,8);
+      focusOn('play');
+      return;
+    }
     platform.fullscreen();
     if(extra)startExtra();else start(selected);
   };
   $('waveHelp').onclick=$('help').onclick=$('target').onclick=help;
+  $('ballsTab').onclick=()=>guide(true);
+  $('goalsTab').onclick=()=>guide(false);
   $('music').onclick=()=>{
     progress.settings({music:!progress.data.music});
     muteIcon();audio.music(progress.data.music);
   };
   $('close').onclick=$('ok').onclick=()=>screen('menu');
-  $('pause').onclick=pause;
+  $('quietPause').onclick=$('pause').onclick=pause;
   $('resume').onclick=resume;
-  $('leave').onclick=$('back').onclick=home;
-  $('retry').onclick=()=>round.daily?startExtra():again(selected);
+  $('cancelAbandon').onclick=()=>$('abandon').close();
+  $('restart').onclick=()=>exitPause(true);
+  $('leave').onclick=()=>exitPause(false);
+  $('back').onclick=home;
+  $('retry').onclick=()=>round.daily?startExtra(round.daily.day):again(selected);
   $('next').onclick=()=>again(selected+1);
-  $('worldRoute').onclick=()=>again((round.config.world+1)*5);
+  $('worldRoute').onclick=()=>{
+    const w=round.config.world;
+    if(progress.worldOpen(w+1))return again((w+1)*5);
+    selected=progress.suggest(w);home();
+  };
   $('mute').onclick=()=>{
     progress.settings({muted:!progress.data.muted});
     if(!retro()&&!progress.data.muted)audio.prepare();
@@ -1073,20 +1203,33 @@
     if (playing) audio.unlock();
   };
   window.addEventListener('keydown',e=>{
-    if ($('measure').open||$('studio').open||$('archive').open||$('soundPanel').open)return;
+    if (document.querySelector('dialog[open]'))return;
     if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || locks.size) return;
-    if (e.code==='KeyP' || e.code==='Escape') {
-      if (page==='game') pause();
-      else if (page==='pause') resume();
-      else if (page==='help') screen('menu');
-    } else if (e.code==='KeyM' && !$('tools').hidden) $('mute').click();
+    if(e.code==='Escape'&&page!=='menu'){e.preventDefault();back();return;}
+    if(e.code==='KeyP'&&(page==='pause'||page==='game'))return back();
+    if(e.code==='KeyM'&&!$('tools').hidden)return $('mute').click();
+    if(e.code==='Tab'&&['help','pause','result'].includes(page)){
+      const items=all('#tools button,#'+page+'Card :is(button,[tabindex="0"])').filter(b=>b.getClientRects().length&&!b.disabled&&!b.closest('[inert]'));
+      const first=items[0],last=items.at(-1);
+      if(!first||!items.includes(e.target)||(e.shiftKey?e.target===first:e.target===last)){
+        e.preventDefault();(e.shiftKey?last:first)?.focus();
+      }
+      return;
+    }
+    if(e.target.tagName!=='BUTTON'||!['ArrowLeft','ArrowRight'].includes(e.code))return;
+    const group=e.target.closest('#levels,.toggle');
+    if(!group)return;
+    const buttons=[...group.querySelectorAll('button:not(:disabled)')],n=buttons.indexOf(e.target);
+    if(n<0)return;
+    e.preventDefault();
+    const target=buttons[(n+(e.code==='ArrowRight'?1:-1)+buttons.length)%buttons.length];
+    target.focus();target.click();
   });
   const pad=$('field');
   pad.addEventListener('pointerdown',e=>{
     if(!playing||trial||e.button!==0)return;
     e.preventDefault();
     const rect=pad.getBoundingClientRect();
-    if(round.zen&&calm.hide&&e.clientX>rect.right-64&&e.clientY<rect.top+64)return pause();
     const record=round.newBest;
     round.input((e.clientX-rect.left)*round.w/rect.width,(e.clientY-rect.top)*round.h/rect.height);
     if(round.ended)return end();

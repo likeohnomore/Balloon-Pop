@@ -360,9 +360,7 @@ body:not(.retro) #types div:nth-last-child(-n+4){border-color:#c3b4ff;color:#4f3
 body:not(.retro) #types div:nth-last-child(-n+4) small{color:#523f92}
 .retro #types div:nth-last-child(-n+4){background:var(--track)}
 @media(max-height:580px) and (min-aspect-ratio:6/5){
-  #helpCard{width:min(51rem,100%);display:grid;grid-template-columns:1.18fr 1fr;column-gap:1.3rem;align-items:center}
-  #helpTitle{grid-column:1/-1;margin-bottom:.6rem}
-  #types{grid-column:1;grid-row:2/7;gap:.45rem;margin:0}
+  #types{gap:.45rem;margin:0}
   #types div{grid-template-columns:2.65rem 1fr;padding:.4rem .24rem}
   #types canvas{width:2.65rem;height:3rem}
   #types b{font-size:.94rem}#types small{font-size:.83rem}
@@ -870,4 +868,97 @@ body:not(.retro) #helpCard .diamondHelp{color:#563193}
   #measure section{margin:0;padding:7px 10px}
   #measure section div,#measure h3{font-size:1em}
   #measure button{margin:0;font-size:1.06em}
+}
+/* Rev_12_04 · Keep the frequently used controls reachable while long content scrolls. */
+#field:focus,#resultTitle:focus{outline:none}
+#quietPause{position:fixed;top:0;right:0;width:calc(64px + env(safe-area-inset-right));height:calc(64px + env(safe-area-inset-top));
+  z-index:4;opacity:0}
+#quietPause:focus-visible{opacity:1;outline-offset:-4px;background:var(--panel)}
+#app :is(button,input):focus-visible{outline:3px solid var(--deep);outline-offset:1px}
+#app :is(.choose,#pauseCard,#resultCard) button:focus-visible{outline-color:var(--ink)}
+#app #journey button:focus-visible{outline:3px solid white;outline-offset:3px}
+#helpCard{display:flex;flex-direction:column;overflow:hidden;padding:.92rem 1rem 1.15rem;gap:.68rem}
+#helpCard>header,#soundPanel>header{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+#helpCard>header,#helpSwitch,#ok{flex:none}
+#helpTitle,#helpCard #ok,#helpSwitch{margin:0}
+#helpTitle,#soundHeading{font-size:clamp(17px,1.42rem,25px);text-align:left}
+#helpBody{overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin}
+#helpCard #types{margin:.5rem auto}
+#helpBody #tip,#helpBody #feature{margin:.65rem .16rem .15rem;font-size:max(.92rem,12px);line-height:1.35}
+#helpBody #method{margin:.1rem .16rem .65rem;font-size:max(.96rem,12px)}
+#helpBody .targets{margin:0;padding:.9em .6em}
+#helpBody .targets h3{font-size:max(1.05rem,14px)}
+#helpBody .ratingHelp,#helpBody .diamondHelp{font-size:max(.9rem,12px);line-height:1.42}
+#helpBody .ratingHelp{border-top:1px solid var(--line);margin-top:.65em;padding-top:.65em}
+#helpBody .diamondHelp{margin:.65em 0 0}
+#helpCard #ok{height:clamp(40px,3rem,56px);font-size:max(1.05rem,14px)}
+#helpSwitch button{min-height:36px;font-size:max(1rem,13px)}
+#helpBody .goals div{gap:.15em}
+#helpBody .goals{margin:.75rem auto}
+#helpBody .goals b{font-size:max(1.04rem,13px)}
+#helpBody .goals span{font-size:max(.98rem,12px)}
+#helpBody .goals>div{flex:1;padding:.42rem .1rem;background:var(--panel);border-radius:calc(var(--button)*.6)}
+#helpBody .goals span{justify-content:center;gap:.12em}
+#helpBody .goals .off{fill:transparent;stroke:var(--sub)}
+body:not(.retro) #helpBody .goals>div:last-child{background:#ffefb9;color:#693f0b}
+#helpBody .goals>div:last-child span{color:inherit}
+#helpBody .ratingHelp b{display:block;color:var(--deep);margin-bottom:.4rem}
+#helpBody:focus-visible{outline:2px solid var(--deep);outline-offset:1px}
+#helpCard #helpBody .diamondHelp{font-size:max(.9rem,12px)}
+#helpCard #types small{font-size:max(.78rem,11px)}
+#helpCard #types b{font-size:max(.92rem,12px)}
+#helpCard header .round,#soundPanel header .round{flex:none;background:var(--track);box-shadow:none;
+  width:40px;height:40px;font-size:16px;border:0}
+:is(#studio,#soundPanel,#archive) header{position:sticky;top:0;z-index:3;background:var(--panel);
+  padding:.42rem 0;border-bottom:1px solid var(--line);min-height:52px}
+#soundPanel,#archive{padding-top:0;scroll-padding-top:68px}
+#studio{scroll-padding-top:110px}
+#studio header{height:54px}
+#studio #tabs{top:54px}
+#days button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--deep)}
+#pauseCard .currentGoal{margin:.55em auto .25em;font-weight:800;font-size:max(.96rem,13px);color:var(--deep)}
+#pauseCard .targets small{font-size:max(.82rem,12px)}
+#pauseCard .actions button{min-height:40px}
+#abandon{position:fixed;inset:0;margin:auto;max-width:94vw;color:var(--ink)}
+#abandon::backdrop{background:#15112cc9}
+#abandon p{font-size:max(13px,1rem);margin-bottom:0}
+#abandon .actions button{height:max(40px,3rem);font-size:max(13px,1rem)}
+#pauseCard #resume{min-height:42px}
+@media(min-aspect-ratio:6/5) and (max-height:580px){
+  #helpCard{width:min(650px,96vw);padding:.55rem 1.1rem 1rem;gap:.48rem}
+  #helpCard #types{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #helpCard .targets{font-size:13px}
+  #pauseCard,#resultCard{font-size:max(12px,1rem)}
+  #pauseCard{padding:.75rem 1.05rem 1.1rem;width:min(410px,90vw)}
+  #pauseCard p{margin:.38rem 0;font-size:max(12px,1rem)}
+  #pauseCard .targets{margin:.45rem 0}
+  #pauseCard .actions button,#resume{margin-top:.8rem;font-size:max(13px,1rem)}
+}
+@media(min-width:500px) and (min-aspect-ratio:6/5) and (max-height:580px){
+  #resultCard{display:grid;grid-template-columns:1fr 1fr;width:min(760px,100%);align-items:center;
+    column-gap:1.2rem;padding:1.2rem 1.4rem;max-height:min(94dvh,100%)}
+  #resultInfo,#resultActions{min-width:0}
+  #resultCard :is(#summary,#resultLevel,.runStats span,.resultAccuracy){font-size:max(11px,.88rem)}
+  #resultCard :is(#resultTitle,#resultScore){font-size:max(16px,1.42rem)}
+  #resultCard #resultActions{display:flex;flex-direction:column;justify-content:center;gap:max(7px,.6rem)}
+  #resultCard #resultActions button{margin:0;min-height:36px;font-size:max(12px,1rem)}
+  #resultCard #resultActions #next{font-size:max(14px,1.2rem);min-height:40px}
+  #resultActions #rewards.unlocked small{display:block;font-size:max(11px,.85rem)}
+  #resultActions #rewards.unlocked b{font-size:max(13px,1.15rem)}
+}
+@media(pointer:coarse){
+  #worldNav{grid-template-columns:max(38px,2.85rem) minmax(0,1fr) max(38px,2.85rem)}
+  #prev,#forward,#zenNav button{min-height:38px;min-width:38px}
+  #target,#soundOpen{min-height:34px}
+  #days button,#tabs button{min-height:38px}
+  #modes button,#theme button,#extra .toggle button{min-height:34px}
+}
+@media(max-height:600px) and (orientation:portrait){
+  #helpCard{gap:.45rem}
+  #menu.map #brand{width:9.5rem;height:4.54rem}
+  #menu.map #journey{min-height:84px}
+}
+@media(max-height:390px) and (orientation:landscape){
+  #menu .choose{padding-block:.55rem .9rem}
+  #pauseCard .actions button{min-height:36px}
 }

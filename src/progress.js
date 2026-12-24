@@ -132,6 +132,18 @@ BalloonPop.Progress = (() => {
       const {world,slot}=levels[i];
       return this.worldOpen(world) && (slot===0 || this.count(i-1)>0);
     }
+    // A locked tile is a preview. Its return button must always lead to a playable level.
+    route(i) {
+      if(this.open(i))return null;
+      const {world}=levels[i];
+      for(let w=0;w<world;w++){
+        const remaining=gate-this.worldStars(w);
+        if(remaining>0)return {to:this.suggest(w),world:w,remaining};
+      }
+      let to=i-1;
+      while(to>0&&!this.open(to))to--;
+      return {to,world,remaining:0};
+    }
     suggest(w) {
       const first=w*5;
       for(let i=first;i<first+5;i++) if (!this.count(i)) return i;

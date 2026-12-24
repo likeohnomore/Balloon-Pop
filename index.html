@@ -71,7 +71,7 @@
   <button id="studioOpen" class="round" hidden></button>
   <dialog class="panel dialog" id="measure" aria-labelledby="measureTitle"></dialog>
   <dialog class="panel dialog" id="soundPanel" aria-labelledby="soundHeading">
-    <h2 id="soundHeading"></h2>
+    <header><h2 id="soundHeading"></h2><button class="round" id="soundExit" data-title="close" data-icon="close"></button></header>
     <p id="soundHint"></p>
     <fieldset><legend id="trackTitle"></legend><div id="tracks"></div></fieldset>
     <fieldset id="feedbackPanel"><legend id="feedbackTitle"></legend>
@@ -83,6 +83,14 @@
     <h3 id="specialHeading"></h3>
     <div id="specialSounds"></div>
     <button id="soundClose" class="primary" data-text="done"></button>
+  </dialog>
+  <dialog id="abandon" class="panel dialog" aria-labelledby="abandonTitle" aria-describedby="abandonNote">
+    <h2 id="abandonTitle"></h2>
+    <p id="abandonNote"></p>
+    <div class="actions">
+      <button id="cancelAbandon" class="secondary" autofocus></button>
+      <button id="confirmAbandon" class="primary"></button>
+    </div>
   </dialog>
   <dialog id="studio" class="panel dialog" aria-labelledby="studioTitle">
     <header><h2 id="studioTitle"></h2><button id="studioClose" class="round">×</button></header>
@@ -181,20 +189,31 @@
       <div id="accuracy" hidden><span id="errors"></span><span id="closing"></span></div>
     </div>
     <div id="notices"><span id="sceneName" hidden></span><span id="notice" hidden></span><span id="slow" hidden></span></div>
-    <canvas id="field"></canvas>
+    <canvas id="field" tabindex="-1"></canvas>
+    <button id="quietPause" hidden data-title="pause" data-icon="pause"></button>
     <canvas id="rewardFx" aria-hidden="true" hidden></canvas>
     <div id="hint" hidden></div>
   </section>
 
   <div id="overlay" hidden>
     <section class="panel dialog" id="helpCard" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
-      <button class="round small" id="close" data-title="close" data-icon="close"></button>
-      <h2 data-text="help" id="helpTitle"></h2>
-      <p id="method" data-text="tapHelp"></p>
-      <div id="types"></div>
-      <p id="feature" data-text="streak"></p>
-      <p id="tip" data-text="tip"></p>
-      <div class="targets"></div>
+      <header><h2 data-text="help" id="helpTitle"></h2>
+        <button class="round" id="close" data-title="close" data-icon="close"></button></header>
+      <div class="toggle" id="helpSwitch">
+        <button id="goalsTab" aria-controls="helpGoals"></button>
+        <button id="ballsTab" aria-controls="helpBalls"></button>
+      </div>
+      <div id="helpBody" role="region">
+        <div id="helpGoals">
+          <div class="targets"></div>
+          <p id="tip" data-text="tip"></p>
+        </div>
+        <div id="helpBalls">
+          <p id="method" data-text="tapHelp"></p>
+          <div id="types"></div>
+          <p id="feature" data-text="streak"></p>
+        </div>
+      </div>
       <button class="primary" id="ok" data-text="done"></button>
     </section>
     <section class="panel dialog" id="pauseCard" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" hidden>
@@ -202,22 +221,29 @@
       <h2 data-text="pause" id="pauseTitle"></h2><p id="pauseTip"></p>
       <div class="targets"></div>
       <button id="resume" class="primary"><i data-icon="play"></i><span data-text="resume"></span></button>
-      <button id="leave" class="secondary" data-text="home"></button>
+      <div class="actions">
+        <button id="restart" class="secondary"><i data-icon="retry"></i><span></span></button>
+        <button id="leave" class="secondary" data-text="home"></button>
+      </div>
     </section>
     <section class="panel dialog" id="resultCard" role="dialog" aria-modal="true" aria-labelledby="resultTitle" hidden>
-      <h3 id="resultLevel"></h3>
-      <h2 id="resultTitle"></h2>
-      <div id="resultStars"></div>
-      <div id="resultScore"></div>
-      <p id="summary"></p>
-      <div class="targets"></div>
-      <button id="rewards"></button>
-      <button id="equipPrize" class="secondary" hidden></button>
-      <button id="worldRoute" class="secondary" hidden></button>
-      <button id="next" class="primary"><i data-icon="play"></i><span data-text="next"></span></button>
-      <div class="actions">
-        <button id="retry" class="secondary"><i data-icon="retry"></i><span data-text="retry"></span></button>
-        <button id="back" class="secondary" data-text="home"></button>
+      <div id="resultInfo">
+        <h3 id="resultLevel"></h3>
+        <h2 id="resultTitle" tabindex="-1"></h2>
+        <div id="resultStars"></div>
+        <div id="resultScore"></div>
+        <p id="summary"></p>
+        <div class="targets"></div>
+      </div>
+      <div id="resultActions">
+        <button id="rewards"></button>
+        <button id="equipPrize" class="secondary" hidden></button>
+        <button id="worldRoute" class="secondary" hidden></button>
+        <button id="next" class="primary"><i data-icon="play"></i><span data-text="next"></span></button>
+        <div class="actions">
+          <button id="retry" class="secondary"><i data-icon="retry"></i><span data-text="retry"></span></button>
+          <button id="back" class="secondary" data-text="home"></button>
+        </div>
       </div>
     </section>
   </div>

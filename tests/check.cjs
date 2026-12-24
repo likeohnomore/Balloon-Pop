@@ -1,4 +1,4 @@
-// Запуск из Rev_12_03 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_12_04 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
@@ -15,6 +15,20 @@ function platform(preview=false,store=new Map()){
   }});
 }
 const init=async p=>{const progress=new Progress(p,()=>{});await progress.init();return progress;};
+test('Закрытые уровни всегда ведут к доступной цели, в том числе через несколько закрытых миров',async()=>{
+  const p=await init(platform());
+  for(let i=0;i<25;i++){
+    const r=p.route(i);
+    if(i===0)assert.equal(r,null);
+    else {assert.equal(r.to,0);assert.equal(r.remaining,i>=5?12:0);}
+  }
+  for(let i=0;i<5;i++)p.finish(i,levels[i].goals[1]);
+  assert.equal(p.route(24).remaining,2);assert.equal(p.route(24).to,0);
+  p.finish(0,levels[0].goals[3]);
+  assert.equal(p.route(5),null);assert.equal(p.route(24).to,5);
+  p.finish(5,levels[5].goals[0]);assert.equal(p.route(9).to,6);
+  const preview=await init(platform(true));assert.ok(levels.every((_,i)=>!preview.route(i)));
+});
 test('Пять миров, 25 уровней и 125 порогов',()=>{
   assert.equal(worlds.length,5);assert.equal(levels.length,25);
   assert.equal(new Set(levels.map(v=>v.task)).size,11);

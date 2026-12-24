@@ -66,7 +66,9 @@ async function gallery(p){
   await go('#play');
   await p.evaluate(()=>{const g=current;g.score=3300;g.time=8;g.emptyHits=1;
     for(let i=0;i<3;i++){g.balls=[g.ball('normal',200,300)];g.input(200,300)}});
-  await p.waitForTimeout(180);assert.equal(await p.locator('#earned .star:not(.off)').count(),3);
+  // Wait for the first simulation frame after the test input, even on a busy machine.
+  await p.waitForFunction(()=>current.time<8);
+  assert.equal(await p.locator('#earned .star:not(.off)').count(),3);
   assert.equal(await p.evaluate(()=>current.challenge),null);
   await p.evaluate(()=>current.time=.08);assert.equal(await result(),4);await shot('four');
   await go('#retry');
