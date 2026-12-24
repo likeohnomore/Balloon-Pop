@@ -24,12 +24,20 @@ const out=process.env.SHOTS;
      f.draw=function(g,...rest){if(g)window.current=g;return draw.call(this,g,...rest)};
    });
    if(retro)await p.locator('[data-theme=retro]').tap();
+   const initial=await by('play').boundingBox();
    await tap('winter');await shown('parcels');await shot('start');
-   assert.equal(await p.locator('#parcels button:disabled').count(),2);
-   for(let i=0;i<3;i++){
+   await tap('holidayToggle');await tap('holidayClose');
+   assert.ok(await p.locator('body.holiday').count());
+   assert.deepEqual(await by('play').boundingBox(),initial);
+   assert.equal(await p.locator('#modes button').count(),4);
+   await shot('holiday');
+   await tap('winter');
+   assert.equal(await p.locator('#parcels button:disabled').count(),11);
+   const total=width===390||width===320?12:3;
+   for(let i=0;i<total;i++){
      assert.equal(await p.locator('#parcels [aria-pressed=true]').getAttribute('data-stage'),String(i));
-     assert.ok(await by('play').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
-     await tap('play');await shown('pause');
+     assert.ok(await by('seasonPlay').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
+     await tap('seasonPlay');await shown('pause');
      await p.waitForFunction(i=>window.current?.chapter===i&&current.time>0&&!current.ended,i);
      if(!i){
        await tap('pause');await tap('restart');await shown('pause');
@@ -42,8 +50,10 @@ const out=process.env.SHOTS;
        const g=current;
        for(let n=0;n<5500&&!g.ended;n++){
          g.step(1/120);
-         if(n%45===0){
-           const b=g.balls.find(b=>b.type===g.winter.ball&&b.y<g.h-b.r&&b.y>b.r);
+         if(n%36===0){
+           const live=g.balls.filter(b=>b.type!=='bomb'&&b.y<g.h-b.r&&b.y>b.r);
+           const b=live.find(b=>b.type===g.winter.ball)||
+             ([5,6,10].includes(g.chapter)?live[0]:g.chapter===8?live.find(b=>b.type==='gold'):null);
            if(b)g.input(b.x,b.y);
          }
        }
@@ -52,20 +62,21 @@ const out=process.env.SHOTS;
      assert.equal(stats[0],stats[1]);
      await shown('resultCard:not([inert])');await shot('win'+i);
      assert.ok(await by('winterNext').isVisible());
-     if(i!==2){await tap('equipPrize');assert.ok(await by('equipPrize').isDisabled())}
-     await tap('winterNext');await shown('play');await shot('tree'+(i+1));
+     if([0,1,5,8].includes(i)){await tap('equipPrize');assert.ok(await by('equipPrize').isDisabled())}
+     await tap('winterNext');await shown('seasonPlay');await shot('tree'+(i+1));
    }
+   await shot('complete');await tap('holidayClose');await tap('zen');await tap('zenPrev');
    assert.match(await by('zenNav').innerText(),/Полярная ночь|Polar night/);
    await tap('play');await shown('pause');await tap('pause');await tap('leave');
-   await tap('winter');await shot('complete');
    await date('2027-01-15');await p.reload();await shown('play');
-   assert.equal(await by('winter').isVisible(),preview);
+   assert.equal(await by('winter').isVisible(),preview||total===12);
+   assert.equal(await p.locator('body.holiday').count(),Number(preview||total===12));
    await tap('studioOpen');
    const choice=async (tab,id)=>{
      await p.locator('#tabs [data-tab="'+tab+'"]').tap();
      assert.equal(await p.locator('#choicesGrid [data-id="'+id+'"]').getAttribute('aria-pressed'),'true');
    };
-   await choice(0,8);await shot('skin');await choice(1,5);await shot('snowflakes');
+   await choice(0,total===12?9:8);await shot('skin');await choice(1,total===12?6:5);await shot('snowflakes');
    await tap('studioClose');await tap('zen');
    assert.match(await by('zenNav').innerText(),/Полярная ночь|Polar night/);
    await tap('zenNext');assert.doesNotMatch(await by('zenNav').innerText(),/Полярная ночь|Polar night/);

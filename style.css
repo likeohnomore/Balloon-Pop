@@ -984,53 +984,104 @@ body:not(.retro) #helpBody .goals>div:last-child{background:#ffefb9;color:#693f0
   #pauseCard .actions button{min-height:36px}
 }
 
-/* Wishing Tree. Keep the four usual modes in their original two rows. */
-#modes.season{grid-template-columns:repeat(10,minmax(0,1fr))}
-#modes.season :is(#campaign,#endless){grid-column:span 5}
-#modes.season #daily{grid-column:span 5}
-#modes.season #zen{grid-column:span 2}
-#modes.season #winter{grid-column:span 3;gap:.22em}
-#winter svg{flex:none;width:1.55em;height:1.55em}
-body:not(.retro) #winter[aria-pressed=false]{
-  background:linear-gradient(#117d76,#07535c);border:1px solid #73ead2;color:#fff9de}
-.retro #winter svg{display:none}
-.retro #winter[aria-pressed=false]{border:2px solid currentColor}
-#menu.snowy{gap:.65rem;flex-direction:column;padding-top:max(55px,var(--top));justify-content:center}
-#menu.snowy h1{width:min(90vw,30rem);height:40dvh;flex:0 1 auto;min-height:1rem}
-#menu.snowy #brand{display:none}
-#menu.snowy .choose{flex:none;max-height:calc(100dvh - 94px)}
-#menu.snowy .backdrop{display:none}
-#menu.snowy #play{margin-top:.65rem}
-body:not(.retro) #menu.snowy .choose,body:not(.retro) #resultCard.winterResult{
-  --track:#173856;--sub:#c0eff9;--line:#206880;--panel:#0e2746;--ink:#fff8df;
+/* The gift opens a dialog. Theme changes never replace the normal menu. */
+#leftTools{position:absolute;z-index:5;top:var(--top);left:var(--left);display:flex;align-items:center;gap:9px}
+#leftTools #studioOpen{position:relative;inset:auto}
+#winter{position:relative;order:-1;width:clamp(43px,3.35rem,62px);aspect-ratio:1;filter:drop-shadow(0 3px 1px #17133954)}
+#winter svg{width:100%;height:100%}
+#winter b{position:absolute;right:-2px;top:0;width:1.28em;height:1.28em;font-size:max(12px,.9rem);
+  border-radius:50%;border:1.5px solid white;color:white;background:#d31243;box-shadow:0 1px 3px #4d173c}
+#winter.seen b{display:none}
+@media(max-width:360px){
+  #leftTools{gap:4px}
+  #leftTools #studioOpen{padding:0 .55em;font-size:12px}
+  #tools{gap:5px}
+}
+@media(max-width:310px){#leftTools{flex-direction:column}}
+@media(prefers-reduced-motion:no-preference){
+  #winter:not(.seen) svg{animation:unwrap 6s ease-in-out infinite;transform-origin:50% 80%}
+  @keyframes unwrap{0%,9%,100%{transform:none}2%,6%{transform:rotate(-8deg)}4%,8%{transform:rotate(8deg)}}
+}
+#holidayPanel{width:min(28rem,94vw);min-width:min(360px,94vw);max-height:94dvh;padding:1.1rem;
+  font-size:max(13px,1rem);text-align:left}
+#holidayPanel header,#seasonHead,#holidayPanel [role=switch]{display:flex;align-items:center;justify-content:space-between}
+#holidayPanel header{margin-bottom:.55em}
+#holidayPanel h2{font-size:1.45em}
+#holidayPanel #holidayClose{background:var(--track);box-shadow:none;border:0;min-width:36px;min-height:36px;font-size:1.5em}
+#holidayPanel [role=switch]{width:100%;background:var(--track);margin-top:.3em;padding:.5em .8em;border-radius:var(--button);min-height:40px}
+#holidayPanel [role=switch] i{border-radius:1em;background:#6c7792;width:3em;height:1.62em;padding:.18em}
+#holidayPanel [role=switch] i::after{content:'';width:1.26em;height:1.26em;background:white;border-radius:50%;box-shadow:0 1px 2px #09244c55}
+#holidayPanel [aria-checked=true] i{background:#008274}
+#holidayPanel [aria-checked=true] i::after{margin-left:auto}
+#seasonHead{color:var(--sub);margin:1.1em 0 .6em;font-size:.88em}
+#seasonHead h3{font-size:1em}
+#parcels{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.38em}
+#parcels button{height:max(38px,2.7em);border-radius:var(--button);background:var(--track);color:var(--ink);border:2px solid transparent}
+#parcels button:disabled{color:var(--sub);opacity:.69}
+#parcels button[aria-pressed=true]{background:var(--active);color:var(--lit);border-color:#ffdc81}
+#parcels i,#parcels svg{height:1.1em}
+#seasonDetail{display:flex;align-items:center;gap:.45em;margin-top:.7em}
+#seasonBall{width:4.65em;height:5.5em;flex:none}
+#seasonName{font-size:1.15em}
+#winterGoal,#winterPrize{font-size:.92em;line-height:1.28;color:var(--sub);margin:.24em 0}
+#winterPrize{font-weight:900;text-align:center;color:var(--deep);padding:.5em .12em}
+#seasonPlay,#winterNext{margin:.5rem 0 .25rem;min-height:40px;height:3rem;font-size:1.15em}
+body:not(.retro) :is(#holidayPanel,#resultCard.winterResult),
+body.holiday:not(.retro) :is(.choose,#pauseCard,#resultCard){
+  --track:#204365;--sub:#c0eff9;--line:#206880;--panel:#0e2746;--ink:#fff8df;
+  --deep:#ffdc81;--lit:#392044;--active:linear-gradient(#ffeb98,#ffba46);
+  color:var(--ink);border:2px solid #ffdc8a;
   background:radial-gradient(ellipse at 50% 12%,#145470,#0e2746 76%);
   box-shadow:inset 0 -4px #0e1937,0 5px #081630,0 16px 35px #06183252;
 }
-#menu.festive #extra header{display:flex;align-items:center;justify-content:space-between;margin:.86rem 0 .56rem}
-#menu.festive #extra header h2{color:var(--deep);font-size:1.54rem}
-#menu.festive #extra header b{font-size:max(11px,.82rem);color:var(--sub)}
-#parcels button{display:flex;flex-direction:column;gap:0;height:auto;padding:.22em 0 .5em;font-size:max(12px,.94rem)}
-#parcels canvas{width:3.24em;height:3.24em}
-#parcels span{display:flex;align-items:center}
-#parcels .lock{width:.9em;height:.9em}
-#parcels button:disabled{opacity:.68}
-#menu.festive #winterGoal{min-height:2.5em;display:grid;place-items:center;line-height:1.25;color:var(--ink);font-size:max(12px,1rem)}
-#winterPrize{color:var(--deep);font-size:max(12px,.97rem)}
-body:not(.retro) #menu.snowy #play,body:not(.retro) #resultCard.winterResult #winterNext{
+body:not(.retro) :is(#seasonPlay,#resultCard.winterResult #winterNext),body.holiday:not(.retro) #play{
   color:#fff9e6;background:linear-gradient(#fd5671,#cf1947);border-color:#ffb4a1;
   box-shadow:inset 0 2px #ffffff45,0 .22rem #8c0d35;text-shadow:0 1px 2px #8c0d35}
 body:not(.retro) #resultCard.winterResult #summary{color:#ffe491}
-#menu.festive small{display:block;color:var(--sub);margin-top:.3rem;font-size:max(11px,.85rem)}
-#winterNext{font-size:1.16rem;height:3rem;margin:.5rem 0}
-@media(min-aspect-ratio:6/5){
-  #menu.snowy{flex-direction:row;gap:3vw;padding:var(--top) max(66px,var(--right)) var(--bottom) var(--left)}
-  #menu.snowy h1{width:min(40vw,28rem);height:min(75dvh,36rem)}
-  #menu.snowy .choose{max-height:96dvh}
+.retro #winter svg{display:none}
+.retro #winter::before{content:'';width:36px;height:36px;background:
+  linear-gradient(var(--lit),var(--lit)) center bottom/5px 70% no-repeat,
+  linear-gradient(var(--ink),var(--ink));
+  clip-path:polygon(5% 30%,21% 30%,21% 10%,39% 10%,39% 20%,60% 20%,60% 10%,78% 10%,78% 30%,95% 30%,95% 48%,88% 48%,88% 100%,12% 100%,12% 48%,5% 48%)}
+.retro #holidayPanel [role=switch] i{background:var(--ink);border-radius:0}
+.retro #holidayPanel [role=switch] i::after{background:var(--panel);border-radius:0}
+@media(orientation:landscape) and (max-height:510px){
+  #holidayPanel{width:min(96vw,68rem);display:grid;grid-template-columns:39% 1fr;gap:.2em 1em;align-items:center}
+  #holidayPanel:not([open]){display:none}
+  #holidayPanel header{margin:0;align-self:start;grid-column:1/-1}
+  #holidayPanel [role=switch]{grid-column:1;align-self:start;font-size:.92em}
+  #seasonQuest{grid-column:2;grid-row:2/5}
+  #seasonHead{margin:0 0 .25em}
+  #parcels button{height:32px}
+  #seasonDetail{margin:0}
+  #seasonBall{width:3.3em;height:4.1em}
+  #winterPrize{padding:0}
+  #seasonPlay{margin:.12em 0;font-size:1em}
 }
-@media(max-height:440px) and (orientation:landscape){
-  #menu.festive #extra header{margin:.33rem 0}
-  #menu.festive #extra{margin-bottom:0}
-  #menu.festive #winterGoal{margin:.25rem 0}
-  #menu.festive .choices{display:none}
-  #parcels canvas{width:2.3em;height:2.3em}
+/* Small non-interactive caps stay above labels and away from the hit area. */
+.holiday :is(#tools button,#modes button,#theme button,#play,#resume,#next,#winterNext,#seasonPlay){position:relative}
+.holiday :is(#studioOpen,#tools button,#modes button,#play,#resume,#next,#winterNext,#seasonPlay,#journey .tile)::before{
+  content:'';pointer-events:none;position:absolute;inset:-.34rem 4% auto;height:clamp(8px,.86rem,16px);
+  background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 18' preserveAspectRatio='none'><path fill='%23bddff3' d='M1 12Q8 2 25 6Q42 -2 70 5Q83 0 101 5Q136 1 139 12Q125 16 111 13Q106 21 99 14Q80 13 70 15Q48 12 30 14Q26 20 21 14Q5 16 1 12'/><path fill='white' d='M1 11Q9 1 25 5Q42 -3 70 4Q83 0 101 4Q135 -1 139 11Q119 9 107 12Q82 8 68 12Q30 9 24 12Q4 14 1 11'/></svg>") center/100% 100% no-repeat;
+  filter:drop-shadow(0 1px 1px #0454845e);z-index:2}
+.holiday :is(#tools button,#journey .tile)::before{left:16%;right:16%;top:-.26rem}
+.holiday #modes button::before{height:.63rem;top:-.21rem;left:8%;right:24%}
+.holiday #modes button:nth-child(2n)::before{left:35%;right:9%}
+.holiday #modes button[aria-pressed=false]::before{display:none}
+body.holiday:not(.retro) .choose #play.primary:not(:disabled){color:#fff9e6;text-shadow:0 1px 2px #8c0d35;box-shadow:inset 0 2px #ffffff45,0 .22rem #8c0d35}
+.holiday #play::before{top:-.18rem;left:0;right:0}
+.holiday.retro :is(#studioOpen,#tools button,#modes button,#play,#resume,#next,#winterNext,#seasonPlay)::before{
+  background:#fff0a5;clip-path:polygon(0 32%,12% 32%,12% 0,40% 0,40% 20%,72% 20%,72% 0,94% 0,94% 40%,100% 40%,100% 75%,76% 75%,76% 98%,64% 98%,64% 70%,0 70%)}
+@media (hover:hover) and (pointer:fine) and (forced-colors:none){
+  body.holiday:not(.retro) #arena.live:not(.testing) #field{
+    cursor:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44' fill='none' stroke='%23142747' stroke-linecap='round'>\
+    <circle cx='22' cy='22' r='15' stroke-width='6'/><circle cx='22' cy='22' r='15' stroke='white' stroke-width='3.5'/>\
+    <circle cx='22' cy='22' r='15' stroke='%23ec274c' stroke-width='3.5' stroke-dasharray='3.3 6.12'/>\
+    <path d='M22 2v7 M22 35v7 M2 22h7 M35 22h7' stroke-width='4'/><path d='M22 2v7 M22 35v7 M2 22h7 M35 22h7' stroke='%2385f4ff' stroke-width='2'/>\
+    <path d='M29 9Q29 2 35 1L35 6L42 6Q39 12 31 12Z' fill='%2320b891' stroke-width='1.5'/>\
+    <circle cx='32' cy='10' r='3' fill='%23ff3655'/><circle cx='22' cy='22' r='2.1' fill='white' stroke-width='1.6'/></svg>") 22 22,crosshair;
+  }
+  body.holiday.retro #arena.live:not(.testing) #field{
+    cursor:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' shape-rendering='crispEdges' fill='none' stroke='%23392405'><path d='M5 5L12 12M28 28L35 35M28 12L35 5M5 35L12 28M20 1V11M20 29V39M1 20H11M29 20H39' stroke-width='8'/><path d='M6 6L11 11M29 29L34 34M29 11L34 6M6 34L11 29M20 2V10M20 30V38M2 20H10M30 20H38' stroke='white' stroke-width='4'/><rect x='17' y='17' width='6' height='6' fill='%23ffda38' stroke-width='2'/></svg>") 20 20,crosshair;
+  }
 }

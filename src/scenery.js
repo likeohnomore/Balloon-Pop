@@ -39,9 +39,10 @@ BalloonPop.Scenery = (() => {
       if(this.last===null)this.last=now;
       const dt=now-this.last;
       if(dt>=(this.busy?100:this.illustrated&&!this.stage?60:32)) {
-        this.clock+=Math.min(.1,dt/1000);
+        const elapsed=Math.min(.1,dt/1000);
+        this.clock+=elapsed;
         this.last=now;
-        this.animate();
+        this.animate(elapsed);
       }
       this.frame=requestAnimationFrame(this.update);
     }
@@ -289,12 +290,13 @@ BalloonPop.Scenery = (() => {
         }
       }
     }
-    animate(){
+    animate(elapsed=0){
       const {fx,clock:t,w,h,s,color:f,world,retro,menu}=this;
       const c=fx.getContext('2d');c.clearRect(0,0,w,h);c.save();
       c.globalAlpha=menu?1:.8;
       if(this.winter){
         BalloonPop.WinterSky.snow(c,this);
+        if(!reduced&&elapsed)BalloonPop.WinterSky.flight(c,this,elapsed);
         c.restore();
         return;
       }

@@ -24,6 +24,7 @@
   <script defer src="src/winter.js"></script>
   <script defer src="src/art.js"></script>
   <script defer src="src/winter-sky.js"></script>
+  <script defer src="src/holiday.js"></script>
   <script defer src="src/combo.js"></script>
   <script defer src="src/special.js"></script>
   <script defer src="src/backgrounds.js"></script>
@@ -70,7 +71,35 @@
     <button id="pause" class="round" data-title="pause" data-icon="pause" hidden></button>
   </nav>
 
-  <button id="studioOpen" class="round" hidden></button>
+  <div id="leftTools">
+    <button id="studioOpen" class="round" hidden></button>
+    <button id="winter" hidden aria-haspopup="dialog" aria-controls="holidayPanel">
+      <svg viewBox="0 0 56 56" aria-hidden="true">
+        <path d="M28 20C-4 20 17-11 28 20C39-11 60 20 28 20Z" fill="#ee365a" stroke="#572346" stroke-width="4"/>
+        <path d="M28 18C5 17 17-2 28 18C39-2 51 17 28 18" fill="none" stroke="#ffe888" stroke-width="4"/>
+        <rect x="7" y="23" width="42" height="28" rx="6" fill="#df204f" stroke="#572346" stroke-width="3"/>
+        <path fill="#9e235a" d="M9 29H47V36H9Z"/>
+        <rect x="4" y="17" width="48" height="14" rx="4" fill="#ff5364" stroke="#572346" stroke-width="3"/>
+        <path fill="#ffcf4f" d="M22 18H34V50H22Z"/><path fill="#fff394" d="M22 18H34V30H22Z"/>
+        <path fill="none" stroke="#ffb59d" stroke-width="2" d="M9 21H19M36 21H46M11 37V45"/>
+      </svg><b aria-hidden="true">!</b>
+    </button>
+  </div>
+  <dialog id="holidayPanel" class="panel dialog" aria-labelledby="holidayTitle">
+    <header><h2 id="holidayTitle"></h2><button class="round" id="holidayClose" data-title="close">×</button></header>
+    <button id="holidayToggle" role="switch" aria-checked="false"><span></span><i></i></button>
+    <button id="holidayMusic" role="switch" aria-checked="true"><span></span><i></i></button>
+    <div id="seasonQuest">
+      <div id="seasonHead"><h3></h3><span></span></div>
+      <div id="parcels"></div>
+      <div id="seasonDetail" aria-live="polite">
+        <canvas id="seasonBall" aria-hidden="true"></canvas>
+        <div><b id="seasonName"></b><p id="winterGoal"></p></div>
+      </div>
+      <p id="winterPrize"></p>
+      <button id="seasonPlay" class="primary"></button>
+    </div>
+  </dialog>
   <dialog class="panel dialog" id="measure" aria-labelledby="measureTitle"></dialog>
   <dialog class="panel dialog" id="soundPanel" aria-labelledby="soundHeading">
     <header><h2 id="soundHeading"></h2><button class="round" id="soundExit" data-title="close" data-icon="close"></button></header>
@@ -119,14 +148,6 @@
         <button id="campaign"><i data-icon="flag"></i><span data-text="campaign"></span></button>
         <button id="endless"><i data-icon="loop"></i><span data-text="endless"></span></button>
         <button id="daily"></button><button id="zen">Zen</button>
-        <button id="winter" hidden>
-          <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
-            <path fill="none" stroke="#ffe88d" stroke-width="3" d="M16 11C1 11 7-5 16 11C25-5 31 11 16 11Z"/>
-            <rect x="4" y="12" width="24" height="17" rx="3" fill="#e52c52"/>
-            <rect x="2" y="10" width="28" height="7" rx="2" fill="#ff6374"/>
-            <path fill="#ffe386" d="M13 10h6v19h-6z"/>
-          </svg><span></span>
-        </button>
       </div>
       <div id="extra" hidden></div>
       <div id="tour">

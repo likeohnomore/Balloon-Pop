@@ -98,7 +98,7 @@ BalloonPop.Progress = (() => {
       }
       this.data=clean(initial);
       // Older versions share this profile and discard unrecognised keys.
-      this.data.winter=winterRecords(this.data.winter,this.load('.winter26'));
+      this.data.winter=winterRecords(this.data.winter,this.load('.winter26'),this.load('.winter26plus'));
       if (this.p.player) {
         try {
           const saved = await this.p.read();
@@ -109,7 +109,7 @@ BalloonPop.Progress = (() => {
         } catch { this.dirty = true; }
       }
       this.store(this.data);
-      if(this.data.winter.some(Boolean))this.store(this.data.winter,'.winter26');
+      if(this.data.winter.some(Boolean))this.store(this.data.winter,'.winter26plus');
       this.status();
       if (this.dirty) this.schedule(1500);
     }
@@ -202,7 +202,7 @@ BalloonPop.Progress = (() => {
       if(!Number.isInteger(i)||!chapters[i]||i>level(this.data.winter)||
          !Number.isInteger(n)||n<=this.data.winter[i]||n>chapters[i].goal)return false;
       this.data.winter[i]=n;
-      this.store(this.data.winter,'.winter26');
+      this.store(this.data.winter,'.winter26plus');
       this.save(true);
       return n===chapters[i].goal;
     }

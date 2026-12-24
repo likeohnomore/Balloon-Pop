@@ -1,4 +1,4 @@
-// Запуск из Rev_12_05 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_12_05_01 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
@@ -48,6 +48,22 @@ test('Winter unlocks are ordered, persistent and independent from campaign and d
   assert.equal(reloaded.load('.day.1'),1100);assert.equal(reloaded.load('.round').level,4);
   assert.equal(Winter.level((await init(platform(true,db))).data.winter),0);
 });
+test('Old winter records and new rewards coexist across versions and seasons',async()=>{
+  const db=new Map(),initial=await init(platform(false,db));
+  initial.store([12,8,22],'.winter26');
+  const p=await init(platform(false,db));
+  assert.equal(Winter.level(p.data.winter),3);
+  for(let i=3;i<12;i++){
+    assert.ok(p.finishWinter(i,Winter.chapters[i].goal));
+    p.settings({material:9,effect:6});
+    assert.equal(p.choice('effect'),i>=5?6:0);
+    assert.equal(p.choice('material'),i>=8?9:0);
+  }
+  const older=p.load();older.winter=older.winter.slice(0,3);p.store(older);
+  const reload=await init(platform(false,db));
+  assert.equal(Winter.level(reload.data.winter),12);
+  assert.equal(reload.choice('effect'),6);assert.equal(reload.choice('material'),9);
+});
 test('Winter ice needs two taps and only secondary lightning hits light the tree',()=>{
   const g=new Winter.Session(()=>{},1);
   g.spawn();g.pop(0);assert.equal(g.gathered,0);g.pop(0);assert.equal(g.gathered,1);
@@ -70,13 +86,15 @@ test('A winning cascade plays to the end and extra taps cannot lose the prize',(
   assert.ok(g.ended&&g.won);assert.equal(g.time,time);
 });
 test('All winter stages can be completed using timed taps at desktop and mobile sizes',()=>{
-  for(const [w,h] of [[320,440],[390,740],[675,640],[568,235]])for(let i=0;i<3;i++){
+  for(const [w,h] of [[320,440],[390,740],[675,640],[568,235]])for(let i=0;i<Winter.chapters.length;i++){
     const g=new Winter.Session(()=>{},i);
     g.random=()=>.38;g.resize(w,h);g.spawn();
     for(let n=0;n<5500&&!g.ended;n++){
       g.step(1/120);
-      if(n%45===0){
-        const b=g.balls.find(b=>b.type===g.winter.ball&&b.y<g.h-b.r&&b.y>b.r);
+      if(n%36===0){
+        const live=g.balls.filter(b=>b.type!=='bomb'&&b.y<g.h-b.r&&b.y>b.r);
+        const b=live.find(b=>b.type===g.winter.ball)||
+          ([5,6,10].includes(i)?live[0]:i===8?live.find(b=>b.type==='gold'):null);
         if(b)g.input(b.x,b.y);
       }
     }
@@ -153,7 +171,7 @@ test('Перенос лучших рекордов из Rev_02, без пере�
   assert.equal(p.data.theme,'retro');assert.ok(p.data.muted);
   const keys=['backdrop','bestRun','effect','feats','material','modified','music','muted','sounds','tap','theme','trials','views','winter'];
   assert.deepEqual(Object.keys(p.data).sort(),keys);
-  assert.deepEqual([...p.data.winter],[0,0,0]);
+  assert.deepEqual([...p.data.winter],Array(12).fill(0));
   assert.equal(db.get('balloon-pop.v2.local'),legacy);
   p.finish(1,21);assert.equal(p.records[1],50);
   p.settings({mode:'anything',theme:'modern'});
@@ -163,7 +181,7 @@ test('Перенос лучших рекордов из Rev_02, без пере�
   Object.assign(remote,{player:{},read:async()=>JSON.parse(legacy),write:async data=>{written=data;}});
   const q=await init(remote);await q.flush();clearTimeout(q.timer);
   assert.deepEqual(Object.keys(written).sort(),keys);
-  assert.deepEqual([...written.winter],[0,0,0]);
+  assert.deepEqual([...written.winter],Array(12).fill(0));
   assert.equal(written.tap[1],50);
 });
 function put(g,type,x,y=320){

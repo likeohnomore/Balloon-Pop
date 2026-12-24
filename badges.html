@@ -124,7 +124,7 @@ BalloonPop.Workshop=(()=>{
 
   function count(p){return items(p,0).filter(a=>a.open).length;}
   function allowed(p,key,id){
-    if(id===costs[key].length&&BalloonPop.Winter){
+    if(Number.isInteger(id)&&id>=costs[key].length&&BalloonPop.Winter){
       const {chapters,level}=BalloonPop.Winter;
       return chapters.slice(0,level(p.data.winter)).some(q=>q.key===key&&q.id===id);
     }
