@@ -16,7 +16,10 @@ BalloonPop.Progress = (() => {
       tap,
       trials:levels.map((_,i)=>{
         const trial=raw?.trials?.[i],best=trial?.best;
-        return {best:Number.isSafeInteger(best)&&best>0&&best<=50000?best:0,done:trial?.done===true};
+        const old=stars(i,tap[i]);
+        const rating=Number.isInteger(trial?.stars)&&trial.stars>=0&&trial.stars<=5?
+          Math.min(old,trial.stars):old;
+        return {best:Number.isSafeInteger(best)&&best>0&&best<=50000?best:0,done:trial?.done===true,stars:rating};
       }),
       material:Number.isInteger(raw?.material)?raw.material:0,
       effect:Number.isInteger(raw?.effect)?raw.effect:0,
@@ -37,6 +40,7 @@ BalloonPop.Progress = (() => {
     for(const k of featKeys)data.feats[k]=Math.max(a.feats[k],b.feats[k]);
     data.tap = levels.map((_, i) => Math.max(a.tap[i], b.tap[i]));
     data.trials=levels.map((_,i)=>({
+      stars:Math.max(a.trials[i].stars,b.trials[i].stars),
       best:Math.max(a.trials[i].best,b.trials[i].best),
       done:a.trials[i].done||b.trials[i].done
     }));
@@ -48,30 +52,42 @@ BalloonPop.Progress = (() => {
     constructor(platform, notify) {
       this.p = platform;
       this.notify = notify;
-      this.key = (platform.preview?'balloon-pop.preview.v601.':'balloon-pop.v601.') + (platform.sdk.local ? 'local' : platform.user || 'offline');
+      const owner=platform.sdk.local?'local':platform.user||'offline';
+      const prefix=platform.preview?'balloon-pop.preview.':'balloon-pop.';
+      // Older versions calculate stars from the score and discard explicit ratings.
+      this.key=prefix+'v1203.'+owner;
+      this.previousKey=prefix+'v601.'+owner;
       this.data = clean();
       this.lastWrite = 0;
       this.dirty = this.busy = this.haveCloud = false;
     }
+    storageKey(suffix){
+      // Zen preferences and archived daily records still have the same format.
+      return (suffix==='.zen'||suffix.startsWith('.day.')?this.previousKey:this.key)+suffix;
+    }
     load(suffix = '') {
-      try { return JSON.parse(this.p.storage.getItem(this.key + suffix)); }
+      try { return JSON.parse(this.p.storage.getItem(this.storageKey(suffix))); }
       catch { return null; }
     }
     store(value, suffix = '') {
       try {
-        if (value) this.p.storage.setItem(this.key + suffix, JSON.stringify(value));
-        else this.p.storage.removeItem(this.key + suffix);
+        if (value) this.p.storage.setItem(this.storageKey(suffix), JSON.stringify(value));
+        else this.p.storage.removeItem(this.storageKey(suffix));
         this.local = true;
       } catch { this.local = false; }
     }
     async init() {
       let initial=this.load();
       if (!initial) {
-        const previous=version=>{
-          try{return JSON.parse(this.p.storage.getItem(this.key.replace('.v601.',version))||'null');}
+        const previous=(version,suffix='')=>{
+          try{return JSON.parse(this.p.storage.getItem(this.previousKey.replace('.v601.',version)+suffix)||'null');}
           catch{return null;}
         };
-        initial=previous('.v6.')||previous('.v5.')||previous('.v4.')||previous('.v3.')||previous('.v2.');
+        initial=previous('.v601.');
+        if(initial){
+          const paused=previous('.v601.','.round');
+          if(paused&&!this.load('.round'))this.store(paused,'.round');
+        }else initial=previous('.v6.')||previous('.v5.')||previous('.v4.')||previous('.v3.')||previous('.v2.');
         if (!initial && !this.p.preview) {
           try { initial=this.p.preferences(previous('.v1.')); } catch {}
         }
@@ -96,7 +112,7 @@ BalloonPop.Progress = (() => {
     }
     get records() { return this.data.tap; }
     count(i) {
-      return stars(i,this.records[i]);
+      return this.data.trials[i].stars;
     }
     worldStars(w) {
       let sum=0;
@@ -171,13 +187,16 @@ BalloonPop.Progress = (() => {
     best(i){
       return ['gold','chain'].includes(levels[i].task)?this.data.trials[i].best:this.records[i];
     }
-    finish(i,score,mastered=false,modernRules=true) {
+    finish(i,score,mastered=false,modernRules=true,rating=stars(i,score),legacy=false) {
       const trial=this.data.trials[i];
+      const award=Number.isInteger(rating)?Math.min(stars(i,score),rating):0;
+      const diamond=mastered&&(trial.stars===5||(legacy&&award===5));
       const record=score>(modernRules?this.best(i):this.records[i]);
-      const changed=record||score>this.records[i]||(mastered&&!trial.done);
+      const changed=record||score>this.records[i]||award>trial.stars||(diamond&&!trial.done);
+      trial.stars=Math.max(trial.stars,award);
       this.records[i]=Math.max(score,this.records[i]);
       if(modernRules)trial.best=Math.max(score,trial.best);
-      if(mastered)trial.done=true;
+      if(diamond)trial.done=true;
       if(changed)this.save(true);
       this.store(null, '.round');
       return record;

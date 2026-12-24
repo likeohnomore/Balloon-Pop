@@ -20,7 +20,8 @@ BalloonPop.Round = (() => {
     static thresholds=stages;
     constructor(level,sound,random=Math.random) {
       Object.assign(this,{level,sound,random,w:400,h:H,scale:1,
-        missionRules:true,challenge:null,score:0,combo:0,lives:3,time:levels[level].duration,slow:0,shake:0,
+        missionRules:true,ratingRules:true,lostTargets:0,closingHits:0,
+        challenge:null,score:0,combo:0,lives:3,time:levels[level].duration,slow:0,shake:0,
         emptyHits:0,bestBolt:0,bombHits:0,bestBurst:0,festival:0,stageAt:-20,wave:0,misses:0,recordTarget:0,recordAt:-20,lifeAt:-20,
         speeds:[],groups:0,nextGroup:3.6,windOffset:0,spawned:0,spawnIn:0,nextPulse:PULSE_TIMES[0]+random()*1.5,
         bag:[], balls:[],bursts:[],particles:[],labels:[],waves:[],
@@ -52,21 +53,28 @@ BalloonPop.Round = (() => {
       this.combo=0;
       if(this.challenge?.kind==='clean')this.challenge.now=0;
     }
-    // A chain is one gesture. Never apply its overflow to a newly unlocked task.
+    // Eligibility is frozen at launch. A high score mid-round cannot unlock ◆.
+    startChallenge(savedStars){
+      if(!this.campaign||!this.ratingRules||savedStars!==5||this.challenge||this.elapsed||this.spawned)return;
+      const [kind,goal]=this.config.extra;
+      this.challenge={kind,goal,now:0,best:0};
+    }
     progressExtra(points,pops){
       if(!this.campaign||!this.missionRules)return;
+      if(this.finale)this.closingHits++;
       const task=this.challenge;
       if(task){
         task.now+=task.kind==='points'?points:task.kind==='pops'?pops:1;
         task.best=Math.max(task.best,task.now);
-      }else if(this.earned===5){
-        const [kind,goal]=this.config.extra;
+      }else if(!this.ratingRules&&this.earned===5){
+        const [kind,goal]=this.config.legacyExtra;
         this.challenge={kind,goal,now:0,best:0};
       }
     }
     get mastered(){
       const task=this.challenge;
-      return !!task&&task.best>=task.goal&&this.earned===5;
+      return !!task&&task.best>=task.goal&&
+        (this.ratingRules?this.time===0&&this.lives>0:this.earned===5);
     }
     get config(){return this._waveConfig||levels[this.level];}
     get special(){return this.wave&&this.elapsed<Flow.bonusTime?this.config.event:'';}
@@ -84,6 +92,15 @@ BalloonPop.Round = (() => {
       return this.counters[this.config.task] ?? this.score;
     }
     get earned(){return this.wave?0:stars(this.level,this.value);}
+    // Numeric thresholds feed the next-goal display. Only rating is banked.
+    get mistakes(){return this.emptyHits+this.bombHits+this.lostTargets;}
+    get closingNeed(){return this.precision?1:3;}
+    get starLimit(){return this.mistakes>3?3:this.mistakes?4:5;}
+    get rating(){
+      if(!this.campaign||!this.ratingRules)return this.earned;
+      const finished=this.time===0&&this.lives>0&&this.closingHits>=this.closingNeed;
+      return Math.min(this.earned,finished?this.starLimit:3);
+    }
     get wind(){
       if(this.special==='hurricane')return Math.floor(this.elapsed/2)%2?-1:1;
       if(!this.config.windy) return 0;
@@ -137,7 +154,10 @@ BalloonPop.Round = (() => {
       const color={bomb:'#303754',gold:'#ffbd15',ice:'#65eaff',neon:'#ff4cc2',frozen:'#5395fb'}[type]||
         colors[Math.floor(this.random()*colors.length)];
       const r=(type==='normal'?30+this.random()*4:type==='gold'?25:28)*this.scale;
-      return {type,color,x:base,base,y,phase:this.random()*Math.PI*2,r,vy:160,
+      const phase=this.random()*Math.PI*2;
+      // Reuse a draw, so changing paint never shifts the next target or daily seed.
+      const dangerTone=type==='bomb'?Math.floor(phase*3/(2*Math.PI)):0;
+      return {type,color,x:base,base,y,phase,dangerTone,r,vy:160,
         amp:(8+this.random()*12)*this.scale,shell:type==='frozen',route:'sway',dir:1,bend:0,band:1};
     }
     nextType(){
@@ -441,6 +461,7 @@ BalloonPop.Round = (() => {
         Flow.flex(b,b.x-ox,b.y-oy,dt,gust);
         if(b.y< -b.r){
           this.balls.splice(i,1);
+          if(this.campaign&&this.ratingRules&&this.config.required.includes(b.type))this.lostTargets++;
           if(b.type!=='bomb'&&!this.manual&&(!this.precision||b.type==='gold'))this.combo=0;
           if(this.wave&&b.type==='normal'&&++this.misses===5){
             this.lastLoss='escape';this.misses=0;this.lives--;this.lifeAt=this.clock;this.shake=.17;
@@ -468,7 +489,7 @@ BalloonPop.Round = (() => {
       const {sound,random,bursts,particles,labels,waves,_waveConfig,...state}=this;
       return state;
     }
-    static restore(s,canOpen,sound){
+    static restore(s,canOpen,sound,hasFive=()=>false){
       if(!s||!Number.isInteger(s.level)||!levels[s.level]||
          !Number.isSafeInteger(s.wave)||s.wave<0||!Number.isSafeInteger(s.recordTarget)||s.recordTarget<0||
          (s.wave?s.level!==0:!canOpen(s.level))||!Number.isInteger(s.misses)||s.misses<0||s.misses>=5||
@@ -480,11 +501,15 @@ BalloonPop.Round = (() => {
          !counters.every(k=>Number.isSafeInteger(s.counters?.[k])&&s.counters[k]>=0&&(s.wave||s.counters[k]<500)))return null;
       const game=s.wave?Round.endless(sound,s.recordTarget,Math.random,s.wave):new Round(s.level,sound);
       // In-flight pre-12.01 gold/chain rounds finish under their original rules.
-      s={...s,missionRules:s.missionRules??!['gold','chain'].includes(game.config.task),challenge:s.challenge??null};
-      if(typeof s.missionRules!=='boolean')return null;
+      const legacy=s.ratingRules===undefined;
+      s={...s,missionRules:s.missionRules??!['gold','chain'].includes(game.config.task),challenge:s.challenge??null,
+        ratingRules:legacy?false:s.ratingRules,lostTargets:legacy?0:s.lostTargets,closingHits:legacy?0:s.closingHits};
+      if(typeof s.missionRules!=='boolean'||typeof s.ratingRules!=='boolean'||
+         ![s.emptyHits,s.bombHits,s.lostTargets,s.closingHits].every(n=>Number.isSafeInteger(n)&&n>=0))return null;
       if(s.challenge!==null){
         const {kind,goal,now,best}=s.challenge;
-        const expected=levels[s.level].extra;
+        if(s.ratingRules&&!hasFive(s.level))return null;
+        const expected=s.ratingRules?levels[s.level].extra:levels[s.level].legacyExtra;
         if(s.wave||!s.missionRules||kind!==expected[0]||goal!==expected[1]||!Number.isSafeInteger(now)||now<0||
           !Number.isSafeInteger(best)||best<now||best>50000)return null;
       }
@@ -492,7 +517,7 @@ BalloonPop.Round = (() => {
         if(typeof game[key]==='number'&&!Number.isFinite(s[key]))return null;
         game[key]=s[key];
       }
-      if(game.challenge&&game.earned!==5)return null;
+      if(game.challenge&&!game.ratingRules&&game.earned!==5)return null;
       const valid=(o,keys)=>o&&keys.every(k=>Number.isFinite(o[k]))&&o.r>0&&o.r<100;
       if(!s.balls.every(b=>valid(b,['x','y','r','vy','amp','phase','base','bend','dir'])&&Flow.tracks.includes(b.route)&&
          (!b.pull||['x','y','left'].every(k=>Number.isFinite(b.pull[k])))&&typeof b.shell==='boolean'&&Object.prototype.hasOwnProperty.call(points,b.type)&&typeof b.color==='string'))return null;

@@ -55,7 +55,7 @@ if(out)fs.mkdirSync(out,{recursive:true});
    await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
    await page.locator('#resume').waitFor();await page.reload();
    await page.locator('#play').waitFor(); // explicit level URL bypasses suspended test games
-   const snapshot=await page.evaluate(()=>localStorage.getItem('balloon-pop.preview.v601.local.round'));
+   const snapshot=await page.evaluate(()=>localStorage.getItem('balloon-pop.preview.v1203.local.round'));
    assert.equal(JSON.parse(snapshot).score,2120);
    await page.setViewportSize({width,height});
    await page.goto(url+'?preview=1&stress=1',{waitUntil:'domcontentloaded',timeout:45000});
@@ -68,7 +68,7 @@ if(out)fs.mkdirSync(out,{recursive:true});
    const bounds=await page.locator('#measure .secondary').boundingBox();
    assert.ok(bounds.y+bounds.height<=height,'Menu button is off screen');
    console.log(width,await page.locator('#measure section b').allTextContents());
-   assert.equal(await page.evaluate(()=>localStorage.getItem('balloon-pop.preview.v601.local.round')),snapshot);
+   assert.equal(await page.evaluate(()=>localStorage.getItem('balloon-pop.preview.v1203.local.round')),snapshot);
    await tap('#measure .primary');await tap('#pause');
    await page.locator('#measure[open]').waitFor();assert.equal(await page.locator('#measure section').count(),0);
    await tap('#measure .secondary');await page.locator('#play').waitFor();

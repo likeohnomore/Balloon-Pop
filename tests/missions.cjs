@@ -6,14 +6,15 @@ const {Round,levels,Flow}=new Function(['levels','flow','round'].map(name=>
 Flow.flex=()=>{}; // decorative string physics only
 function play(i,seed,size){
   const g=new Round(i,()=>{},()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296));
+  g.startChallenge(5);
   g.resize(...size);g.spawn();
   const task=g.config.task;
   let fifth=null;
   for(let n=0;!g.ended;n++){
     if(n%36===0){
       const weight=b=>{
-        if(!g.challenge&&(task===b.type||task==='slowPop'&&b.type==='ice'||
-           task==='bonus'&&['ice','gold'].includes(b.type)))return 4;
+        if(task===b.type||task==='slowPop'&&b.type==='ice'||
+           task==='bonus'&&['ice','gold'].includes(b.type))return 4;
         if(b.type==='bolt')return 3;
         if(['pulse','rocket','rainbow'].includes(b.type))return 2;
         return 0;
@@ -26,15 +27,15 @@ function play(i,seed,size){
     }
     g.step(1/120);
   }
-  return {stars:g.earned,done:g.mastered,fifth};
+  return {stars:g.rating,done:g.mastered,fifth,best:g.challenge.best};
 }
-for(const size of [[390,714],[650,685]]){
-  console.log('Field '+size.join('x')+' · 20 attempts per level · 5 stars / bonus / median seconds left after 5 stars');
+for(const size of [[390,691],[676,660],[320,438]]){
+  console.log('Field '+size.join('x')+' · 20 replays per level · 5 stars / diamond / median seconds left after threshold / median challenge value');
   levels.forEach((l,i)=>{
     const rows=Array.from({length:20},(_,seed)=>play(i,12001+seed,size));
     const five=rows.filter(r=>r.stars===5).map(r=>r.fifth).sort((a,b)=>a-b);
     const bonus=rows.filter(r=>r.done).length;
-    console.log(l.id,five.length,bonus,five[Math.floor(five.length/2)]??'-');
-    if(!bonus)process.exitCode=1;
+    console.log(l.id,five.length,bonus,five[Math.floor(five.length/2)]??'-',rows.map(r=>r.best).sort((a,b)=>a-b)[10]);
+    if(!bonus||!five.length)process.exitCode=1;
   });
 }

@@ -122,6 +122,11 @@ BalloonPop.Art = (() => {
       path(c,'M-23 -7Q-19 -25 -3 -26Q-17 -20 -17 -7Q-21 -1 -23 -7 M9 26 Q21 18 25 4 Q24 17 14 26Z','#ffffff9c');
       circle(c,-19,-1,1.9,'#ffffffcc');
     }
+    c.restore();
+  }
+  // These badges must sit above metal, glass and glossy reflections.
+  function badge(c,type){
+    c.save();
     if (type === 'gold') {
       path(c,'M0 -17L5 -6L17 -5L8 4L11 16L0 10L-11 16L-8 4L-17 -5L-5 -6Z','#fffccc','#d7760e',2.4);
     } else if (type === 'ice') {
@@ -254,8 +259,9 @@ BalloonPop.Art = (() => {
       }
     }
   }
-  function finish(c,b,id,t,retro){
-    const color=b.color;
+  const hazards=['#232435','#721e3e','#472361'];
+  let materialBody;
+  function finish(c,color,id,t,retro){
     c.save();
     if(retro){
       // Dither only around the rim, preserving the colour glyph.
@@ -267,7 +273,7 @@ BalloonPop.Art = (() => {
       }
       c.restore();return;
     }
-    const body=new Path2D('M0 -33C-17 -33 -30 -21 -30 -3C-30 15 -14 33 0 33C14 33 30 15 30 -3C30 -21 17 -33 0 -33Z');
+    const body=materialBody??=new Path2D('M0 -33C-17 -33 -30 -21 -30 -3C-30 15 -14 33 0 33C14 33 30 15 30 -3C30 -21 17 -33 0 -33Z');
     c.clip(body);
     const wash=(...colors)=>{
       const g=c.createLinearGradient(-7,-32,7,32);
@@ -325,6 +331,10 @@ BalloonPop.Art = (() => {
     const r=Math.min(w/9,h*.25);
     for(let i=0;i<3;i++){
       const b={type:'normal',x:w*(.24+i*.26),y:h*(.43+.06*Math.sin(time+i*3)),r,phase:i,color:BalloonPop.Round.colors[i]};
+      if(!retro&&!showPop){
+        if(i===1){b.type='gold';b.color='#ffbd15';}
+        if(i===2){b.type='bomb';b.dangerTone=material%3;}
+      }
       b.route='sway';
       b.phase+=time*1.7;
       if(!showPop||i!==1||time<1)drawBall(c,b,retro,false,time,material);
@@ -443,6 +453,7 @@ BalloonPop.Art = (() => {
   }
   function drawBall(c,b,retro,night,t,skin=0,popping=false) {
     const {x,y,r,type}=b;
+    const color=type==='bomb'&&!retro?(hazards[b.dangerTone]||hazards[0]):b.color;
     const p=reduced?null:BalloonPop.Flow.pose(b);
     if(!popping&&(type==='neon'||BalloonPop.Round.powers[type]||(night&&type==='bomb'))){
       const a=1.6+.1*Math.sin(t*5+b.phase);
@@ -461,13 +472,26 @@ BalloonPop.Art = (() => {
     if(retro)pixel(c,type==='pulse'||type==='frozen'||type==='neon'||(type!=='pulse'&&BalloonPop.Round.powers[type])||type==='heart'?'normal':type,x,y,r,true);
     else {
       c.save();
-      if(type==='normal'&&skin===1)c.globalAlpha=.35;
-      balloon(c,x,y,r,b.color,type,0,0);
+      if(skin===1&&type!=='bomb')c.globalAlpha*=type==='normal'?.35:.5;
+      balloon(c,x,y,r,color,type,0,0);
       c.restore();
     }
     c.save();c.translate(x,y);c.scale(r/32,r/32);
-    if(type==='normal'&&skin)finish(c,b,skin,reduced?0:t,retro);
+    if(skin&&(!retro||type==='normal')){
+      // Keep the material on the rim while restoring the signal colour behind the icon.
+      if(type==='normal')finish(c,color,skin,reduced?0:t,retro);
+      else{
+        c.save();
+        c.globalAlpha*=type==='bomb'?.71:.82;
+        finish(c,color,skin,reduced?0:t,false);
+        c.restore();
+        const core=c.createRadialGradient(0,0,12,0,0,28);
+        core.addColorStop(0,color);core.addColorStop(.4,color+'df');core.addColorStop(1,color+'00');
+        circle(c,0,0,28,core);
+      }
+    }
     if(!retro)shine(c,b,p);
+    if(!retro&&(type==='gold'||type==='ice'||type==='bomb'))badge(c,type);
     if(retro&&type==='normal'){
       const glyphs=['M-9 0H9','M-9 0H9M0 -9V9','M-8 -8L8 8M-8 8L8 -8','M-8 -8H8V8H-8Z','M0 -10L10 8H-10Z'];
       const mark=glyphs[BalloonPop.Round.colors.indexOf(b.color)];
@@ -647,11 +671,11 @@ BalloonPop.Art = (() => {
       c.restore();
     }
   }
-  function sample(canvas, type, retro) {
+  function sample(canvas, type, retro, skin=0, dangerTone=0, radius) {
     const {c,w,h} = context(canvas);
-    const r = Math.min(w,h)*(type==='pulse' ? .34:.39);
-    drawBall(c,{type,x:w/2,y:h*.45,r,phase:0,shell:type==='frozen',
-      color:BalloonPop.Round.powers[type]||{heart:'#ee2265',normal:'#ff436e',bomb:'#303754',gold:'#ffbd15',ice:'#65eaff',neon:'#ff4cc2',frozen:'#5395fb',pulse:'#713bff'}[type]},retro,false,0);
+    const r = Math.min(w,h)*(radius??(type==='pulse' ? .34:.39));
+    drawBall(c,{type,x:w/2,y:h*.45,r,phase:0,shell:type==='frozen',dangerTone,
+      color:BalloonPop.Round.powers[type]||{heart:'#ee2265',normal:'#ff436e',bomb:'#303754',gold:'#ffbd15',ice:'#65eaff',neon:'#ff4cc2',frozen:'#5395fb',pulse:'#713bff'}[type]},retro,false,0,skin);
   }
   return {preview,decor,logo,Field,sample,circle,path,gradient,cloud,sparkle,context,reduced};
 })();

@@ -41,17 +41,28 @@ const BalloonPop = (() => {
     ['frozen',   8,  11,  14,  17,  20],
     ['survive',2500,3200,3950,4700,5500]
   ];
-  // Optional personal challenges start on the NEXT gesture after star five.
-  const extras=[
+  // Suspended 12.01/12.02 runs keep their original, shorter bonus.
+  const legacyExtras=[
     ['clean',12],['points',1200],['clean',3],['pops',28],['clean',16],
     ['pops',15],['points',600],['clean',10],['clean',6],['points',3000],
     ['clean',8],['clean',4],['points',1100],['pops',20],['clean',14],
     ['pops',8],['clean',5],['points',1200],['clean',8],['pops',40],
     ['clean',6],['points',650],['pops',12],['clean',4],['points',3000]
   ];
+  // A replay starts at zero. Each diamond has its own full-round objective.
+  const masteryGoals=[
+    32,6500,20,85,52,
+    90,7500,44,48,10400,
+    54,24,8200,98,66,
+    96,56,9600,60,138,
+    64,11900,110,70,16000
+  ];
+  const required={score:['normal'],pops:['normal'],survive:['normal'],gold:['gold'],
+    ice:['ice'],frozen:['frozen'],neon:['neon'],bonus:['gold','ice']};
   const levels = table.map(([task,...goals], i) => {
     const world=Math.floor(i/5), slot=i%5, base=worlds[world];
-    return {world,slot,task,goals, extra:extras[i], id:(world+1)+'.'+(slot+1),
+    return {world,slot,task,goals,required:required[task]||[],legacyExtra:legacyExtras[i],
+      extra:[legacyExtras[i][0],masteryGoals[i]],id:(world+1)+'.'+(slot+1),
       duration:slot===4?60:45, gap:base.interval-.026*slot, speed:base.speed+.034*slot,
       windy:world===1 || (world===4 && slot>=2),
       cold:world===3 || (world===4 && slot>=3),

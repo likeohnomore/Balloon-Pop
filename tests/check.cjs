@@ -1,4 +1,4 @@
-// Запуск из Rev_12_02 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_12_03 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
@@ -951,35 +951,103 @@ test('Кампания прощает касание рядом с бомбой,
   const city=make(14);city.spawned=2;city.refill();assert.equal(city.bag.filter(v=>v==='bomb').length,1);
   city.spawned=14;city.refill();assert.equal(city.bag.filter(v=>v==='bomb').length,2);
 });
-test('Пятая звезда открывает бонус без переноса каскада. Промах не отменяет выполненный бонус',()=>{
+test('Высший порог не запускает ◆. Пять звёзд на финише открывают задание со следующей попытки',async()=>{
   const g=make(0);g.score=2130;
+  const p=await init(platform(true));g.startChallenge(p.count(0));
   put(g,'bolt',135);put(g,'gold',230);g.pop(0);
-  assert.equal(g.earned,5);assert.equal(g.challenge.now,0);
+  assert.equal(g.earned,5);assert.equal(g.rating,3);assert.equal(g.challenge,null);
+  g.time=8;for(let n=0;n<3;n++){put(g,'normal',100);g.pop(0);}
+  assert.equal(g.rating,3);g.time=0;assert.equal(g.rating,5);assert.equal(g.challenge,null);
+  p.finish(0,g.value,true,true,g.rating);assert.equal(p.count(0),5);assert.equal(p.data.trials[0].done,false);
+  const replay=make(0);replay.startChallenge(p.count(0));
+  assert.equal(replay.challenge.now,0);assert.equal(replay.score,0);
+  const other=make(1);other.startChallenge(p.count(1));assert.equal(other.challenge,null);
+});
+test('Чистая серия ◆ учитывает только успешные касания. Цель сохраняется на паузе и требует финиша',()=>{
+  const g=make(0);g.startChallenge(5);
   put(g,'pulse',135);put(g,'gold',200);g.pop(0);assert.equal(g.challenge.now,1);
-  g.input(0,0);assert.equal(g.challenge.now,0);assert.equal(g.earned,5);
+  g.input(0,0);assert.equal(g.challenge.now,0);
   for(let n=0;n<g.challenge.goal;n++){put(g,'normal',100);g.pop(0);}
-  g.input(0,0);assert.equal(g.challenge.now,0);assert.ok(g.mastered);
-  const r=Round.restore(JSON.parse(JSON.stringify(g.snapshot())),()=>true,()=>{});
-  assert.ok(r.mastered);assert.equal(r.challenge.best,g.challenge.goal);
+  g.input(0,0);assert.equal(g.challenge.now,0);assert.ok(!g.mastered);
+  const snapshot=JSON.parse(JSON.stringify(g.snapshot()));
+  assert.equal(Round.restore(snapshot,()=>true,()=>{}),null);
+  const r=Round.restore(snapshot,()=>true,()=>{},()=>true);
+  assert.equal(r.challenge.best,g.challenge.goal);r.time=0;assert.ok(r.mastered);
   for(const patch of [{now:-1},{best:NaN},{goal:1},{kind:'other'}]){
-    assert.equal(Round.restore({...g.snapshot(),challenge:{...g.challenge,...patch}},()=>true,()=>{}),null);
+    assert.equal(Round.restore({...g.snapshot(),challenge:{...g.challenge,...patch}},()=>true,()=>{},()=>true),null);
   }
 });
 test('Бонусы за очки и шары учитывают цепь, финал требует выжить, отдельные режимы не получают бонус',()=>{
   for(const i of [1,3,4]){
-    const g=make(i);
-    g.score=6000;g.combo=40;g.counters.pops=44;put(g,'normal',150);g.pop(0);
+    const g=make(i);g.startChallenge(5);
+    g.score=6000;g.combo=40;g.counters.pops=44;
     assert.equal(g.challenge.now,0);
     put(g,'bolt',125);put(g,'gold',240);g.pop(0);
     assert.equal(g.challenge.now,i===1?500:i===3?2:1);
     if(i===4){
-      for(let j=0;j<20;j++){put(g,'normal',150);g.pop(0);}
-      assert.ok(g.mastered);g.lives=0;assert.equal(g.earned,0);assert.ok(!g.mastered);
+      for(let j=0;j<g.challenge.goal;j++){put(g,'normal',150);g.pop(0);}
+      g.lives=0;assert.equal(g.earned,0);assert.ok(!g.mastered);
     }
   }
   for(const g of [endless(1),new Modes.Session(()=>{},{day:20600}),new Modes.Session(()=>{},{world:3})]){
+    g.startChallenge(5);
     g.score=9000;put(g,'gold',160);g.pop(0);assert.equal(g.challenge,null);
   }
+});
+test('Оценка на финише зависит от задания, числа ошибок и активности в последние 9 секунд',()=>{
+  for(let i=0;i<25;i++){
+    const g=make(i);g.score=g.config.goals[4];g.counters[g.config.task]=g.score;
+    g.time=0;assert.equal(g.rating,3);
+    g.closingHits=g.precision?1:3;
+    for(const [miss,result] of [[0,5],[1,4],[3,4],[4,3]]){
+      g.emptyHits=miss;assert.equal(g.rating,result);
+    }
+    g.emptyHits=0;g.lives=0;assert.equal(g.rating,g.config.task==='survive'?0:3);
+  }
+  const g=make(2);g.time=8;
+  g.balls.push(g.ball('normal',160,-150));g.step(1/120);assert.equal(g.lostTargets,0);
+  g.balls.push(g.ball('gold',180,-150));g.step(1/120);assert.equal(g.lostTargets,1);
+  put(g,'normal',140);g.input(140,320);assert.equal(g.mistakes,2);
+  const h=make(15);h.time=8;put(h,'frozen',110);h.input(110,320);
+  assert.equal(h.mistakes,0);assert.equal(h.closingHits,0);
+  put(h,'bolt',220);put(h,'bomb',310);h.input(220,320);
+  assert.equal(h.mistakes,0);assert.equal(h.closingHits,1);
+});
+test('Старое задание на паузе завершается по прежним правилам',()=>{
+  const s=make().snapshot();delete s.ratingRules;delete s.closingHits;delete s.lostTargets;
+  s.score=2300;s.challenge={kind:'clean',goal:12,now:11,best:11};
+  const g=Round.restore(s,()=>true,()=>{});
+  put(g,'normal',140);g.pop(0);
+  assert.equal(g.rating,5);assert.ok(g.mastered);
+});
+test('Новый рекорд не подменяет оценку. Улучшение без рекорда и ромб переживают синхронизацию',async()=>{
+  const store=new Map(),api=platform(false,store),p=await init(api);
+  p.finish(0,9000,false,true,3);
+  const q=await init(api);assert.equal(q.count(0),3);assert.equal(q.best(0),9000);
+  q.finish(0,3000,false,true,5);q.finish(0,1700,true,true,4);
+  const r=await init(Object.assign(api,{player:{},read:async()=>({tap:[9900],trials:[{stars:4}]}),write:async()=>{}}));
+  clearTimeout(r.timer);assert.equal(r.count(0),5);assert.equal(r.best(0),9900);assert.ok(r.data.trials[0].done);
+});
+test('Три цвета опасности используют старую случайную фазу и не меняют тип или урон',()=>{
+  for(let n=0;n<3;n++){
+    const g=new Round(0,()=>{},()=>(n+.5)/3),b=g.ball('bomb',180,315);
+    assert.equal(b.dangerTone,n);g.balls.push(b);
+    const saved=Round.restore(g.snapshot(),()=>true,()=>{});assert.equal(saved.balls[0].dangerTone,n);
+    saved.input(180,315);assert.equal(saved.lives,2);assert.equal(saved.mistakes,1);
+  }
+});
+test('Один перенос старой паузы и оценок, общие архив и Zen, изоляция тестового профиля',async()=>{
+  const db=new Map(),api=platform(false,db),key='balloon-pop.v601.local';
+  const old=JSON.stringify({tap:[2150],trials:[{done:true}]});
+  db.set(key,old);db.set(key+'.round',JSON.stringify({score:777}));
+  db.set(key+'.day.111','3400');db.set(key+'.zen','{"speed":2}');
+  const p=await init(api);
+  assert.equal(p.load('.round').score,777);assert.equal(p.count(0),5);assert.ok(p.data.trials[0].done);
+  p.finish(1,80,false,true,3);
+  const q=await init(api);
+  assert.equal(q.load('.round'),null);assert.equal(q.count(1),3);assert.equal(q.load('.day.111'),3400);
+  assert.equal(q.load('.zen').speed,2);assert.equal(db.get(key),old);
+  assert.equal((await init(platform(true,db))).total,0);
 });
 test('Старая пауза сохраняет прежнюю серию, новый старт использует точные нажатия',()=>{
   for(const i of [2,3,11,13]){

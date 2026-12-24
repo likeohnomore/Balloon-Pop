@@ -811,6 +811,19 @@ body:not(.retro) #journey .tile:focus-visible{outline:3px solid #fff;outline-off
   color:#fff9b8;background:#006860;border:2px solid #fff9b8;width:1.45em;height:1.45em;
   border-radius:50%;font-size:.76em;line-height:1;text-shadow:none}
 .retro .tile.mastered::before{background:var(--ink);color:var(--panel);border-color:var(--panel);border-radius:0}
+body:not(.retro) .tile.available{position:relative}
+body:not(.retro) .tile.available::before{content:"◇";position:absolute;display:grid;place-items:center;
+  right:-.2em;top:-.28em;font-size:.81em;width:1.45em;height:1.45em;line-height:1;
+  color:#fff;background:#594091;border:2px solid #ffdc80;border-radius:50%;text-shadow:none}
+#accuracy{grid-column:1/-1;width:min(650px,100%);display:flex;align-items:center;justify-content:space-between;
+  font-size:clamp(10px,.8em,16px);font-weight:750;margin:.2em auto 0;color:var(--ink);min-height:1.4em}
+body:not(.retro) #errors{color:#10645c}
+body:not(.retro) #errors.warn{color:#a73518}
+.ratingHelp,.resultAccuracy,.diamondHelp{display:block;margin:.42em auto 0;line-height:1.35}
+.ratingHelp{font-size:.87rem;font-weight:600}
+body:not(.retro) .diamondHelp{font-weight:bold;color:#ffda8b}
+body:not(.retro) #helpCard .diamondHelp{color:#563193}
+@media(max-height:460px){#accuracy{margin-top:0;min-height:1.15em}}
 #resultCard :is(#worldRoute,#equipPrize){margin:.18rem 0 .35rem;height:2.55rem;font-size:1rem}
 #resultCard #rewards.unlocked{margin:.4rem 0}
 #resultCard #rewards.unlocked .prizeList{display:block}

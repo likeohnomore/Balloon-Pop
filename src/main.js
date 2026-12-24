@@ -142,7 +142,7 @@
       field.size(round);
       field.draw(round,retro());
     }
-    if (page==='help') all('[data-ball]').forEach(el => Art.sample(el,el.dataset.ball,retro()));
+    if (page==='help') all('[data-ball]').forEach(el => Art.sample(el,el.dataset.ball,retro(),retro()?0:field.skin));
   }
   const shop=BalloonPop.Workshop;
   const en=()=>Number(t.lang==='en');
@@ -349,6 +349,7 @@
     screen('game');round.spawn();field.draw(round,retro());audio.unlock();
   }
   function finishDaily(){
+    $('retry').querySelector('span').textContent=t.retry;
     const q=round.daily,record=best(q.day),score=round.score;
     if(score>record)progress.store(score,'.day.'+q.day);
     show('equipPrize',false);show('worldRoute',false);
@@ -377,6 +378,7 @@
     const zen=!!round?.zen;
     $('arena').classList.toggle('testing',!!trial);
     show('quest',!!round?.campaign);
+    show('accuracy',!!round?.campaign&&round.ratingRules&&!trial);
     $('arena').classList.toggle('onMission',!!round?.campaign);
     show('hud',!zen);show('notices',!zen);
     show('tools',page!=='help'&&page!=='result'&&!(zen&&calm.hide&&page==='game'));
@@ -420,7 +422,9 @@
     showBackdrop();
     const cfg=config(),w=cfg.world;
     const starCount=progress.worldStars(w), allowed=progress.open(selected);
-    $('worldNum').textContent=(platform.preview?t.preview+' · ':'')+t.world+' '+(w+1)+' / 5';
+    const diamonds=progress.data.trials.filter(c=>c.done).length;
+    $('worldNum').textContent=(platform.preview?t.preview+' · ':'')+t.world+' '+(w+1)+' / 5'+
+      (retro()?'':'　◆ '+diamonds+'/25');
     $('worldName').textContent=worldName(w);
     $('total').textContent=starCount+' / 25';
     $('fill').style.width=starCount*4+'%';
@@ -431,22 +435,26 @@
       const i=w*5+k, locked=!progress.open(i), count=progress.count(i);
       el.dataset.level=i;
       const done=progress.data.trials[i].done;
+      el.classList.toggle('available',count===5&&!done);
       el.classList.toggle('mastered',done);
       el.classList.toggle('cleared',count>0);
       el.setAttribute('aria-pressed',String(i===selected));
       el.classList.toggle('locked',locked);
       el.innerHTML='<b>'+(k+1)+'</b>'+(locked?icon('lock'):'')+'<span class="rating">'+rating(count)+'</span>';
-      title(el,t.level+' '+levels[i].id+' · '+mission(i)+' · '+t.star+' '+count+'/5'+(done?local(' · Бонус выполнен',' · Bonus complete'):''));
+      title(el,t.level+' '+levels[i].id+' · '+mission(i)+' · '+t.star+' '+count+'/5'+
+        (done?local(' · Бонус выполнен',' · Bonus complete'):count===5?local(' · Задание открыто',' · Challenge unlocked'):''));
     });
     all('[data-theme]').forEach(el => el.setAttribute('aria-pressed',String(theme===el.dataset.theme)));
-    $('objective').textContent=mission(selected);
+    const unlocked=progress.count(selected)===5;
+    $('objective').textContent=unlocked?diamondLabel(selected,progress.data.trials[selected].done):mission(selected);
     $('length').textContent=cfg.duration+' '+t.sec;
     if(extra){
       $('play').disabled=false;
       $('play').innerHTML=icon('play')+'<span>'+t.play+'</span>';
       title($('play'),t.play+' · '+$(extra).textContent);return;
     }
-    const action=continuous||allowed?t.play:progress.worldOpen(w)?t.openAfter(levels[selected-1].id):t.gate(w);
+    const action=!continuous&&allowed&&unlocked&&!progress.data.trials[selected].done?
+      local('К заданию ◆','Play for ◆'):continuous||allowed?t.play:progress.worldOpen(w)?t.openAfter(levels[selected-1].id):t.gate(w);
     $('play').disabled=!allowed&&!continuous;
     $('play').innerHTML=icon(allowed||continuous?'play':'lock')+'<span>'+action+'</span>';
     title($('play'),action+' · '+(continuous?t.run:t.level+' '+cfg.id));
@@ -478,6 +486,9 @@
       element.innerHTML=id==='help'?'<div class="eventList">'+
         Flow.events.map((key,n)=>'<span><b>'+(n+1)*5+'</b> '+t.events[key]+'</span>').join('')+'</div>':
         boxes(stats)+
+        (g?.campaign&&g.ratingRules?'<small class="resultAccuracy">'+
+          local('Промахи','Misses')+' '+g.emptyHits+' · '+local('Черепа','Skulls')+' '+g.bombHits+' · '+
+          local('Улетело целей','Targets lost')+' '+g.lostTargets+'</small>':'')+
         (!continuous&&!extra&&g.earned<5&&g.lives?
           '<progress max="'+g.config.goals[g.earned]+'" value="'+g.value+'"></progress>':'');
       return;
@@ -485,10 +496,13 @@
     const levelBest=progress.records[i];
     const legacy=id==='pause'&&!round.missionRules;
     const goal=legacy?(levels[i].task==='gold'?t.gold:t.comboBest)+' · '+levels[i].goals[0]:mission(i);
-    const bonus=legacy?'':'<br><small>'+(progress.data.trials[i].done?'◆ ✓ ':local('После 5 ★ · ','After 5 ★ · '))+
-      extraLabel(levels[i].extra[0])+' · '+levels[i].extra[1]+'</small>';
+    const old=id==='pause'&&!round.ratingRules;
+    const bonus=legacy?'':old?'<br><small>'+local('Прежние правила','Previous rules')+'</small>':
+      '<div class="ratingHelp">'+ratingHelp(i)+'</div><small class="diamondHelp">'+
+      (progress.count(i)<5?local('◆ Откроется после завершения уровня на 5 ★','◆ Finish with 5 ★ to unlock'):
+        diamondLabel(i,progress.data.trials[i].done)+local(' · Доживите до конца',' · Survive to the end'))+'</small>';
     element.innerHTML='<h3>'+goal+'</h3><div class="goals">'+
-      levels[i].goals.map((goal,j)=>'<div><span>'+icon('star',levelBest>=goal?'':'off')+'×'+(j+1)+'</span><b>'+goal+'</b></div>').join('')+'</div>'+
+      levels[i].goals.map((goal,j)=>'<div><span>'+icon('star',progress.count(i)>j?'':'off')+'×'+(j+1)+'</span><b>'+goal+'</b></div>').join('')+'</div>'+
       '<small>'+t.best+' · '+(legacy?levelBest:progress.best(i))+'</small>'+bonus;
   }
   function help(){
@@ -511,41 +525,71 @@
   }
 
   function extraLabel(kind){
-    if(kind==='clean')return local('Без промаха','Accurate taps');
-    if(kind==='pops')return local('Ещё шаров','Extra pops');
-    return local('Ещё очков','Extra points');
+    if(kind==='clean')return local('Попаданий подряд','Consecutive taps');
+    if(kind==='pops')return local('Лопнуть шаров','Balloons popped');
+    return local('Набрать очков','Points');
+  }
+  function diamondLabel(i,done=false){
+    const [kind,goal]=levels[i].extra;
+    return (done?'◆ ✓ ':'◆ ')+extraLabel(kind)+' · '+goal;
+  }
+  function targetRule(i){
+    const required=levels[i].required;
+    if(!required.length)return local('Шары можно пропускать','Skipping is allowed');
+    const names={normal:['обычные шары','regular balloons'],gold:['шары со звездой','star balloons'],
+      ice:['ледяные шары','ice balloons'],neon:['неоновые шары','neon balloons'],frozen:['шары в броне','armored balloons'],
+      bonus:['золотые и ледяные шары','gold and ice balloons']};
+    return local('Ловите все ','Catch all ')+names[required.length>1?'bonus':required[0]][en()];
+  }
+  function ratingHelp(i){
+    const need=levels[i].task==='gold'?1:3;
+    return local('4 ★ до 3 ошибок · 5 ★ без ошибок','4 ★ up to 3 errors · 5 ★ no errors')+'<br>'+
+      local('Ошибки — промах, череп или упущенная цель. ','Errors include misses, skulls and escaped targets. ')+targetRule(i)+
+      '.<br>'+local('Для 4–5 ★ доживите до конца. За последние 9 с нужно ','For 4–5 ★ survive to the end. In the last 9 s make ')+
+      (need===1?local('1 попадание.','1 hit.'):local('3 попадания.','3 hits.'));
+  }
+  function accuracy(g){
+    const cap=g.starLimit;
+    $('errors').textContent=local('Ошибки','Errors')+' · '+g.mistakes+'　'+local('Макс. ','Max ')+cap+' ★';
+    $('errors').classList.toggle('warn',g.mistakes>0);
+    $('closing').textContent=g.time>9?local('Финиш · ','Finish · ')+g.closingNeed+local(' за 9 с',' in 9 s'):
+      local('Финиш · ','Finish · ')+Math.min(g.closingHits,g.closingNeed)+' / '+g.closingNeed+(g.closingHits>=g.closingNeed?' ✓':'');
   }
   function showMission(g){
     const c=g.challenge,bar=$('questBar'),task=g.config.task;
     const final=task==='survive';
     let line;
-    show('questBar',!!c&&!g.mastered);
+    const reached=c&&c.best>=c.goal;
+    show('questBar',!!c&&!reached);
     $('quest').classList.toggle('bonus',!!c);
     if(c){
-      line=g.mastered?'◆ ✓ '+extraLabel(c.kind)+' · '+c.best:
+      line=reached?'◆ ✓ '+extraLabel(c.kind)+' · '+c.best:
         '◆ '+extraLabel(c.kind)+' · '+c.now+' / '+c.goal;
-      if(final)line+=local(' · Выживите',' · Survive');
+      if(reached&&g.ratingRules)line=local('◆ Цель взята · доживите до конца','◆ Goal met · survive to the end');
+      else if(final&&!g.ratingRules)line+=local(' · Выживите',' · Survive');
       bar.max=c.goal;bar.value=c.now;bar.setAttribute('aria-label',extraLabel(c.kind));
     }else if(!g.missionRules)line=local('Сохранённая игра · прежние правила','Saved round · previous rules');
+    else if(g.ratingRules&&g.earned===5)line=g.mistakes>3?local('Порог взят · тренируйте точность','Target met · focus on accuracy'):
+      local('Порог взят · звёзды на финише','Target met · stars at the finish');
     else if(final)line=local('Доживите до конца, чтобы сохранить ★','Survive to keep your stars');
     else if(g.manual)line=local('Сейчас ','Now ')+g.combo+local(' · Промах обрывает серию',' · Miss and start over');
     else if(g.precision)line=local('Ловите только ★ · пропускайте остальные','Only tap ★ · skip the rest');
     else if(task==='frozen')line=local('Два нажатия или один взрыв','Two taps or one blast');
-    else line=g.earned===5?local('Все звёзды собраны','All stars earned'):local('До ','To ')+(g.earned+1)+' ★ · '+(g.config.goals[g.earned]-g.value);
+    else line=g.ratingRules?targetRule(g.level):local('До ','To ')+(g.earned+1)+' ★ · '+(g.config.goals[g.earned]-g.value);
     $('questText').textContent=line;
   }
 
   function hud(){
     if(round.zen)return;
-    const {score,combo,lives,time,slow,wind,value,earned,config:cfg}=round;
-    const sec=Math.ceil(time), nextGoal=cfg.goals?.[Math.min(4,earned)];
+    const {score,combo,lives,time,slow,wind,value,rating:earned,config:cfg}=round;
+    const sec=Math.ceil(time), nextGoal=cfg.goals?.[round.earned];
     const g=round, wave=g.wave;
     if(trial){
       const label=trial.size+'.'+g.counters.pops;
       if(lastHud===label)return;
       lastHud=label;
       $('rewardFx')._layout=null;
-      $('number').textContent='Rev 12.02';
+      $('number').textContent='Rev 12.03';
       $('mission').textContent=local('Тест','Test')+' · '+trial.size;
       $('questText').textContent=local('Молния · ','Lightning · ')+g.counters.pops+' / '+trial.size;
       $('points').textContent='';$('timer').textContent='';
@@ -567,7 +611,7 @@
     const notice=g.clock-g.lifeAt<1.25?t.minus:
       eventLabel&&near?(Math.floor(elapsed/2)%2?eventLabel:near):eventLabel||near;
     const intro=elapsed<(g.campaign?2.8:1.5) && score===0 && (!wave||wave===initialWave());
-    const key=[wave,value,score,combo,lives,sec,Math.ceil(slow),wind,g.misses,notice,banner,intro,g.challenge?.now,g.mastered].join('.');
+    const key=[wave,value,score,combo,lives,sec,Math.ceil(slow),wind,g.misses,notice,banner,intro,g.challenge?.now,g.mastered,g.mistakes,g.closingHits,earned].join('.');
     if(key===lastHud)return;
     lastHud=key;
     $('rewardFx')._layout=null;
@@ -590,8 +634,9 @@
     $('earned').classList.remove('danger');
     $('number').textContent=cfg.id;
     showMission(g);
+    if(g.ratingRules)accuracy(g);
     const label=!g.missionRules&&cfg.task==='gold'?t.gold:g.manual?local('Лучшая серия','Best streak'):t.missions[cfg.task][0];
-    $('mission').textContent=label+' '+value+(earned<5?' / '+nextGoal:'');
+    $('mission').textContent=label+' '+value+(nextGoal?' / '+nextGoal:'');
     $('points').textContent=cfg.task==='score'||cfg.task==='survive'?'':t.score+' '+score;
     if($('earned')._count!==earned||!$('earned').childElementCount){
       $('earned').innerHTML=rating(earned);$('earned')._count=earned;
@@ -630,6 +675,7 @@
     equip();
     const wave=initialWave();
     round=continuous?Round.endless(effect,progress.data.bestRun,Math.random,wave):new Round(i,effect);
+    if(!continuous&&!trial)round.startChallenge(progress.count(i));
     $('hint').textContent=continuous?t.details[round.special]||t.penalty:hint(i);
     lastHud='';
     music.reset();
@@ -673,8 +719,9 @@
   function end() {
     if (page!=='game') return;
     if(round.daily)return finishDaily();
+    $('retry').querySelector('span').textContent=t.retry;
     show('worldRoute',false);show('rewards',true);
-    const {level,lives,value,earned:count,config:cfg}=round;
+    const {level,lives,value,rating:count,config:cfg}=round;
     const previous=album(),total=progress.total;
     show('resultStars',!continuous);
     if(continuous){
@@ -694,7 +741,8 @@
       return;
     }
     const w=cfg.world,wasOpen=progress.worldOpen(w+1);
-    const record=progress.finish(level,value,round.mastered,round.missionRules);
+    const unlocked=progress.count(level)===5,hadDiamond=progress.data.trials[level].done;
+    const record=progress.finish(level,value,round.mastered,round.missionRules,count,!round.ratingRules);
     const newWorld=!wasOpen&&progress.worldOpen(w+1);
     const last=level===levels.length-1, allClear=levels.every((_,i)=>progress.count(i)>0);
     const canNext=count>0 && !last && progress.open(level+1);
@@ -709,10 +757,16 @@
     $('resultScore').textContent=final?t.score+' '+round.score:metric+' · '+value;
     const summary=[record?t.record:t.best+' '+(round.missionRules?progress.best(level):progress.records[level])];
     const c=round.challenge;
-    if(round.mastered)summary.push(local('◆ Бонус выполнен','◆ Bonus complete'));
-    else if(c&&count===5)summary.push('◆ '+extraLabel(c.kind)+' · '+c.best+' / '+c.goal);
+    if(round.mastered)summary.push(hadDiamond?local('◆ Задание выполнено','◆ Challenge complete'):local('◆ Ромб получен','◆ Diamond earned'));
+    else if(c)summary.push('◆ '+extraLabel(c.kind)+' · '+c.best+' / '+c.goal);
+    else if(!unlocked&&count===5)summary.push(local('Открыто задание ◆','Challenge unlocked ◆')+' · '+extraLabel(cfg.extra[0])+' · '+cfg.extra[1]);
     if(final&&!lives)summary.push(local('Жизни закончились. ','No lives left. ')+t.keep);
-    else if(count<5)summary.push((count?t.more:t.need)+' '+(cfg.goals[count]-value));
+    else if(!lives&&round.ratingRules)summary.push(t.lost);
+    else if(round.ratingRules&&round.earned>=4&&round.mistakes>3)summary.push(local('Для 4 ★ допустимы 3 ошибки','Up to 3 errors for 4 ★'));
+    else if(round.ratingRules&&round.earned>=4&&round.closingHits<round.closingNeed)
+      summary.push(local('Финиш за 9 с · ','Last 9 s · ')+round.closingHits+' / '+round.closingNeed);
+    else if(round.earned<5)summary.push((count?t.more:t.need)+' '+(cfg.goals[round.earned]-value));
+    else if(count<5)summary.push(local('Для 5 ★ нужен раунд без ошибок','Play without errors for 5 ★'));
     if(cfg.slot===4 && !last && !progress.worldOpen(w+1))summary.push(t.gate(w+1));
     $('summary').textContent=summary.join(' · ');
     const badge=rewards(previous,total);
@@ -724,6 +778,8 @@
       show('worldRoute',true);
     }
     $('retry').className=canNext?'secondary':'primary';
+    $('retry').querySelector('span').textContent=progress.count(level)===5&&!hadDiamond&&!round.mastered?
+      local('К заданию ◆','Play for ◆'):t.retry;
     hud();
     screen('result');
     celebrate({world:newWorld,badge,stars:count});
@@ -916,7 +972,7 @@
     $('specialSounds').innerHTML=['bolt','bomb','ice','heart','vortex','pulse','rocket','rainbow','gold','neon','frozen'].map(type=>
       '<button data-test="'+type+'" '+(progress.data.muted?'disabled':'')+'><canvas aria-hidden="true"></canvas>'+t[type]+'</button>').join('');
     $('soundPanel').showModal();
-    all('#specialSounds button').forEach(b=>Art.sample(b.firstChild,b.dataset.test,false));
+    all('#specialSounds button').forEach(b=>Art.sample(b.firstChild,b.dataset.test,false,retro()?0:field.skin));
     motion.enter($('soundPanel'),0,8);
   }
   $('soundOpen').onclick=soundSettings;
@@ -1075,7 +1131,7 @@
     screen('menu');
     measure(interrupted?null:rows,interrupted);
   }
-  const suspended=!diagnostic&&testLevel<0&&Round.restore(progress.load('.round'),i=>progress.open(i),effect);
+  const suspended=!diagnostic&&testLevel<0&&Round.restore(progress.load('.round'),i=>progress.open(i),effect,i=>progress.count(i)===5);
   if(suspended){
     round=suspended;
     continuous=!!round.wave;
