@@ -1,4 +1,5 @@
-// The static village and decorated tree are painted only on scene changes.
+// The illustration is painted once per layout. Keep the low-cost vector village
+// for offline image failures and the pixel version of the Polar Night reward.
 // Snow uses the existing scenery clock, including its reduced-motion and busy modes.
 BalloonPop.WinterSky=(()=>{
   const {path,circle,gradient,sparkle}=BalloonPop.Art;
@@ -15,7 +16,73 @@ BalloonPop.WinterSky=(()=>{
     ['#10183f','#234b85','#277fab','#ffb9ad'],
     ['#161438','#3f226a','#913d89','#fe948d']
   ];
-  function paint(c,{w,h,s,retro,menu,color:f,winter,world}){
+  function paint(c,scene){
+    const {w,h,world,winter,retro,menu,refresh}=scene;
+    if(retro)return village(c,scene);
+    const wide=w>=h;
+    const file='winter-'+world+(wide?'-wide':'')+'.webp';
+    const image=BalloonPop.sceneryImage(file,refresh);
+    winter.hero=null;
+    if(image===false)return village(c,scene);
+    if(!image){
+      c.fillStyle=gradient(c,0,h,...palettes[world]);
+      c.fillRect(0,0,w,h);
+      return;
+    }
+    const iw=image.naturalWidth,ih=image.naturalHeight;
+    c.save();
+    c.imageSmoothingQuality='high';
+    // On phones the menu occupies most of the lower half. Fit the skyline
+    // above it while keeping the ornaments at the top and the logo in open sky.
+    let bottom=h;
+    if(menu&&!wide&&winter.panelTop>0){
+      bottom=Math.min(h,Math.max(h*.5,winter.panelTop+w*.12));
+      c.fillStyle='#102745';
+      c.fillRect(0,0,w,h);
+      // Only compress the empty strip between the crescent and the skyline.
+      const upper=[.202,.27,.12,.24,.135][world],lower=.61;
+      const top=Math.min(upper*w/iw*ih,bottom*.36);
+      const low=Math.min((1-lower)*w/iw*ih,bottom*.53);
+      c.drawImage(image,0,0,iw,ih*upper,0,0,w,top);
+      c.drawImage(image,0,ih*upper,iw,ih*(lower-upper),0,top-.5,w,bottom-low-top+1);
+      c.drawImage(image,0,ih*lower,iw,ih*(1-lower),0,bottom-low,w,low);
+      c.fillStyle=gradient(c,bottom*.87,bottom,'#10274500','#102745');
+      c.fillRect(0,bottom*.87,w,bottom*.13+1);
+    }else{
+      // Prioritize landmarks over a close centre crop on tablets and ultrawide displays.
+      const sw=Math.min(iw,Math.max(iw*.95,ih*w/h));
+      const sh=Math.min(ih,Math.max(ih*(wide?.85:.64),iw*h/w));
+      c.drawImage(image,(iw-sw)*.5,(ih-sh)*(wide?.45:.94),sw,sh,0,0,w,h);
+    }
+    const variant=winter.polar?2:winter.variant;
+    if(variant===1){
+      c.fillStyle=gradient(c,0,bottom,'#ed85a855','#ffbf7885','#ffd59812');
+      c.fillRect(0,0,w,bottom);
+      halo(c,w*.6,bottom*.62,Math.min(w,bottom)*.51,'#ffd5a1');
+    }else if(variant===2){
+      c.fillStyle=gradient(c,0,bottom,'#050e50bc','#11146f5e','#061c5514');
+      c.fillRect(0,0,w,bottom);
+      c.globalCompositeOperation='screen';
+      // Soft ribbons of light, painted into the backdrop only once per layout.
+      const ribbon=gradient(c,0,bottom*.17,'#56baff00','#5ce8ff34','#4bffd960','#62fff100');
+      c.fillStyle=ribbon;
+      for(let x=0;x<w;x+=2){
+        const u=x/w,y=.14+.06*Math.sin(u*6+.52)+.028*Math.cos(u*11);
+        c.save();
+        c.globalAlpha=.52+.19*Math.sin(u*23)+.1*Math.sin(u*43)+.11*frac(x*.272);
+        c.translate(x,bottom*y);
+        c.transform(1,0,-.38,1,0,0);
+        c.fillRect(0,0,2.4,bottom*.17);
+        c.restore();
+      }
+    }
+    c.restore();
+    if(!menu){
+      c.fillStyle=gradient(c,0,h,'#0927580e','#09275814','#141d4d52');
+      c.fillRect(0,0,w,h);
+    }
+  }
+  function village(c,{w,h,s,retro,menu,color:f,winter,world}){
     const {tier,variant,polar}=winter;
     const hero=winter.hero=menu&&w>h*1.14?
       {x:w*.17,bottom:h*.925,size:Math.min(w*.285,h*.57)}:null;

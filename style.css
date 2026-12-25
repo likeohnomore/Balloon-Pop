@@ -212,10 +212,6 @@ body.retro{
   #helpCard .primary{margin-top:.64rem}
   #brand{width:15.5rem;height:7.42rem}
 }
-@media (prefers-reduced-motion:no-preference){
-  .retro #menu:not([hidden]) .panel,.retro .dialog:not([hidden]){animation:appear .23s ease-out}
-  @keyframes appear{from{opacity:.28;transform:translateY(8px) scale(.97)}}
-}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* Выбор мира. У названия, цели и показателей собственные строки. */
@@ -1013,6 +1009,9 @@ body:not(.retro) #helpBody .goals>div:last-child{background:#ffefb9;color:#693f0
 #holidayPanel [role=switch] i::after{content:'';width:1.26em;height:1.26em;background:white;border-radius:50%;box-shadow:0 1px 2px #09244c55}
 #holidayPanel [aria-checked=true] i{background:#008274}
 #holidayPanel [aria-checked=true] i::after{margin-left:auto}
+#snowMix{display:flex;align-items:center;gap:.65em;padding:.35em .8em 0;font-size:.95em}
+#snowLevel{min-width:0;flex:1;accent-color:#ffc652;height:30px;touch-action:pan-y;cursor:pointer}
+#snowValue{width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
 #seasonHead{color:var(--sub);margin:1.1em 0 .6em;font-size:.88em}
 #seasonHead h3{font-size:1em}
 #parcels{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.38em}
@@ -1043,14 +1042,17 @@ body:not(.retro) #resultCard.winterResult #summary{color:#ffe491}
   linear-gradient(var(--lit),var(--lit)) center bottom/5px 70% no-repeat,
   linear-gradient(var(--ink),var(--ink));
   clip-path:polygon(5% 30%,21% 30%,21% 10%,39% 10%,39% 20%,60% 20%,60% 10%,78% 10%,78% 30%,95% 30%,95% 48%,88% 48%,88% 100%,12% 100%,12% 48%,5% 48%)}
-.retro #holidayPanel [role=switch] i{background:var(--ink);border-radius:0}
-.retro #holidayPanel [role=switch] i::after{background:var(--panel);border-radius:0}
+.retro #winter b{display:none}
+.retro *,.retro *::before,.retro *::after{animation:none!important;transition:none!important}
+.retro #overlay,.retro dialog::backdrop{backdrop-filter:none}
 @media(orientation:landscape) and (max-height:510px){
   #holidayPanel{width:min(96vw,68rem);display:grid;grid-template-columns:39% 1fr;gap:.2em 1em;align-items:center}
   #holidayPanel:not([open]){display:none}
   #holidayPanel header{margin:0;align-self:start;grid-column:1/-1}
   #holidayPanel [role=switch]{grid-column:1;align-self:start;font-size:.92em}
   #seasonQuest{grid-column:2;grid-row:2/5}
+  #snowMix{grid-column:1;font-size:.83em;align-self:start;padding:0}
+  .retro #holidayPanel{display:block;width:min(96vw,38rem)}
   #seasonHead{margin:0 0 .25em}
   #parcels button{height:32px}
   #seasonDetail{margin:0}
@@ -1070,8 +1072,6 @@ body:not(.retro) #resultCard.winterResult #summary{color:#ffe491}
 .holiday #modes button[aria-pressed=false]::before{display:none}
 body.holiday:not(.retro) .choose #play.primary:not(:disabled){color:#fff9e6;text-shadow:0 1px 2px #8c0d35;box-shadow:inset 0 2px #ffffff45,0 .22rem #8c0d35}
 .holiday #play::before{top:-.18rem;left:0;right:0}
-.holiday.retro :is(#studioOpen,#tools button,#modes button,#play,#resume,#next,#winterNext,#seasonPlay)::before{
-  background:#fff0a5;clip-path:polygon(0 32%,12% 32%,12% 0,40% 0,40% 20%,72% 20%,72% 0,94% 0,94% 40%,100% 40%,100% 75%,76% 75%,76% 98%,64% 98%,64% 70%,0 70%)}
 @media (hover:hover) and (pointer:fine) and (forced-colors:none){
   body.holiday:not(.retro) #arena.live:not(.testing) #field{
     cursor:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44' fill='none' stroke='%23142747' stroke-linecap='round'>\
@@ -1080,8 +1080,5 @@ body.holiday:not(.retro) .choose #play.primary:not(:disabled){color:#fff9e6;text
     <path d='M22 2v7 M22 35v7 M2 22h7 M35 22h7' stroke-width='4'/><path d='M22 2v7 M22 35v7 M2 22h7 M35 22h7' stroke='%2385f4ff' stroke-width='2'/>\
     <path d='M29 9Q29 2 35 1L35 6L42 6Q39 12 31 12Z' fill='%2320b891' stroke-width='1.5'/>\
     <circle cx='32' cy='10' r='3' fill='%23ff3655'/><circle cx='22' cy='22' r='2.1' fill='white' stroke-width='1.6'/></svg>") 22 22,crosshair;
-  }
-  body.holiday.retro #arena.live:not(.testing) #field{
-    cursor:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' shape-rendering='crispEdges' fill='none' stroke='%23392405'><path d='M5 5L12 12M28 28L35 35M28 12L35 5M5 35L12 28M20 1V11M20 29V39M1 20H11M29 20H39' stroke-width='8'/><path d='M6 6L11 11M29 29L34 34M29 11L34 6M6 34L11 29M20 2V10M20 30V38M2 20H10M30 20H38' stroke='white' stroke-width='4'/><rect x='17' y='17' width='6' height='6' fill='%23ffda38' stroke-width='2'/></svg>") 20 20,crosshair;
   }
 }

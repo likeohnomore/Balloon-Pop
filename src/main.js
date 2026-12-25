@@ -53,7 +53,7 @@
   const retro = () => progress.data.theme === 'retro';
   const effect = (type, combo, delay, scene) => {
     audio.play(type, combo, retro(), delay, scene);
-    if(!delay&&(type==='gold'||type==='heart'||type==='milestone'))holidaySound.cue('bell');
+    if(!delay&&type==='milestone')holidaySound.cue('bell');
   };
   const style = () => document.body.classList.toggle('retro',retro());
   let pendingSave=0,trial=null;
@@ -132,7 +132,7 @@
     const menu = page==='menu' || page==='help';
     const snowy=winterScene();
     document.body.classList.toggle('holiday',!!snowy);
-    show('decor',menu&&!snowy);
+    show('decor',menu&&!retro()&&!snowy);
     if(!menu&&$('decor').width>1)$('decor').width=1;
     document.body.classList.toggle('dark',levels[scene()].night);
     lastWorld=levels[scene()].world;
@@ -140,7 +140,7 @@
     scenery.drawClusters=null;
     if(menu){
       Art.logo($('brand'),retro());
-      if(!snowy)scenery.drawClusters=Art.decor($('decor'),retro(),document.querySelector('.choose').getBoundingClientRect(),
+      if(!snowy&&!retro())scenery.drawClusters=Art.decor($('decor'),false,document.querySelector('.choose').getBoundingClientRect(),
         $('brand').getBoundingClientRect());
     }
     landscape(scene(),menu);
@@ -161,8 +161,9 @@
   }
   function landscape(i,menu){
     let winter=null;
-    if(winterScene()){
+    if(winterScene()||polarZen()){
       winter={tier:Math.min(3,winterTier()),variant:progress.data.backdrop,
+        panelTop:menu?document.querySelector('.choose').getBoundingClientRect().top:0,
         polar:polarZen(),onFly:()=>holidaySound.cue('sleigh')};
     }
     scenery.layout(i,retro(),menu,shop.stage(progress,levels[i].world),progress.data.backdrop,winter);
@@ -170,7 +171,7 @@
   function preview(now){
     const sec=tab===0?(Art.reduced?0:now/1000):Art.reduced?1.18:(now/1000)%1.9;
     Art.preview($('sampleBall'),retro(),field.skin,field.effect,sec,tab===1);
-    if(!Art.reduced&&$('studio').open&&tab<2)previewFrame=requestAnimationFrame(preview);
+    if(!retro()&&!Art.reduced&&$('studio').open&&tab<2)previewFrame=requestAnimationFrame(preview);
   }
   function display(){
     const lang=en(),count=shop.count(progress);
@@ -207,14 +208,15 @@
       caption=(lang?'Achievements: ':'Достижения: ')+count+'/'+album().length;
       html=album().map(a=>'<div class="'+(a.open?'done':'')+'">'+medal(a.id)+'<b>'+(a.open?'✓ ':'')+a.name+'</b><small>'+a.hint+'</small></div>').join('');
     }
+    if(retro()&&tab<2)caption=local('Выбор для мультяшного режима','Selected for Cartoon mode');
     $('caption').innerHTML=caption;
     grid.innerHTML=html;
     if(tab===3&&retro())BalloonPop.Badges.paint(grid);
-    $('bench').hidden=tab===3;
+    $('bench').hidden=tab===3||retro()&&tab<2;
     $('sampleBall').hidden=tab===2;
     cancelAnimationFrame(previewFrame);
     sample.run(false);
-    if(tab<3){
+    if(!$('bench').hidden){
       sample.layout(world*5,retro(),true,shop.stage(progress,world),progress.data.backdrop);
       sample.run(true);
       if(tab<2)preview(0);
@@ -298,13 +300,14 @@
   const winterCount=Winter.chapters.length;
   const mayDecorate=()=>winterOpen()||winterTier()===winterCount;
   const polarZen=()=>extra==='zen'&&calm.polar&&winterTier()>=3;
-  const winterScene=()=>extra==='winter'||polarZen()||decorated;
+  const winterScene=()=>!retro()&&(extra==='winter'||polarZen()||decorated);
+  const offerGift=()=>retro()?winterOpen():mayDecorate();
   const zenName=()=>polarZen()?Winter.chapters[2].prize[en()]:worldName(calm.world);
-  let chapter=0,decorated=false,winterMusic=true,previousMode=null;
+  let chapter=0,decorated=false,winterMusic=true,winterVolume=45,previousMode=null;
   function syncHoliday(){
     const active=ready&&winterScene()&&!progress.data.muted&&!document.hidden&&!locks.size&&
       !inTransition&&!$('soundPanel').open&&!trial&&(page==='menu'||page==='game');
-    holidaySound.sync(active,winterMusic&&progress.data.music,page==='game',audio.feedbackVolume);
+    holidaySound.sync(active,winterMusic&&progress.data.music,page==='game',audio.feedbackVolume,winterVolume);
   }
   let extra='',chosen=null,archivePage=0,dailyClock=0;
   const dayNumber=()=>chosen??modes.today();
@@ -315,8 +318,8 @@
   function renderExtra(){
     const daily=extra==='daily';
     if(!mayDecorate())decorated=false;
-    show('winter',mayDecorate()&&page==='menu');
-    title($('winter'),local('Новогодняя тема и задания','Winter theme and quests')+' · '+winterTier()+'/'+winterCount);
+    show('winter',offerGift()&&page==='menu');
+    title($('winter'),(retro()?local('Зимние задания','Winter quests'):local('Новогодняя тема и задания','Winter theme and quests'))+' · '+winterTier()+'/'+winterCount);
     $('winter').classList.toggle('seen',!!progress.load('.giftSeen'));
     $('daily').textContent=local('Испытание дня','Daily challenge');
     $('daily').setAttribute('aria-pressed',String(daily));
@@ -357,13 +360,18 @@
   function holidayPanel(){
     const lang=en(),tier=winterTier(),q=Winter.chapters[chapter];
     const box=$('holidayPanel');
-    $('holidayTitle').textContent=local('Зимний праздник','Winter holidays');
+    $('holidayTitle').textContent=retro()?local('Зимние задания','Winter quests'):local('Зимний праздник','Winter holidays');
+    show('holidayToggle',!retro());show('holidayMusic',!retro());
+    show('snowMix',!retro()&&winterMusic);
+    $('snowMix').querySelector('label').textContent=local('Громкость','Volume');
+    $('snowLevel').value=winterVolume;
+    $('snowValue').value=winterVolume+'%';
     $('holidayToggle').querySelector('span').textContent=local('Новогодняя тема','Holiday theme');
-    $('holidayMusic').querySelector('span').textContent=local('Зимний вальс','Winter waltz')+
+    $('holidayMusic').querySelector('span').textContent=local('Музыка «Тихий снег»','Music · Quiet Snow')+
       (!progress.data.music||progress.data.muted?local(' · звук выключен',' · muted'):'');
     $('holidayToggle').setAttribute('aria-checked',String(decorated));
     $('holidayMusic').setAttribute('aria-checked',String(winterMusic));
-    title($('holidayMusic'),local('Заменять обычную музыку зимним вальсом','Use the winter waltz instead of the usual music'));
+    title($('holidayMusic'),local('Включать «Тихий снег» вместо обычной музыки зимой','Use Quiet Snow instead of the usual music in winter'));
     show('seasonQuest',winterOpen());
     if(!winterOpen())return;
     box.querySelector('h3').textContent=local('Задания','Quests')+' · '+tier+'/'+winterCount;
@@ -403,8 +411,17 @@
   };
   $('holidayMusic').onclick=()=>{
     winterMusic=!winterMusic;
-    progress.store({enabled:winterMusic},'.winterMusic');syncHoliday();holidayPanel();
+    saveWinterMusic();syncHoliday();holidayPanel();
   };
+  function saveWinterMusic(){
+    progress.store({enabled:winterMusic,volume:winterVolume},'.winterMusic');
+  }
+  $('snowLevel').oninput=e=>{
+    winterVolume=Number(e.target.value);
+    $('snowValue').value=winterVolume+'%';
+    syncHoliday();
+  };
+  $('snowLevel').onchange=saveWinterMusic;
   $('parcels').onclick=e=>{
     const button=e.target.closest('button');
     if(!button||button.disabled)return;
@@ -444,7 +461,8 @@
     if(won&&q.key){
       const label=()=>{
         equipButton.disabled=progress.choice(q.key)===q.id;
-        equipButton.textContent=(equipButton.disabled?local('Выбрано','Equipped'):local('Применить','Equip'))+' · '+q.prize[lang];
+        const apply=retro()?local('Для мультяшного режима','Use in Cartoon mode'):local('Применить','Equip');
+        equipButton.textContent=(equipButton.disabled?local('Выбрано','Equipped'):apply)+' · '+q.prize[lang];
       };
       label();
       equipButton.onclick=()=>{progress.settings({[q.key]:q.id});equip();label();};
@@ -582,7 +600,7 @@
     show('quietPause',zen&&calm.hide&&page==='game');
     if(zen)show('hint',false);
     show('studioOpen',page==='menu');
-    show('winter',page==='menu'&&mayDecorate());
+    show('winter',page==='menu'&&offerGift());
     show('music',page==='menu'||page==='pause');
     show('help',page==='menu'&&!extra); show('pause',page==='game');
     if (page==='menu') renderMenu();
@@ -1099,7 +1117,7 @@
   function updateWorld(){
     if(lastWorld!==round.config.world){
       const old=$('fadeSky'),sky=$('sky');
-      if(!Art.reduced){
+      if(!Art.reduced&&!retro()){
         old.width=sky.width;old.height=sky.height;
         old.getContext('2d').drawImage(sky,0,0);
         show('fadeSky',true);
@@ -1142,7 +1160,7 @@
     scenery.busy=round.bursts.length>=12||round.waves.length>=12;
     field.draw(round,retro());
     hud();
-    if(!round.zen)BalloonPop.Special.rewards($('rewardFx'),pad,round,retro(),
+    if(!round.zen&&!retro())BalloonPop.Special.rewards($('rewardFx'),pad,round,false,
       $('hearts').children[round.lives-1]||$('hearts'),$('points').textContent?$('points'):$('mission'));
     frame=requestAnimationFrame(tick);
   }
@@ -1158,7 +1176,9 @@
   progress = new Progress(platform, notifyStorage);
   await progress.init();
   decorated=mayDecorate()&&progress.load('.festive')===true;
-  winterMusic=progress.load('.winterMusic')?.enabled!==false;
+  const winterAudio=progress.load('.winterMusic');
+  winterMusic=winterAudio?.enabled!==false;
+  if(Number.isFinite(winterAudio?.volume))winterVolume=Math.min(100,Math.max(0,winterAudio.volume));
   audio.sounds=progress.data.sounds;
   equip();
   style();
@@ -1339,7 +1359,7 @@
   all('[data-theme]').forEach(el=>{ el.onclick=()=>{
     progress.settings({theme:el.dataset.theme});
     if(!retro()&&!progress.data.muted)audio.prepare();
-    style(); renderMenu(); redraw();
+    style(); renderMenu(); redraw(); sync();
   }; });
   $('play').onclick=()=>{
     if (page!=='menu' || locks.size) return;

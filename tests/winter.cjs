@@ -26,8 +26,11 @@ const out=process.env.SHOTS;
    if(retro)await p.locator('[data-theme=retro]').tap();
    const initial=await by('play').boundingBox();
    await tap('winter');await shown('parcels');await shot('start');
-   await tap('holidayToggle');await tap('holidayClose');
-   assert.ok(await p.locator('body.holiday').count());
+   if(retro){
+     for(const id of ['holidayToggle','holidayMusic','snowMix'])assert.equal(await by(id).isVisible(),false);
+   }else await tap('holidayToggle');
+   await tap('holidayClose');
+   assert.equal(await p.locator('body.holiday').count(),Number(!retro));
    assert.deepEqual(await by('play').boundingBox(),initial);
    assert.equal(await p.locator('#modes button').count(),4);
    await shot('holiday');
@@ -69,8 +72,8 @@ const out=process.env.SHOTS;
    assert.match(await by('zenNav').innerText(),/Полярная ночь|Polar night/);
    await tap('play');await shown('pause');await tap('pause');await tap('leave');
    await date('2027-01-15');await p.reload();await shown('play');
-   assert.equal(await by('winter').isVisible(),preview||total===12);
-   assert.equal(await p.locator('body.holiday').count(),Number(preview||total===12));
+   assert.equal(await by('winter').isVisible(),preview||!retro&&total===12);
+   assert.equal(await p.locator('body.holiday').count(),Number(!retro&&(preview||total===12)));
    await tap('studioOpen');
    const choice=async (tab,id)=>{
      await p.locator('#tabs [data-tab="'+tab+'"]').tap();

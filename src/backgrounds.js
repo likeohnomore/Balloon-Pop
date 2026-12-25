@@ -1,9 +1,7 @@
-// Each sheet contains five worlds, in columns for phones and rows for landscape.
-BalloonPop.backgrounds = (() => {
+// Regular sheets and individual winter paintings share a bounded decoded cache.
+BalloonPop.sceneryImage = (() => {
   const sheets = new Map();
-  return (style, w, h, world, ctx, refresh) => {
-    const wide = w >= h;
-    const file = 'ABC'[style] + (wide ? '-wide.png' : '.png');
+  return (file,refresh) => {
     let img = sheets.get(file);
     if (!img) {
       img = new Image();
@@ -26,9 +24,18 @@ BalloonPop.backgrounds = (() => {
     }
     if(img.pending){
       img.waiters.add(refresh);
-      return false;
+      return null;
     }
-    if (!img.naturalWidth) return false;
+    return img.naturalWidth ? img : false;
+  };
+})();
+
+// Each sheet contains five worlds, in columns for phones and rows for landscape.
+BalloonPop.backgrounds = (style, w, h, world, ctx, refresh) => {
+    const wide = w >= h;
+    const file = 'ABC'[style] + (wide ? '-wide.png' : '.png');
+    const img=BalloonPop.sceneryImage(file,refresh);
+    if(!img)return false;
     // Inset the crop to keep neighbouring panels out of the filtered edges.
     const start = Math.round(world*1983/5)+3;
     const size = Math.round((world+1)*1983/5)-start-3;
@@ -42,5 +49,4 @@ BalloonPop.backgrounds = (() => {
     // Project normalized illustration coordinates onto the visible crop.
     return {wide,style,left:((wide?0:start)-x)*scale,top:((wide?start:0)-y)*scale,
       width:sw*scale,height:sh*scale};
-  };
-})();
+};

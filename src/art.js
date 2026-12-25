@@ -218,6 +218,15 @@ BalloonPop.Art = (() => {
       if(w.ghost?.type==='bomb')drawBall(c,w.ghost,retro,false,0,skin);
       return;
     }
+    if(retro){
+      // One short link shows a chain's destination without a flash or a halo.
+      if(w.life>.32&&w.links?.length){
+        c.save();c.strokeStyle=lcd;c.lineWidth=2;c.beginPath();
+        for(const target of w.links){c.moveTo(w.x,w.y);c.lineTo(target.x,target.y);}
+        c.stroke();c.restore();
+      }
+      return;
+    }
     const f=1-w.life/.46;
     c.save();c.translate(w.x,w.y);c.globalAlpha=1-f;
     if(w.type==='bolt'){
@@ -237,9 +246,9 @@ BalloonPop.Art = (() => {
       }
       c.lineTo(len,0);
       for(const [width,color] of [[15,'#3547ff66'],[7,'#29dfff'],[3,'white']]){
-        c.lineWidth=width;c.strokeStyle=retro?(width===3?'#fff59b':lcd):color;c.stroke();
+        c.lineWidth=width;c.strokeStyle=color;c.stroke();
       }
-      sparkle(c,len,0,18*(1-f),retro?lcd:'#fff');
+      sparkle(c,len,0,18*(1-f),'#fff');
       c.restore();return;
     }
     c.lineCap='round';
@@ -427,7 +436,7 @@ BalloonPop.Art = (() => {
       if(frozenPaint.size>=24)frozenPaint.delete(frozenPaint.keys().next().value);
       frozenPaint.set(key,tile);
     }
-    const p=BalloonPop.Flow.pose(b),k=b.r/60;
+    const p=retro?null:BalloonPop.Flow.pose(b),k=b.r/60;
     if(tail&&b.route)string(c,b,retro,p);
     c.save();c.translate(b.x,b.y);
     if(p&&!retro){
@@ -443,6 +452,16 @@ BalloonPop.Art = (() => {
   function pop(c,b,age,retro,skin,zen,compact=false){
     if(age<0||age>.48)return;
     const r=b.r;
+    if(retro){
+      if(age>.12)return;
+      const step=Math.max(2,Math.round(r/7)),d=age<.06?step*3:step*5;
+      c.fillStyle=lcd;
+      for(const sign of [-1,1]){
+        c.fillRect(b.x+d*sign-step,b.y-step/2,step*2,step);
+        c.fillRect(b.x-step/2,b.y+d*sign-step,step,step*2);
+      }
+      return;
+    }
     c.save();c.translate(b.x,b.y);
     if(!reduced&&age<.075){
       const u=age/.075;
@@ -482,8 +501,9 @@ BalloonPop.Art = (() => {
   function drawBall(c,b,retro,night,t,skin=0,popping=false) {
     const {x,y,r,type}=b;
     const color=type==='bomb'&&!retro?(hazards[b.dangerTone]||hazards[0]):b.color;
-    const p=reduced?null:BalloonPop.Flow.pose(b);
-    if(!popping&&(type==='neon'||BalloonPop.Round.powers[type]||(night&&type==='bomb'))){
+    const p=retro||reduced?null:BalloonPop.Flow.pose(b);
+    if(retro)t=0;
+    if(!retro&&!popping&&(type==='neon'||BalloonPop.Round.powers[type]||(night&&type==='bomb'))){
       const a=1.6+.1*Math.sin(t*5+b.phase);
       const glow=c.createRadialGradient(x,y,.45*r,x,y,a*r);
       glow.addColorStop(0,retro?'#ffdf7b':b.type==='bomb'?'#ff6481':b.color); glow.addColorStop(1,'#ffffff00');
@@ -505,7 +525,7 @@ BalloonPop.Art = (() => {
       c.restore();
     }
     c.save();c.translate(x,y);c.scale(r/32,r/32);
-    if(skin&&(!retro||type==='normal')){
+    if(skin&&!retro){
       // Keep the material on the rim while restoring the signal colour behind the icon.
       if(type==='normal')finish(c,color,skin,reduced?0:t,retro);
       else{
@@ -526,7 +546,7 @@ BalloonPop.Art = (() => {
       if(mark)path(c,mark,null,lcd,4);
     }
     const light=retro?'#ffd66c':'#fff';
-    if(!popping)BalloonPop.Special.flight(c,b,retro,t);
+    if(!retro&&!popping)BalloonPop.Special.flight(c,b,false,t);
     if(type==='vortex'){
       c.rotate(reduced?0:-t*3);
       path(c,'M1 0C6 -5 11 4 4 9C-8 17 -20 1 -11 -10C0 -24 22 -13 19 5Q17 17 4 21',null,retro?lcd:light,5);
@@ -567,7 +587,7 @@ BalloonPop.Art = (() => {
       path(c,'M2 -22L-16 4H-3L-9 22L17 -5H4L13 -22Z',retro?'#fff492':'#ffed45',retro?lcd:'#022f99',2.8);
       c.rotate(reduced?0:t*2.7);
       c.strokeStyle=retro?lcd:'#fffcba';c.lineWidth=3;
-      for(let i=0;i<3;i++){
+      if(!retro)for(let i=0;i<3;i++){
         c.rotate(TAU/3);
         c.beginPath();c.arc(0,0,38,-.55,.55);c.stroke();
         sparkle(c,38,0,6,retro?lcd:'#fff');
@@ -623,15 +643,17 @@ BalloonPop.Art = (() => {
       const c=this.c;
       c.clearRect(0,0,g.w,g.h);
       c.save();
-      if(g.shake>0 && !reduced) c.translate(Math.sin(g.time*144)*g.shake*22,0);
+      if(g.shake>0 && !retro&&!reduced) c.translate(Math.sin(g.time*144)*g.shake*22,0);
       // Accent stays behind all playable targets.
       let shade=0;
       for(const w of g.waves)if(w.type==='bolt')shade=Math.max(shade,Math.min(1,w.life/.32));
-      if(shade&&!reduced){
+      if(shade&&!retro&&!reduced){
         c.fillStyle='rgba(10,14,44,'+(.32*shade)+')';c.fillRect(0,0,g.w,g.h);
       }
-      BalloonPop.Combo.backdrop(c,g,retro);
-      BalloonPop.Special.backdrop(c,g,retro);
+      if(!retro){
+        BalloonPop.Combo.backdrop(c,g,false);
+        BalloonPop.Special.backdrop(c,g,false);
+      }
       const dense=g.bursts.length>=14;
       for(const {b,age} of g.bursts){
         const compact=dense&&(b.type==='normal'||b.type==='gold');
@@ -640,10 +662,10 @@ BalloonPop.Art = (() => {
           else drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);
           continue;
         }
-        if(b.type!=='bomb')pop(c,b,age,retro,this.skin,g.zen,compact);
-        if(b.type!=='normal')BalloonPop.Special.impact(c,b,age,retro);
+        if(retro||b.type!=='bomb')pop(c,b,age,retro,this.skin,g.zen,compact);
+        if(!retro&&b.type!=='normal')BalloonPop.Special.impact(c,b,age,false);
       }
-      for(const b of g.balls)trail(c,b,retro,g.combo>=20);
+      if(!retro)for(const b of g.balls)trail(c,b,false,g.combo>=20);
       for(const b of g.balls)if(!g.front(b)){
         if(g.precision&&b.type==='normal')c.globalAlpha=.48;
         if(g.balls.length>=24&&(b.type==='normal'||b.type==='gold'))still(c,b,retro,this.skin,true);
@@ -666,7 +688,7 @@ BalloonPop.Art = (() => {
       const crowded=g.waves.length>24;
       for(const w of g.waves)if(w.delay<=0&&(!crowded||w.type!=='bolt'||w.life>.22))
         ripple(c,w,retro);
-      for (const p of g.particles) {
+      if(!retro)for (const p of g.particles) {
         if(p.delay>0)continue;
         c.globalAlpha=Math.min(1,p.life*3);
         if(!retro&&!this.effect&&p.normal&&!g.zen)shard(c,p,this.skin);

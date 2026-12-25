@@ -28,7 +28,7 @@ BalloonPop.Scenery = (() => {
       this.update=this.update.bind(this);
     }
     run(yes){
-      yes=yes&&!reduced;
+      yes=yes&&!reduced&&!this.retro;
       if(this.active===yes)return;
       this.active=yes;
       if(yes){this.last=null;this.frame=requestAnimationFrame(this.update);}
@@ -292,6 +292,7 @@ BalloonPop.Scenery = (() => {
     }
     animate(elapsed=0){
       const {fx,clock:t,w,h,s,color:f,world,retro,menu}=this;
+      if(retro)return;
       const c=fx.getContext('2d');c.clearRect(0,0,w,h);c.save();
       c.globalAlpha=menu?1:.8;
       if(this.winter){
