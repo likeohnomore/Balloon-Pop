@@ -19,12 +19,12 @@ BalloonPop.language = (() => {
     missions:{
       score:['Очки','Наберите {n} очков'], pops:['Шары','Лопните {n} шаров'], gold:['Только ★','Лопните только шары со звездой · {n}'],
       chain:['Серия','Точные нажатия подряд · {n}'], survive:['Финал','Выживите и наберите {n} очков'],
-      gust:['На ветру','Попадания на ветру · {n}'], ice:['Лёд','Соберите ледяные шары · {n}'],
-      bonus:['Бонусы','Золотые и ледяные шары · {n}'], slowPop:['Замедление','Шары при замедлении · {n}'],
+      gust:['На ветру','Попадания на ветру · {n}'], ice:['Снежинки','Соберите снежинки · {n}'],
+      bonus:['Бонусы','Звёзды и снежинки · {n}'], slowPop:['Замедление','Шары при замедлении · {n}'],
       frozen:['В броне','Разбейте шары в броне · {n}'],neon:['Неон','Лопните неоновые шары · {n}']
     },
-    features:['Нажмите на цветной шар. Берегитесь черепов!','Стрелки показывают направление порыва ветра.','Нажимайте на видимую часть шара у крыши.','Шар в ледяной броне требует двух попаданий.','Неоновые шары с ромбом дают 30 очков.'],
-    hints:{gust:'Шары засчитываются, пока видны стрелки ветра.',slowPop:'Шар со снежинкой замедляет остальные на 3,5 секунды.',survive:'Сохраните хотя бы одну жизнь до конца раунда.',frozen:'Разбейте броню двумя нажатиями или одним взрывом.',gold:'Ловите только ★. Промах сбросит серию, череп отнимет жизнь.',chain:'Одно нажатие даёт один шаг серии. Можно пропускать шары.'},
+    features:['Нажмите на цветной шар. Берегитесь черепов!','Стрелки показывают направление порыва ветра.','Нажимайте на видимую часть шара у крыши.','По щиту нажмите дважды. Фиолетовый взрыв лопнет всю группу.','Неоновые шары с ромбом дают 30 очков.'],
+    hints:{gust:'Шары засчитываются, пока видны стрелки ветра.',slowPop:'Шар со снежинкой замедляет остальные на 3,5 секунды.',survive:'Сохраните хотя бы одну жизнь до конца раунда.',frozen:'Два нажатия по щиту или фиолетовый взрыв рядом с группой.',gold:'Ловите только ★. Промах сбросит серию, череп отнимет жизнь.',chain:'Одно нажатие даёт один шаг серии. Можно пропускать шары.'},
     level:'Уровень', soundOn:'Включить звук', soundOff:'Выключить звук',
     help:'Как играть', theme:'Графика',
     modern:'Мультяшная', retro:'Ретро', play:'Играть', resume:'Продолжить', pause:'Пауза',
@@ -37,10 +37,9 @@ BalloonPop.language = (() => {
     streak:'5 подряд — ×5, 50 и 100 — фестиваль. Сначала вихрь, затем взрыв!',
     stages:['','Разогрев','Ритм','Кураж','Суперсерия','Фестиваль','Легенда','Сверхновая'],
     bestBurst:'Лучшая цепь',vortex:'Вихрь',rocket:'Фейерверк',rainbow:'Радуга',
-    pullTip:'Нажми вихрь, затем взрыв!',
     fever:'Кураж', finale:'Финальная волна!', cascade:'Цепь', frozen:'Ледяная броня', neon:'Неоновый', pulse:'Взрыв',bolt:'Цепная молния',heart:'Жизнь',
-    effects:{bolt:'Весь экран, бомбы обезврежены',heart:'+1 жизнь, максимум 5',vortex:'Собирает шары к центру',rocket:'Три ближайшие цели',rainbow:'Все шары цвета ближайшего обычного',ice:'замедление 3,5 с',frozen:'два касания',pulse:'Лопает шары рядом, кроме бомб.'},
-    normal:'Обычный', gold:'Золотой', ice:'Ледяной', bomb:'Бомба', slow:'Замедление', minus:'−1 жизнь',
+    effects:{bolt:'Весь экран, бомбы обезврежены',heart:'+1 жизнь, максимум 5',vortex:'Собирает шары к центру',rocket:'Три ближайшие цели',rainbow:'Все шары цвета ближайшего обычного',ice:'замедление 3,5 с',frozen:'два касания или взрыв рядом',pulse:'Лопает шары рядом, кроме бомб.'},
+    normal:'Обычный', gold:'Золотой', ice:'Снежинка', bomb:'Бомба', slow:'Замедление', minus:'−1 жизнь',
     localOnly:'Прогресс доступен только до закрытия страницы.', noCloud:'Сохранено на устройстве'
   };
   const en = {
@@ -62,12 +61,12 @@ BalloonPop.language = (() => {
     missions:{
       score:['Score','Score {n} points'], pops:['Pops','Pop {n} balloons'], gold:['Stars','Pop only balloons with a star · {n}'],
       chain:['Streak','Land {n} taps in a row'], survive:['Final','Survive and score {n} points'],
-      gust:['Wind','Pop {n} balloons during gusts'], ice:['Ice','Collect {n} ice balloons'],
-      bonus:['Bonus','Collect {n} gold or ice balloons'], slowPop:['Slowed','Pop {n} during slow motion'],
+      gust:['Wind','Pop {n} balloons during gusts'], ice:['Snowflakes','Collect {n} snowflakes'],
+      bonus:['Bonus','Collect {n} stars or snowflakes'], slowPop:['Slowed','Pop {n} during slow motion'],
       frozen:['Armor','Break {n} armored balloons'],neon:['Neon','Pop {n} neon balloons']
     },
-    features:['Tap a coloured balloon. Avoid skulls!','Arrows show the direction of the wind.','Tap the visible part above the roof.','Break armour with two taps or a single blast.','Neon balloons with diamonds are worth 30 points.'],
-    hints:{gust:'Only pops while wind arrows appear count.',slowPop:'Pop a snowflake, then other balloons within 3.5 s.',survive:'Keep at least one life until time runs out.',frozen:'Hit an ice shell twice to pop the balloon.',gold:'Only tap ★. A miss breaks your streak. Skulls cost a life.',chain:'One tap adds one hit. Letting balloons escape is fine.'},
+    features:['Tap a coloured balloon. Avoid skulls!','Arrows show the direction of the wind.','Tap the visible part above the roof.','Tap a shield twice or use a purple blast to pop a group.','Neon balloons with diamonds are worth 30 points.'],
+    hints:{gust:'Only pops while wind arrows appear count.',slowPop:'Pop a snowflake, then other balloons within 3.5 s.',survive:'Keep at least one life until time runs out.',frozen:'Tap the shield twice or pop a purple blast near a group.',gold:'Only tap ★. A miss breaks your streak. Skulls cost a life.',chain:'One tap adds one hit. Letting balloons escape is fine.'},
     level:'Level', soundOn:'Turn sound on', soundOff:'Mute sound',
     help:'How to play', theme:'Graphics',
     modern:'Cartoon', retro:'Retro', play:'Play', resume:'Resume', pause:'Pause',
@@ -80,10 +79,9 @@ BalloonPop.language = (() => {
     streak:'5 hits give ×5. Hit 50 or 100 for a festival. Try vortex before blast!',
     stages:['','Warm-up','Rhythm','Fever','Super streak','Festival','Legend','Supernova'],
     bestBurst:'Best chain',vortex:'Vortex',rocket:'Firework',rainbow:'Rainbow',
-    pullTip:'Tap the vortex, then blast!',
     fever:'Fever', finale:'Final rush!', cascade:'Chain', frozen:'Armored', neon:'Neon', pulse:'Blast',bolt:'Chain lightning',heart:'Heart',
-    effects:{bolt:'Clears the screen and defuses bombs',heart:'+1 life, up to 5',vortex:'Pulls balloons together',rocket:'Three closest targets',rainbow:'Matches the nearest regular balloon',ice:'slow for 3.5 s',frozen:'two taps',pulse:'Pops nearby balloons, except bombs.'},
-    normal:'Regular', gold:'Golden', ice:'Ice', bomb:'Bomb', slow:'Slow motion', minus:'−1 life',
+    effects:{bolt:'Clears the screen and defuses bombs',heart:'+1 life, up to 5',vortex:'Pulls balloons together',rocket:'Three closest targets',rainbow:'Matches the nearest regular balloon',ice:'slow for 3.5 s',frozen:'tap twice or blast nearby',pulse:'Pops nearby balloons, except bombs.'},
+    normal:'Regular', gold:'Golden', ice:'Snowflake', bomb:'Bomb', slow:'Slow motion', minus:'−1 life',
     localOnly:'Progress lasts only until you close this page.', noCloud:'Saved on this device'
   };
   return lang => /^ru($|[-_])/i.test(lang) ? {lang:'ru', ...ru} : {lang:'en', ...en};

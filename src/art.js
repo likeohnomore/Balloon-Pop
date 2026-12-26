@@ -256,17 +256,90 @@ BalloonPop.Art = (() => {
     c.restore();
   }
 
-  function towers(c,g,retro){
-    for(const [x,width,y] of g.towers){
-      const X=x*g.w,Y=y*g.h,W=width*g.w;
-      c.fillStyle=retro?'#93601e':'#504583';c.fillRect(X,Y,W,g.h-Y);
-      c.fillStyle=retro?'#744007':'#393b70';c.fillRect(X+W*.73,Y,W*.27,g.h-Y);
-      c.fillStyle=retro?lcd:'#252e56';c.fillRect(X,Y,W,6);
-      for(let j=0;j<W-22;j+=24)for(let k=0;k<g.h-Y-25;k+=28){
-        c.fillStyle=retro?'#edb444':((j+k)%5<2?'#ffdf95':'#8479bb');
-        c.fillRect(X+9+j,Y+16+k,12,15);
+  // Paint facades once per size. The four edges stay on the collision rectangles.
+  const buildings=new Map();
+  function facade(W,H,right,snow,scale){
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.ceil(W*scale);canvas.height=Math.ceil(H*scale);
+    const c=canvas.getContext('2d');
+    c.scale(canvas.width/W,canvas.height/H);
+    if(right){c.translate(W,0);c.scale(-1,1);}
+    const rect=(x,y,w,h,paint)=>{c.fillStyle=paint;c.fillRect(x,y,w,h);};
+    const edge=W*.78;
+    rect(0,0,W,H,gradient(c,0,H,'#9577aa','#47559a','#253770'));
+    rect(edge,0,W-edge,H,gradient(c,0,H,'#53669f','#30467e','#1c2958'));
+    rect(edge-2,0,2,H,'#accaff99');
+    const cols=Math.max(2,Math.floor(edge/24)),dx=edge/cols,dy=32;
+    for(let row=0,y=20;y<H;y+=dy,row++){
+      rect(0,y-6,W,2,'#19296355');rect(0,y-4,edge,1,'#a8cdff80');
+      for(let col=0;col<=cols;col++){
+        const side=col===cols,w=side?Math.min(W-edge-6,11):Math.min(dx*.6,16);
+        const x=side?(edge+W-w)/2:dx*(col+.5)-w/2;
+        const lit=(row*5+col*7+row*col+(right?4:1))%9<5;
+        rect(x-1,y-1,w+2,20,'#253464');
+        if(lit){
+          const glow=c.createRadialGradient(x+w/2,y+9,0,x+w/2,y+9,18);
+          glow.addColorStop(0,'#ffc177ad');glow.addColorStop(1,'#ffa75100');
+          circle(c,x+w/2,y+9,18,glow);
+        }
+        rect(x,y,w,17,lit?gradient(c,y,y+17,'#ffb060','#fff3b1','#ffd693'):gradient(c,y,y+17,'#33417b','#6284c7'));
+        rect(x,y+5,w,1.4,'#352f65a6');rect(x+w*.47,y,1.3,17,'#352f65a6');
+        rect(x-2,y+18,w+4,2,lit?'#e7b5a3':'#94afdf');
+        if(side)rect(x-1,y-1,w+2,21,'#182c6b55');
       }
     }
+    rect(0,0,W,14,'#263567');
+    rect(0,0,W,10,gradient(c,0,10,'#b4d7ff','#7188ce','#5060a0'));
+    rect(0,11,edge,1.8,'#ffb985');
+    if(snow){
+      rect(0,0,W,6,'#daf5ff');
+      for(let x=0;x<W+12;x+=11)circle(c,x,1,6+2*Math.cos(x*.17),'#e7faff');
+      rect(0,0,W,3,'#fff');
+      for(let x=6;x<W;x+=21){
+        c.beginPath();c.moveTo(x,5);c.lineTo(x+2,12+4*Math.sin(x));c.lineTo(x+4,5);
+        c.fillStyle='#cef7ff';c.fill();
+      }
+    }
+    return canvas;
+  }
+  function towers(c,g,retro,snow){
+    for(const [x,width,y] of g.towers){
+      const X=x*g.w,Y=y*g.h,W=width*g.w,H=g.h-Y;
+      if(!retro){
+        const scale=Math.min(3,c.getTransform().a),key=[W,H,snow,scale].join('/');
+        let art=buildings.get(key);
+        if(!art){
+          if(buildings.size>=4)buildings.clear();
+          art=facade(W,H,x>0,snow,scale);buildings.set(key,art);
+        }
+        c.drawImage(art,X,Y,W,H);
+        continue;
+      }
+      c.fillStyle='#93601e';c.fillRect(X,Y,W,H);
+      c.fillStyle='#744007';c.fillRect(X+W*.73,Y,W*.27,H);
+      c.fillStyle=lcd;c.fillRect(X,Y,W,6);
+      for(let j=0;j<W-22;j+=24)for(let k=0;k<H-25;k+=28){
+        c.fillStyle='#edb444';c.fillRect(X+9+j,Y+16+k,12,15);
+      }
+    }
+  }
+  function teachPair(c,g,retro){
+    const blast=g.balls.find(b=>b.type==='pulse'&&g.visible(b));
+    if(!blast)return;
+    const b=blast.pull?blast:g.balls.find(o=>o.type==='vortex'&&g.visible(o));
+    if(!b||g.hidden(b.x,b.y)||b.y>g.h-b.r*.45||b.y<b.r)return;
+    const dark=retro?lcd:'#152453',light=retro?'#ffcd56':'#fffad1';
+    const r=b.r*1.22,n=Math.max(13*g.scale,b.r*.38);
+    c.save();
+    c.translate(b.x,b.y);
+    c.beginPath();c.arc(0,0,r,0,TAU);
+    c.strokeStyle=dark;c.lineWidth=n*.37;c.stroke();
+    c.strokeStyle=light;c.lineWidth=n*.18;c.stroke();
+    c.translate((b.x>g.w*.5?-1:1)*r*.67,-r*.78);
+    circle(c,0,0,n*1.14,dark);circle(c,0,0,n,light);
+    c.fillStyle=dark;c.font='900 '+Math.round(n*1.58)+'px Arial,sans-serif';
+    c.textAlign='center';c.textBaseline='middle';c.fillText(blast.pull?'2':'1',0,n*.08);
+    c.restore();
   }
   const hazards=['#232435','#721e3e','#472361'];
   let materialBody;
@@ -525,7 +598,7 @@ BalloonPop.Art = (() => {
       c.restore();
     }
     c.save();c.translate(x,y);c.scale(r/32,r/32);
-    if(skin&&!retro){
+    if(skin&&!retro&&!(type==='bomb'&&skin>=8)){
       // Keep the material on the rim while restoring the signal colour behind the icon.
       if(type==='normal')finish(c,color,skin,reduced?0:t,retro);
       else{
@@ -674,7 +747,7 @@ BalloonPop.Art = (() => {
       }
       for (const b of g.balls) if(g.front(b))drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);
       for(const w of g.waves)if(w.delay>0&&w.ghost)ripple(c,w,retro,this.skin);
-      towers(c,g,retro);
+      towers(c,g,retro,this.snow);
       if(g.wind){
         c.save();c.globalAlpha=.5;c.lineWidth=2; c.strokeStyle=retro?lcd:'#fff';
         for(let i=0;i<8;i++){
@@ -694,13 +767,20 @@ BalloonPop.Art = (() => {
         if(!retro&&!this.effect&&p.normal&&!g.zen)shard(c,p,this.skin);
         else particle(c,p,retro,this.effect);
       }
+      c.globalAlpha=1;
+      if(this.teach)teachPair(c,g,retro);
       c.textAlign='center'; c.lineWidth=4;
       c.font='900 '+Math.round(23*g.scale)+'px '+(retro?'monospace':'"Segoe UI",sans-serif');
       for (const l of g.labels) {
         if(l.delay>0)continue;
         c.globalAlpha = Math.min(1,l.life*4);
         c.strokeStyle=retro?'#ffcb49':ink; c.fillStyle=retro?lcd:l.bad?'#ffa298':g.fever?'#ffea69':'#fff';
-        if(l.count){
+        if(l.edge){
+          const r=15*g.scale,x=Math.max(r+2,Math.min(g.w-r-2,l.x));
+          circle(c,x,r,r,retro?lcd:'#ae2348');
+          c.save();c.fillStyle=retro?'#ffcd56':'#fff';c.textBaseline='middle';
+          c.fillText(l.text,x,r);c.restore();
+        }else if(l.count){
           const text=this.cascade+' '+l.count+'  ·  '+l.text;
           c.save();
           const width=c.measureText(text).width;

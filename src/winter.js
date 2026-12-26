@@ -10,7 +10,7 @@ BalloonPop.Winter=(()=>{
       where:['Хлопок','Pop effect'],world:0},
     {goal:8,ball:'frozen',key:'material',id:8,
       name:['Лёд','Ice'],prize:['Леденец','Candy cane'],
-      hint:['Разбейте 8 ледяных шаров. На каждый нужно два нажатия.','Break 8 frozen balloons. Tap each twice.'],
+      hint:['Лопните 8 шаров со щитом. Первое нажатие снимает броню, второе лопает шар.','Pop 8 shield balloons. Tap once to break the armor, then again to pop.'],
       where:['Материал','Material'],world:3},
     {goal:22,ball:'bolt',
       name:['Гирлянда','Lights'],prize:['Полярная ночь','Polar night'],
@@ -18,8 +18,8 @@ BalloonPop.Winter=(()=>{
       where:['Локация Zen','Zen scenery'],world:4},
     {goal:6,ball:'heart',world:1,name:['Почта','Mail'],
       hint:['Доставьте 6 сердец. Ловите их даже с полным запасом жизней.','Catch 6 hearts, even with full lives.']},
-    {goal:21,ball:'rocket',world:2,name:['Ракеты','Rockets'],
-      hint:['Поразите ракетами 21 шар. Запускайте их в толпе.','Hit 21 balloons with rockets. Launch into a crowd.']},
+    {goal:21,ball:'rocket',world:2,name:['Фейерверк','Firework'],
+      hint:['Поразите фейерверком 21 шар. Запускайте его в толпе.','Hit 21 balloons with fireworks. Launch into a crowd.']},
     {goal:18,ball:'normal',world:0,key:'effect',id:6,name:['Хоровод','Streak'],
       hint:['Сделайте 18 точных нажатий подряд. Промах или череп прервёт серию.','Land 18 taps in a row. A miss or skull breaks the streak.'],
       where:['Хлопок','Pop effect'],prize:['Бенгальские огни','Sparklers']},
@@ -33,9 +33,9 @@ BalloonPop.Winter=(()=>{
     {goal:16,ball:'pulse',world:4,name:['Вспышки','Bursts'],
       hint:['Взрывами фиолетовых шаров зацепите 16 соседних шаров.','Blast 16 nearby balloons with purple bursts.']},
     {goal:4200,ball:'gold',world:0,name:['Ярмарка','Fair'],
-      hint:['Наберите 4 200 очков. Сохраняйте серию и ловите ракеты.','Score 4,200 points. Keep your combo and catch rockets.']},
+      hint:['Наберите 4 200 очков. Сохраняйте серию и запускайте фейерверки.','Score 4,200 points. Keep your combo and launch fireworks.']},
     {goal:36,ball:'bolt',world:4,name:['Куранты','Midnight'],
-      hint:['Соберите 36 звёзд и ледяных шаров. Молнии тоже засчитывают эти цели.','Pop 36 gold and frozen balloons. Lightning can collect them too.'],
+      hint:['Лопните 36 шаров со звездой или щитом. Молнии тоже засчитывают эти цели.','Pop 36 gold and frozen balloons. Lightning can collect them too.'],
       where:['Тема круглый год','Year-round theme'],prize:['Новый год','Winter holidays']}
   ];
   const complete=(records,i)=>records[i]>=chapters[i].goal;

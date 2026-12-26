@@ -251,7 +251,7 @@ BalloonPop.Round = (() => {
         if(this.campaign&&b.type==='bomb'&&d>1)continue;
         if(nearest>1&&d<nearest){hit=i;nearest=d;}
       }
-      if(hit>=0)this.pop(hit);
+      if(hit>=0)return this.pop(hit);
       else if(!this.bursts.some(p=>p.age<0&&Math.hypot(x-p.b.x,y-p.b.y)<=p.b.r)){
         this.emptyHits++;this.breakStreak();
       }
@@ -364,6 +364,8 @@ BalloonPop.Round = (() => {
         this.labels.push({x:first.x,y:clamp(first.y,90,H-38),text:'+'+(this.score-before),
           count:queue.length,life:.85,delay:lastStrike?lastStrike+.08:.04});
       }
+      // Only direct, successful taps can complete the visual tutorial.
+      return first;
     }
     crack(b,delay,chain=false){
       this.sound('crack',this.combo,delay,chain?2:0);
@@ -461,7 +463,10 @@ BalloonPop.Round = (() => {
         Flow.flex(b,b.x-ox,b.y-oy,dt,gust);
         if(b.y< -b.r){
           this.balls.splice(i,1);
-          if(this.campaign&&this.ratingRules&&this.config.required.includes(b.type))this.lostTargets++;
+          if(this.campaign&&this.ratingRules&&this.config.required.includes(b.type)){
+            this.lostTargets++;
+            this.labels.push({x:b.x,y:0,text:'×',edge:true,bad:true,life:.65,delay:0});
+          }
           if(b.type!=='bomb'&&!this.manual&&(!this.precision||b.type==='gold'))this.combo=0;
           if(this.wave&&b.type==='normal'&&++this.misses===5){
             this.lastLoss='escape';this.misses=0;this.lives--;this.lifeAt=this.clock;this.shake=.17;

@@ -818,7 +818,10 @@ body:not(.retro) #journey .tile:focus-visible{outline:3px solid #fff;outline-off
 #questBar{width:18%;max-width:95px;height:.7em;accent-color:#097866}
 .retro #quest.bonus{background:var(--ink);color:var(--panel);border-radius:0}
 .retro #questBar{accent-color:var(--panel)}
-.onMission #notices{top:calc(var(--top) + clamp(82px,6.6rem,156px) + 2.45em)}
+#arena:not(.runningWaves) #notices{top:calc(var(--field-top) + 3px)}
+#arena #hint{top:calc(var(--field-top) + 7%)}
+#notices #rush{position:static;inset:auto;border-radius:var(--button);padding:.4em .9em;line-height:1.15}
+#arena:not(.runningWaves) #rush{max-width:65%}
 @media(max-width:370px){#quest{font-size:10px;gap:.3em}#questBar{width:12%}}
 @media(max-height:460px){#quest{height:1.5em;margin-top:0}}
 .tile.mastered{position:relative}
@@ -985,9 +988,9 @@ body:not(.retro) #helpBody .goals>div:last-child{background:#ffefb9;color:#693f0
 #leftTools #studioOpen{position:relative;inset:auto}
 #winter{position:relative;order:-1;width:clamp(43px,3.35rem,62px);aspect-ratio:1;filter:drop-shadow(0 3px 1px #17133954)}
 #winter svg{width:100%;height:100%}
-#winter b{position:absolute;right:-2px;top:0;width:1.28em;height:1.28em;font-size:max(12px,.9rem);
-  border-radius:50%;border:1.5px solid white;color:white;background:#d31243;box-shadow:0 1px 3px #4d173c}
-#winter.seen b{display:none}
+#giftLabel{position:absolute;top:100%;left:0;white-space:nowrap;font-size:clamp(11px,.84rem,15px);
+  color:#fff9dc;background:#9c1e49;border:1px solid #fff3bf;border-radius:1em;padding:.32em .64em;line-height:1.13}
+#winter.seen #giftLabel{display:none}
 @media(max-width:360px){
   #leftTools{gap:4px}
   #leftTools #studioOpen{padding:0 .55em;font-size:12px}
@@ -1033,7 +1036,7 @@ body.holiday:not(.retro) :is(.choose,#pauseCard,#resultCard){
   background:radial-gradient(ellipse at 50% 12%,#145470,#0e2746 76%);
   box-shadow:inset 0 -4px #0e1937,0 5px #081630,0 16px 35px #06183252;
 }
-body:not(.retro) :is(#seasonPlay,#resultCard.winterResult #winterNext),body.holiday:not(.retro) #play{
+body:not(.retro) :is(#seasonPlay,#resultCard.winterResult #winterNext.primary,#seasonReward.primary),body.holiday:not(.retro) #play{
   color:#fff9e6;background:linear-gradient(#fd5671,#cf1947);border-color:#ffb4a1;
   box-shadow:inset 0 2px #ffffff45,0 .22rem #8c0d35;text-shadow:0 1px 2px #8c0d35}
 body:not(.retro) #resultCard.winterResult #summary{color:#ffe491}
@@ -1042,7 +1045,7 @@ body:not(.retro) #resultCard.winterResult #summary{color:#ffe491}
   linear-gradient(var(--lit),var(--lit)) center bottom/5px 70% no-repeat,
   linear-gradient(var(--ink),var(--ink));
   clip-path:polygon(5% 30%,21% 30%,21% 10%,39% 10%,39% 20%,60% 20%,60% 10%,78% 10%,78% 30%,95% 30%,95% 48%,88% 48%,88% 100%,12% 100%,12% 48%,5% 48%)}
-.retro #winter b{display:none}
+.retro #giftLabel{color:var(--ink);border-color:currentColor;background:var(--panel);border-radius:0}
 .retro *,.retro *::before,.retro *::after{animation:none!important;transition:none!important}
 .retro #overlay,.retro dialog::backdrop{backdrop-filter:none}
 @media(orientation:landscape) and (max-height:510px){
@@ -1052,7 +1055,7 @@ body:not(.retro) #resultCard.winterResult #summary{color:#ffe491}
   #holidayPanel [role=switch]{grid-column:1;align-self:start;font-size:.92em}
   #seasonQuest{grid-column:2;grid-row:2/5}
   #snowMix{grid-column:1;font-size:.83em;align-self:start;padding:0}
-  .retro #holidayPanel{display:block;width:min(96vw,38rem)}
+  .retro #holidayPanel[open]{display:block;width:min(96vw,38rem)}
   #seasonHead{margin:0 0 .25em}
   #parcels button{height:32px}
   #seasonDetail{margin:0}
@@ -1061,8 +1064,8 @@ body:not(.retro) #resultCard.winterResult #summary{color:#ffe491}
   #seasonPlay{margin:.12em 0;font-size:1em}
 }
 /* Small non-interactive caps stay above labels and away from the hit area. */
-.holiday :is(#tools button,#modes button,#theme button,#play,#resume,#next,#winterNext,#seasonPlay){position:relative}
-.holiday :is(#studioOpen,#tools button,#modes button,#play,#resume,#next,#winterNext,#seasonPlay,#journey .tile)::before{
+.holiday :is(#tools button,#modes button,#theme button,#play,#resume,#next,#winterNext.primary,#seasonReward.primary,#seasonPlay){position:relative}
+.holiday :is(#studioOpen,#tools button,#modes button,#play,#resume,#next,#winterNext.primary,#seasonReward.primary,#seasonPlay,#journey .tile)::before{
   content:'';pointer-events:none;position:absolute;inset:-.34rem 4% auto;height:clamp(8px,.86rem,16px);
   background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 18' preserveAspectRatio='none'><path fill='%23bddff3' d='M1 12Q8 2 25 6Q42 -2 70 5Q83 0 101 5Q136 1 139 12Q125 16 111 13Q106 21 99 14Q80 13 70 15Q48 12 30 14Q26 20 21 14Q5 16 1 12'/><path fill='white' d='M1 11Q9 1 25 5Q42 -3 70 4Q83 0 101 4Q135 -1 139 11Q119 9 107 12Q82 8 68 12Q30 9 24 12Q4 14 1 11'/></svg>") center/100% 100% no-repeat;
   filter:drop-shadow(0 1px 1px #0454845e);z-index:2}
@@ -1081,4 +1084,80 @@ body.holiday:not(.retro) .choose #play.primary:not(:disabled){color:#fff9e6;text
     <path d='M29 9Q29 2 35 1L35 6L42 6Q39 12 31 12Z' fill='%2320b891' stroke-width='1.5'/>\
     <circle cx='32' cy='10' r='3' fill='%23ff3655'/><circle cx='22' cy='22' r='2.1' fill='white' stroke-width='1.6'/></svg>") 22 22,crosshair;
   }
+}
+
+/* Keep the goal and its rules in the same tap target. */
+#tour #target,body:not(.retro) #tour #target{font-size:max(11px,.88rem);min-height:max(36px,2.4rem);line-height:1.13}
+#starGuide{color:var(--ink);margin-left:.5em;white-space:nowrap}
+body:not(.retro) #starGuide{color:#ffdc8a}
+#tour #objective{font-size:max(11px,.94rem);text-align:left}
+.retro #tour #objective{font-size:max(11px,.85rem)}
+@media(max-height:600px) and (orientation:portrait){
+  #menu.map .choose{padding-block:.47rem .6rem}
+  #menu.map #journey{min-height:80px}
+}
+@media (max-width:530px) and (orientation:landscape){
+  #tour #target{display:grid;grid-template-columns:1fr auto auto;gap:.12em .25em}
+  #target #objective{grid-row:span 2}
+  #target #starGuide{grid-column:2/4;margin:0}
+  #target .spacer,#target .next{display:none}
+}
+#soundPanel #snowMusic{width:100%;min-height:36px;font-size:max(14px,1rem)}
+#snowAudio label{display:flex;align-items:center;gap:.55rem;margin-top:.4rem}
+#snowRange{flex:1;min-width:0}
+#snowPercent{min-width:3em}
+
+@media (max-width:365px), (max-height:690px) and (max-width:450px), (max-width:700px) and (orientation:landscape){
+  #giftLabel{border-radius:.7em;padding:.2em .45em}
+  #giftLabel span{display:block;font-size:0}
+}
+@media (max-height:405px) and (orientation:landscape) and (max-width:700px){
+  #leftTools{gap:4px}
+  body:not(.retro) #winter:not(.seen){margin-right:72px}
+  body:not(.retro) #giftLabel{top:50%;left:100%;transform:translateY(-50%)}
+  #leftTools #studioOpen{padding-inline:.4em;font-size:11px}
+  .retro #tour #target{margin:.35rem 0}
+}
+
+#newRewards{margin:.75rem 0;padding:.65rem .95rem;border-radius:var(--button);background:var(--track)}
+#newRewards h3{margin-bottom:.4rem;font-size:max(14px,1rem)}
+#newRewards div{display:flex;align-items:center;justify-content:space-between;gap:.45rem;padding:.24em 0;
+  color:var(--sub);font-size:max(12px,.88rem);border-top:1px solid var(--line)}
+#newRewards b{color:var(--ink);text-align:right}
+#diamondResult{display:inline-block;background:var(--track);border-radius:var(--button);padding:.44em .76em;
+  font-size:max(13px,1.08rem);margin-bottom:.6em;line-height:1.2}
+body:not(.retro) #diamondResult{background:#ffdf89;color:#462960;box-shadow:inset 0 2px 0 #fff0c8,0 3px 0 #b36235}
+#resultCard #equipPrize{display:flex;gap:.4em;padding-block:.15rem;line-height:1.15;align-items:center;justify-content:center;height:auto;min-height:max(2.6rem,36px)}
+#equipPrize canvas{width:max(32px,2.4rem);height:max(32px,2.4rem)}
+#resultCard #equipPrize:disabled{opacity:.86}
+#treeCard{display:block;width:min(100%,36dvh,21rem);height:auto;margin:0 auto}
+#treeCard:not([hidden])~.targets{display:none}
+#seasonReward{min-height:40px;height:auto;margin:.45rem 0;padding:.7rem;font-size:1.05rem}
+#seasonReward.primary{order:-1}
+#resultActions .actions:has(#back[hidden]) #retry{width:100%}
+#resultActions:has(#seasonReward.primary:not([hidden])){display:flex;flex-direction:column}
+#resultActions #winterNext.secondary{font-size:1rem;height:2.55rem}
+@media (max-height:580px) and (orientation:landscape){
+  #treeCard{width:min(100%,44dvh)}
+  #diamondResult{font-size:max(12px,.95rem);padding:.35rem .5rem}
+  #resultActions #next{letter-spacing:0}
+}
+
+#resultCard #resultActions #next.twoRoutes{font-size:max(12px,1.08rem);text-transform:none;letter-spacing:0;line-height:1.12}
+@media (max-width:480px){
+  #stats.sideQuest{display:grid;grid-template-columns:auto auto;justify-content:space-evenly;justify-items:center;gap:0 .4em;align-content:center;line-height:1.15}
+  #stats.sideQuest #mission{grid-column:1/-1;grid-row:1;font-size:1em}
+  #stats.sideQuest :is(#number,#earned){font-size:max(10px,.84em);text-align:center}
+}
+@media (max-height:380px) and (orientation:landscape){
+  .retro #tour #target{margin:.22rem 0}
+  .retro #menu .choose{padding-block:.38rem .55rem}
+  #menu #backdropName{font-size:11px}
+  #menu #modes button,#menu #theme button{font-size:10px}
+  #menu .progress :is(#access,#total),#menu #worldNum{font-size:9px}
+}
+
+@media (min-width:500px) and (max-height:510px) and (orientation:landscape){
+  #arena #accuracy,#arena #quest{font-size:12px}
+  .retro #arena :is(#stats,#status){font-size:13px}
 }

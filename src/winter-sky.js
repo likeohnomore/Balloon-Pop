@@ -208,44 +208,7 @@ BalloonPop.WinterSky=(()=>{
       }
       circle(c,0,0,14,red);sparkle(c,0,0,11,light);
     });
-    function tree(){
-      rect(-14,-49,28,50,f('#813946',1));
-      for(let j=0;j<4;j++)at(0,-j*44-4,1-j*.15,()=>{
-        path(c,'M0 -129Q-40 -58 -96 -29Q-88 -10 -54 -14Q-39 3 -12 -10Q10 10 35 -9Q81 -6 96 -29Q51 -50 0 -129Z',
-          gradient(c,-124,0,f('#34c8ac',3),f('#078174',2),f('#004459',0)),pine,3);
-        path(c,'M-83 -37Q-34 -55 0 -120Q33 -58 84 -37Q69 -25 44 -36Q32 -17 13 -25Q-4 -14 -29 -29Q-48 -19 -61 -33Z',shade);
-        path(c,'M-83 -37Q-34 -62 0 -122Q29 -64 84 -37Q66 -34 48 -46Q28 -31 10 -41Q-5 -25 -29 -40Q-46 -30 -59 -42Z',snow);
-        path(c,'M-68 -49Q0 -7 68 -49',null,light,2.4);
-        for(let a=-2;a<=2;a++){
-          const x=a*29,y=-27-4*a*a;
-          const color=f(['#ff4972','#ffe052','#73ffe2','#fa6687','#ffdc4c'][(a+2+j)%5],a%2?5:3);
-          if(tier===3&&!retro)halo(c,x,y,19,color);
-          circle(c,x,y,4,tier===3?light:color);
-          if(j<3&&(a+j)%2===0&&Math.abs(a)<2&&tier>0){
-            circle(c,x,y+11,8,ink);circle(c,x,y+10,7,tier===1?light:color);
-            circle(c,x-2,y+7,2,snow);
-          }
-        }
-        if(tier>=2){
-          const x=[-37,32,-24,14][j],y=j===3?-68:-51;
-          circle(c,x,y,9,pine);
-          circle(c,x,y,8,f('#54aeef',2));
-          sparkle(c,x,y,7,snow);
-        }
-      });
-      if(!retro)halo(c,0,-214,tier===3?68:32,'#ffd74d');
-      path(c,'M0 -238L7 -221L26 -220L11 -207L16 -190L0 -200L-16 -190L-11 -207L-26 -220L-7 -221Z',
-        tier===3?light:f('#ffb737',4),f('#fffdd3',5),3);
-      if(tier===3)sparkle(c,0,-214,13,snow);
-      for(const [x,y,k,col] of [[-75,-8,.9,'#ff4460'],[46,-2,1.1,'#da3566'],[78,1,.74,'#09bead']]){
-        at(x,y,k,()=>{
-          rect(-20,-24,42,30,f(col,1));rect(-20,-24,42,8,f('#81114a50',0));
-          rect(-23,-29,48,9,f(col,2));rect(-3,-29,9,35,light);
-          if(!retro){rect(-23,-29,48,2,'#fffa');rect(14,-20,8,26,'#2b114133');}
-          path(c,'M0 -29C-32 -32 -12 -53 0 -29C8 -53 32 -32 0 -29',null,light,4);
-        });
-      }
-    }
+    const tree=()=>drawTree(c,f,retro,tier);
     if(hero){
       const {x,bottom,size}=hero;
       if(!retro)halo(c,x,bottom-size*.45,size*.7,'#3accca');
@@ -253,6 +216,80 @@ BalloonPop.WinterSky=(()=>{
       at(x,bottom,size/250,tree);
     }else at(w*.133,h*.93,Math.min(w/390,h/610),tree);
     c.restore();
+  }
+  function drawTree(c,f,retro,tier,lights=5){
+    const rect=(x,y,w,h,fill)=>{c.fillStyle=fill;c.fillRect(x,y,w,h)};
+    const snow=f('#e6faff',5),shade=f('#85badf',3),pine=f('#0d4969',1);
+    const light=f('#ffe68f',5),ink=f('#152955',0);
+    function at(x,y,k,draw){
+      c.save();c.translate(x,y);c.scale(k,k);draw();c.restore();
+    }
+    rect(-14,-49,28,50,f('#813946',1));
+    for(let j=0;j<4;j++)at(0,-j*44-4,1-j*.15,()=>{
+      path(c,'M0 -129Q-40 -58 -96 -29Q-88 -10 -54 -14Q-39 3 -12 -10Q10 10 35 -9Q81 -6 96 -29Q51 -50 0 -129Z',
+        gradient(c,-124,0,f('#34c8ac',3),f('#078174',2),f('#004459',0)),pine,3);
+      path(c,'M-83 -37Q-34 -55 0 -120Q33 -58 84 -37Q69 -25 44 -36Q32 -17 13 -25Q-4 -14 -29 -29Q-48 -19 -61 -33Z',shade);
+      path(c,'M-83 -37Q-34 -62 0 -122Q29 -64 84 -37Q66 -34 48 -46Q28 -31 10 -41Q-5 -25 -29 -40Q-46 -30 -59 -42Z',snow);
+      path(c,'M-68 -49Q0 -7 68 -49',null,light,2.4);
+      for(let a=-2;a<=2;a++){
+        const x=a*29,y=-27-4*a*a;
+        const color=f(['#ff4972','#ffe052','#73ffe2','#fa6687','#ffdc4c'][(a+2+j)%5],a%2?5:3);
+        const lit=tier===3&&j<lights;
+        if(lit&&!retro)halo(c,x,y,22,color);
+        circle(c,x,y,lit?5:4,lit?light:color);
+        if(lit&&!retro)sparkle(c,x,y,8,snow);
+        if(j<3&&(a+j)%2===0&&Math.abs(a)<2&&tier>0){
+          circle(c,x,y+11,8,ink);circle(c,x,y+10,7,tier===1?light:color);
+          circle(c,x-2,y+7,2,snow);
+        }
+      }
+      if(tier>=2){
+        const x=[-37,32,-24,14][j],y=j===3?-68:-51;
+        circle(c,x,y,9,pine);
+        circle(c,x,y,8,f('#54aeef',2));
+        sparkle(c,x,y,7,snow);
+      }
+    });
+    const star=tier===3&&lights>4;
+    if(!retro)halo(c,0,-214,star?68:32,'#ffd74d');
+    path(c,'M0 -238L7 -221L26 -220L11 -207L16 -190L0 -200L-16 -190L-11 -207L-26 -220L-7 -221Z',
+      star?light:f('#ffb737',4),f('#fffdd3',5),3);
+    if(star)sparkle(c,0,-214,13,snow);
+    for(const [x,y,k,col] of [[-75,-8,.9,'#ff4460'],[46,-2,1.1,'#da3566'],[78,1,.74,'#09bead']]){
+      at(x,y,k,()=>{
+        rect(-20,-24,42,30,f(col,1));rect(-20,-24,42,8,f('#81114a50',0));
+        rect(-23,-29,48,9,f(col,2));rect(-3,-29,9,35,light);
+        if(!retro){rect(-23,-29,48,2,'#fffa');rect(14,-20,8,26,'#2b114133');}
+        path(c,'M0 -29C-32 -32 -12 -53 0 -29C8 -53 32 -32 0 -29',null,light,4);
+      });
+    }
+  }
+  // Light one garland at a time, then leave the completed postcard on screen.
+  function postcard(canvas,retro){
+    const f=(color,i)=>retro?['#613c12','#945715','#cd821e','#efad32','#ffce58','#ffe993'][i]:color;
+    const c=canvas.getContext('2d');
+    const start=performance.now();
+    let previous=-1;
+    function frame(now){
+      if(!canvas.getClientRects().length)return;
+      const lights=BalloonPop.Art.reduced?5:Math.min(5,Math.floor((now-start)/190));
+      if(lights<5)requestAnimationFrame(frame);
+      if(previous===lights)return;
+      previous=lights;
+      c.setTransform(2,0,0,2,380,504);
+      c.clearRect(-190,-252,380,270);
+      if(!retro)halo(c,0,-91,145,'#147ba1');
+      for(let i=1;i<=38;i++){
+        const x=frac(i*.618)*348-174,y=frac(i*.419)*206-222;
+        if(Math.abs(x)<105+y*.35)continue;
+        if(i%3)circle(c,x,y,1+i%2,f('#d7f8ff',1));
+        else sparkle(c,x,y,lights>3?7:4,f('#fff6c1',0));
+      }
+      c.beginPath();c.ellipse(0,0,126,11,0,0,Math.PI*2);c.fillStyle=f('#c2edff',4);c.fill();
+      c.beginPath();c.ellipse(0,-2,111,8,0,0,Math.PI*2);c.fillStyle=f('#f2ffff',5);c.fill();
+      drawTree(c,f,retro,3,lights);
+    }
+    frame(start);
   }
   function snow(c,{w,h,clock,menu,retro,color,winter}){
     if(winter.hero&&winter.tier===3&&!retro){
@@ -280,7 +317,7 @@ BalloonPop.WinterSky=(()=>{
     if(state.wait>0){
       state.wait-=dt;
       if(state.wait>0)return;
-      winter.onFly();
+      winter.onFly?.();
     }
     state.age+=dt;
     const p=state.age/9;
@@ -325,5 +362,5 @@ BalloonPop.WinterSky=(()=>{
     }
     c.restore();
   }
-  return {paint,snow,flight};
+  return {paint,snow,flight,postcard};
 })();

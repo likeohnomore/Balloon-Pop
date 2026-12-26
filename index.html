@@ -82,7 +82,7 @@
         <rect x="4" y="17" width="48" height="14" rx="4" fill="#ff5364" stroke="#572346" stroke-width="3"/>
         <path fill="#ffcf4f" d="M22 18H34V50H22Z"/><path fill="#fff394" d="M22 18H34V30H22Z"/>
         <path fill="none" stroke="#ffb59d" stroke-width="2" d="M9 21H19M36 21H46M11 37V45"/>
-      </svg><b aria-hidden="true">!</b>
+      </svg><span id="giftLabel" aria-hidden="true"></span>
     </button>
   </div>
   <dialog id="holidayPanel" class="panel dialog" aria-labelledby="holidayTitle">
@@ -108,6 +108,11 @@
   <dialog class="panel dialog" id="measure" aria-labelledby="measureTitle"></dialog>
   <dialog class="panel dialog" id="soundPanel" aria-labelledby="soundHeading">
     <header><h2 id="soundHeading"></h2><button class="round" id="soundExit" data-title="close" data-icon="close"></button></header>
+    <fieldset id="snowAudio" hidden>
+      <legend id="snowTitle"></legend>
+      <button id="snowMusic" aria-pressed="true"></button>
+      <label><span id="snowVolume"></span><input id="snowRange" type="range" min="0" max="100" step="5"><output for="snowRange" id="snowPercent"></output></label>
+    </fieldset>
     <p id="soundHint"></p>
     <fieldset><legend id="trackTitle"></legend><div id="tracks"></div></fieldset>
     <fieldset id="feedbackPanel"><legend id="feedbackTitle"></legend>
@@ -131,6 +136,7 @@
   <dialog id="studio" class="panel dialog" aria-labelledby="studioTitle">
     <header><h2 id="studioTitle"></h2><button id="studioClose" class="round">×</button></header>
     <nav id="tabs"></nav>
+    <section id="newRewards" hidden></section>
     <div id="bench"><canvas id="sampleSky"></canvas><canvas id="sampleFx"></canvas><canvas id="sampleBall"></canvas></div>
     <p id="caption"></p>
     <div id="choicesGrid"></div>
@@ -172,7 +178,7 @@
       <div id="levels"></div>
       <button id="target" data-title="goals">
         <span id="objective"></span><span class="spacer"></span>
-        <i data-icon="time"></i><span id="length"></span><i data-icon="next"></i>
+        <i data-icon="time"></i><span id="length"></span><strong id="starGuide"></strong><i data-icon="next"></i>
       </button>
       </div>
       <div id="marathon" hidden>
@@ -213,7 +219,6 @@
         <span id="number"></span>
         <b id="mission"></b>
         <span id="earned"></span>
-        <span id="rush" data-text="finale" hidden></span>
       </div>
       <div id="status">
         <span id="hearts"></span>
@@ -224,7 +229,7 @@
       <div id="quest" hidden><span id="questText"></span><progress id="questBar"></progress></div>
       <div id="accuracy" hidden><span id="errors"></span><span id="closing"></span></div>
     </div>
-    <div id="notices"><span id="sceneName" hidden></span><span id="notice" hidden></span><span id="slow" hidden></span></div>
+    <div id="notices"><span id="rush" hidden></span><span id="sceneName" hidden></span><span id="notice" hidden></span><span id="slow" hidden></span></div>
     <canvas id="field" tabindex="-1"></canvas>
     <button id="quietPause" hidden data-title="pause" data-icon="pause"></button>
     <canvas id="rewardFx" aria-hidden="true" hidden></canvas>
@@ -267,12 +272,15 @@
         <h3 id="resultLevel"></h3>
         <h2 id="resultTitle" tabindex="-1"></h2>
         <div id="resultStars"></div>
+        <div id="diamondResult" hidden></div>
+        <canvas id="treeCard" width="760" height="540" hidden aria-hidden="true"></canvas>
         <div id="resultScore"></div>
         <p id="summary"></p>
         <div class="targets"></div>
       </div>
       <div id="resultActions">
         <button id="winterNext" class="primary" hidden></button>
+        <button id="seasonReward" class="secondary" hidden></button>
         <button id="rewards"></button>
         <button id="equipPrize" class="secondary" hidden></button>
         <button id="worldRoute" class="secondary" hidden></button>

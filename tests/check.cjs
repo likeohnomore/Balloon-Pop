@@ -1,4 +1,4 @@
-// Запуск из Rev_12_05_02 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_12_05_03 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');

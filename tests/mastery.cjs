@@ -76,7 +76,7 @@ async function gallery(p){
     for(let i=0;i<3;i++){g.balls=[g.ball('normal',200,300)];g.input(200,300)}});
   assert.equal(await p.evaluate(()=>current.challenge),null);
   await p.evaluate(()=>current.time=.08);assert.equal(await result(),5);
-  await shot('unlock');assert.match(await p.locator('#summary').textContent(),/◆/);
+  await shot('unlock');assert.match(await p.locator('#diamondResult').textContent(),/◆/);
   await go('#retry');
   assert.equal(await p.evaluate(()=>current.challenge.now),0);
   await p.evaluate(()=>{const g=current;g.balls=[g.ball('normal',200,300)];g.input(200,300)});
