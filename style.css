@@ -1188,3 +1188,69 @@ body:not(.retro) #diamondResult{background:#ffdf89;color:#462960;box-shadow:inse
   #app:has(#menu.zen) #winter:not(.seen){margin-right:0}
   #app:has(#menu.zen) #giftLabel{top:100%;left:0;transform:none}
 }
+
+/* Campaign feedback. A pass or a miss is also identified by a symbol in Retro. */
+.ratingChecks{display:grid;grid-template-columns:auto 1fr 1fr 1.15fr;align-items:center;
+  gap:.25em;padding:.55em .42em;margin:.55em auto .15em;background:var(--track);border-radius:var(--button);
+  font-size:clamp(11px,.83rem,16px);font-variant-numeric:tabular-nums;line-height:1.28}
+.ratingChecks strong{font-size:1.02em;color:var(--deep);padding:0 .24em;white-space:nowrap}
+.ratingChecks span{color:var(--sub)}
+.ratingChecks b{display:block;color:var(--ink);font-size:1.06em;white-space:nowrap}
+body:not(.retro) .ratingChecks .met b{color:#97f9db}
+body:not(.retro) .ratingChecks .short b{color:#ffb6a6}
+#resultCard .resultAccuracy{font-size:max(11px,.82rem);text-wrap:balance}
+#accuracy{gap:.42em}
+#closing{text-align:right}
+#errors{white-space:nowrap}
+#questText{text-align:center}
+.tryMove{color:var(--deep);margin:.55rem auto 0;border:1px solid var(--line);border-radius:var(--button);
+  background:var(--track);width:100%;min-height:36px;font-size:max(12px,.94rem);padding:.35rem .5rem}
+#tryHelp{margin:.16rem 0 .65rem}
+#lesson{position:fixed;inset:0;margin:auto;max-width:94vw;background:var(--panel);color:var(--ink);
+  padding:clamp(12px,1.3rem,24px);text-align:center;max-height:94dvh}
+#lesson::backdrop{background:#161331c7;backdrop-filter:blur(4px)}
+#lesson h2{margin-top:.4em;font-size:max(18px,1.5rem)}
+#lesson h3{font-size:max(11px,.78rem)}
+#lessonBalloons{display:flex;gap:.45rem;margin-top:.85rem}
+#lessonBalloons button{flex:1;display:grid;place-items:center;gap:0;align-content:center;
+  background:var(--track);border:1px solid var(--line);border-radius:var(--button);padding:.4rem 0;
+  min-height:clamp(74px,14vh,130px);min-width:0;font-size:max(.94rem,12px);color:var(--ink)}
+#lessonBalloons canvas{width:clamp(56px,9vh,85px);height:clamp(56px,9vh,85px)}
+#lessonBalloons canvas[hidden]+span{font-size:2em;color:var(--deep)}
+#lessonText{font-size:max(13px,1rem);min-height:3.3em;line-height:1.25;color:var(--ink);text-wrap:balance;margin:.72rem 0 .1rem}
+#lesson .actions button{margin-top:.4rem;min-height:40px;font-size:max(13px,1rem)}
+@media(max-height:380px) and (orientation:landscape){
+  #lesson{width:min(440px,92vw)}
+  #lessonText{min-height:2.55em}
+  #lessonBalloons{margin-top:.45rem}
+  #resultCard .ratingChecks{padding:.32em .16em;gap:.22em}
+  #resultCard #resultActions{gap:5px}
+  #resultCard #resultInfo .targets{margin-top:.4rem}
+}
+@media(max-width:370px),(max-width:680px) and (orientation:landscape){
+  #resultCard .ratingChecks{grid-template-columns:auto auto auto}
+  #resultCard .ratingChecks strong{grid-column:1/-1}
+  #resultCard .ratingChecks b{font-size:1em}
+}
+
+/* Keep room for the lesson, newly unlocked rewards and both routes at once. */
+@media(min-width:720px) and (min-height:581px) and (min-aspect-ratio:6/5){
+  #resultCard:has(.ratingChecks){
+    display:grid;grid-template-columns:1.12fr 1fr;align-items:center;
+    width:min(940px,100%);gap:1.45rem;padding:1.7rem;
+  }
+  #resultCard:has(.ratingChecks) :is(#resultInfo,#resultActions){min-width:0}
+  #resultCard:has(.ratingChecks) #resultActions{display:flex;flex-direction:column;gap:.8rem}
+  #resultCard:has(.ratingChecks) #resultActions button{margin:0;min-height:42px}
+  #resultCard:has(.ratingChecks) #resultActions #next{font-size:1.21rem}
+}
+@media(min-height:461px) and (max-height:730px) and (max-aspect-ratio:6/5){
+  #resultCard:has(.ratingChecks){padding-block:.8rem}
+  #resultCard:has(.ratingChecks) #resultStars{margin:.35rem 0;font-size:1.8rem}
+  #resultCard:has(.ratingChecks) #summary{margin:.35rem 0}
+  #resultCard:has(.ratingChecks) .targets{margin:.4rem 0 0;padding-block:.42rem}
+  #resultCard .ratingChecks{margin-top:.35em;padding-block:.25em}
+  #resultCard:has(.ratingChecks) #resultActions{display:flex;flex-direction:column;gap:max(6px,.55rem);margin-top:.6rem}
+  #resultCard:has(.ratingChecks) #resultActions button{margin:0}
+  #resultCard:has(.ratingChecks) #rewards.unlocked small{display:none}
+}

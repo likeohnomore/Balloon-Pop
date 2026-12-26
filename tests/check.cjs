@@ -1,4 +1,4 @@
-// Запуск из Rev_12_05_04 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_12_05_05 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
@@ -1097,6 +1097,54 @@ test('Бонусы за очки и шары учитывают цепь, фин
     g.startChallenge(5);
     g.score=9000;put(g,'gold',160);g.pop(0);assert.equal(g.challenge,null);
   }
+});
+test('Обычные цели на десяти уровнях считаются парами. Первая потеря всегда исключает 5 звёзд',()=>{
+  const pairs=['1.1','1.2','1.5','2.3','2.5','3.1','3.5','4.4','4.5','5.5'];
+  for(const [i,l] of levels.entries()){
+    const g=make(i),pair=pairs.includes(l.id);
+    assert.equal(g.pairedLosses,pair,l.id);
+    g.time=0;g.closingHits=g.closingNeed;g.score=l.goals[4];
+    if(l.task in g.counters)g.counters[l.task]=g.score;
+    for(let lost=0;lost<=8;lost++)for(let taps=0;taps<=4;taps++){
+      g.bombHits=Math.floor(taps/2);g.emptyHits=taps-g.bombHits;g.lostTargets=lost;
+      const failures=taps+(pair?Math.ceil(lost/2):lost);
+      assert.equal(g.mistakes,failures);
+      assert.equal(g.rating,failures===0?5:failures<=3?4:3,l.id);
+      g.closingHits--;assert.equal(g.rating,3);g.closingHits++;
+    }
+  }
+});
+test('Пауза сохраняет сырые потери, вторая половина пары учитывается после перезапуска',()=>{
+  const g=make();g.time=8;g.score=2400;g.closingHits=3;
+  for(let n=0;n<5;n++)g.balls.push(g.ball('normal',150,-120));
+  g.step(1/120);assert.equal(g.lostTargets,5);assert.equal(g.lossErrors,3);
+  const resumed=Round.restore(JSON.parse(JSON.stringify(g.snapshot())),()=>true,()=>{});
+  assert.equal(resumed.lostTargets,5);assert.equal(resumed.starLimit,4);
+  resumed.balls.push(resumed.ball('normal',150,-120));resumed.step(1/120);
+  assert.equal(resumed.lostTargets,6);assert.equal(resumed.starLimit,4);
+  resumed.time=0;assert.equal(resumed.rating,4);
+  resumed.emptyHits=1;assert.equal(resumed.rating,3);
+  assert.ok(!endless(1).pairedLosses);
+});
+test('При перекрытии видимая цель выше черепа независимо от порядка появления',()=>{
+  for(const reverse of [false,true])for(const type of ['normal','ice','gold','neon','frozen','heart']){
+    const g=make(15),target=put(g,type,150),skull=put(g,'bomb',172);
+    if(reverse)g.balls.reverse();
+    assert.ok(g.layer(target)>g.layer(skull));
+    g.input(150,320);
+    if(type==='frozen'){
+      assert.equal(target.shell,false);assert.equal(g.counters.pops,0);g.input(150,320);
+    }
+    assert.equal(g.counters.pops,1);assert.equal(g.lives,3+Number(type==='heart'));
+    assert.equal(g.bombHits,0);assert.equal(g.balls[0],skull);
+    g.input(172,320);assert.equal(g.bombHits,1);
+  }
+  const g=make();put(g,'normal',150);put(g,'bomb',172);
+  g.input(187,320);assert.equal(g.bombHits,1,'exposed skull beats touch margin');
+  const star=make(2);put(star,'gold',150);put(star,'bomb',150);star.input(150,320);
+  assert.equal(star.value,1);assert.equal(star.mistakes,0);
+  const wave=endless(1);put(wave,'normal',150);put(wave,'bomb',150);
+  wave.input(150,320);assert.equal(wave.bombHits,1);
 });
 test('Оценка на финише зависит от задания, числа ошибок и активности в последние 9 секунд',()=>{
   for(let i=0;i<25;i++){

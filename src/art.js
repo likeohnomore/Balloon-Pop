@@ -739,13 +739,14 @@ BalloonPop.Art = (() => {
         if(!retro&&b.type!=='normal')BalloonPop.Special.impact(c,b,age,false);
       }
       if(!retro)for(const b of g.balls)trail(c,b,false,g.combo>=20);
-      for(const b of g.balls)if(!g.front(b)){
+      for(const b of g.balls)if(g.layer(b)===0)drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);
+      for(const b of g.balls)if(g.layer(b)===1){
         if(g.precision&&b.type==='normal')c.globalAlpha=.48;
         if(g.balls.length>=24&&(b.type==='normal'||b.type==='gold'))still(c,b,retro,this.skin,true);
         else drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);
         c.globalAlpha=1;
       }
-      for (const b of g.balls) if(g.front(b))drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);
+      for (const b of g.balls) if(g.layer(b)===2)drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);
       for(const w of g.waves)if(w.delay>0&&w.ghost)ripple(c,w,retro,this.skin);
       towers(c,g,retro,this.snow);
       if(g.wind){
@@ -801,10 +802,10 @@ BalloonPop.Art = (() => {
       c.restore();
     }
   }
-  function sample(canvas, type, retro, skin=0, dangerTone=0, radius) {
+  function sample(canvas, type, retro, skin=0, dangerTone=0, radius, shell=type==='frozen') {
     const {c,w,h} = context(canvas);
     const r = Math.min(w,h)*(radius??(type==='pulse' ? .34:.39));
-    drawBall(c,{type,x:w/2,y:h*.45,r,phase:0,shell:type==='frozen',dangerTone,
+    drawBall(c,{type,x:w/2,y:h*.45,r,phase:0,shell,dangerTone,
       color:BalloonPop.Round.powers[type]||{heart:'#ee2265',normal:'#ff436e',bomb:'#303754',gold:'#ffbd15',ice:'#65eaff',neon:'#ff4cc2',frozen:'#5395fb',pulse:'#713bff'}[type]},retro,false,0,skin);
   }
   return {preview,decor,logo,Field,sample,circle,path,gradient,cloud,sparkle,context,reduced};

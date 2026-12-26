@@ -24,7 +24,7 @@ BalloonPop.language = (() => {
       frozen:['В броне','Разбейте шары в броне · {n}'],neon:['Неон','Лопните неоновые шары · {n}']
     },
     features:['Нажмите на цветной шар. Берегитесь черепов!','Стрелки показывают направление порыва ветра.','Нажимайте на видимую часть шара у крыши.','По щиту нажмите дважды. Фиолетовый взрыв лопнет всю группу.','Неоновые шары с ромбом дают 30 очков.'],
-    hints:{gust:'Шары засчитываются, пока видны стрелки ветра.',slowPop:'Шар со снежинкой замедляет остальные на 3,5 секунды.',survive:'Сохраните хотя бы одну жизнь до конца раунда.',frozen:'Два нажатия по щиту или фиолетовый взрыв рядом с группой.',gold:'Ловите только ★. Промах сбросит серию, череп отнимет жизнь.',chain:'Одно нажатие даёт один шаг серии. Можно пропускать шары.'},
+    hints:{gust:'Шары засчитываются, пока видны стрелки ветра.',slowPop:'Шар со снежинкой замедляет остальные на 3,5 секунды.',survive:'Сохраните хотя бы одну жизнь до конца раунда.',frozen:'Первое касание снимает броню, второе лопает шар. Взрыв рядом разбивает сразу несколько щитов.',gold:'Ловите только ★. Промах сбросит серию, череп отнимет жизнь.',chain:'Каскад даёт один шаг серии. Пропускайте опасные шары. Промах или череп обрывает серию.'},
     level:'Уровень', soundOn:'Включить звук', soundOff:'Выключить звук',
     help:'Как играть', theme:'Графика',
     modern:'Мультяшная', retro:'Ретро', play:'Играть', resume:'Продолжить', pause:'Пауза',
@@ -66,7 +66,7 @@ BalloonPop.language = (() => {
       frozen:['Armor','Break {n} armored balloons'],neon:['Neon','Pop {n} neon balloons']
     },
     features:['Tap a coloured balloon. Avoid skulls!','Arrows show the direction of the wind.','Tap the visible part above the roof.','Tap a shield twice or use a purple blast to pop a group.','Neon balloons with diamonds are worth 30 points.'],
-    hints:{gust:'Only pops while wind arrows appear count.',slowPop:'Pop a snowflake, then other balloons within 3.5 s.',survive:'Keep at least one life until time runs out.',frozen:'Tap the shield twice or pop a purple blast near a group.',gold:'Only tap ★. A miss breaks your streak. Skulls cost a life.',chain:'One tap adds one hit. Letting balloons escape is fine.'},
+    hints:{gust:'Only pops while wind arrows appear count.',slowPop:'Pop a snowflake, then other balloons within 3.5 s.',survive:'Keep at least one life until time runs out.',frozen:'Tap to crack the armor, then tap again to pop. A nearby blast breaks several shields at once.',gold:'Only tap ★. A miss breaks your streak. Skulls cost a life.',chain:'A cascade adds one step. Skip risky balloons. A miss or skull breaks your streak.'},
     level:'Level', soundOn:'Turn sound on', soundOff:'Mute sound',
     help:'How to play', theme:'Graphics',
     modern:'Cartoon', retro:'Retro', play:'Play', resume:'Resume', pause:'Pause',

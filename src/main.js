@@ -759,6 +759,27 @@
       motion.enter($('journey'),step*14,0,260);
     }
   }
+  function lossLine(g){
+    const raw=local('Улетело целей ','Targets lost ')+g.lostTargets;
+    return g.pairedLosses?raw+' → '+g.lossErrors+local(' ош.',' err.'):raw;
+  }
+  function ratingDetails(g){
+    const limit=g.rating>=4?5:4,goal=g.config.goals[limit-1],allowed=limit===5?0:3;
+    // The survival check can zero the banked value. The score line still
+    // describes what was actually scored before the last life was lost.
+    const achieved=g.config.task==='survive'?g.score:g.value;
+    const cell=(label,actual,need,ok)=>'<span class="'+(ok?'met':'short')+'">'+label+
+      '<b>'+actual+(need?' / '+need:'')+(ok?' ✓':' ×')+'</b></span>';
+    // Keep every condition visible at the same time. In particular, a lost
+    // target must not hide an unfinished last-nine-seconds goal.
+    const checks='<div class="ratingChecks"><strong>'+local('Для ','For ')+limit+' ★</strong>'+
+      cell(local('Цель','Target'),achieved,goal,achieved>=goal)+
+      cell(allowed?local('Ошибки','Errors'):local('Без ошибок','No errors'),g.mistakes,allowed,g.mistakes<=allowed)+
+      cell(local('Хлопки · 9 с','Last 9 s pops'),Math.min(g.closingHits,g.closingNeed),g.closingNeed,g.closingHits>=g.closingNeed)+
+      '</div>';
+    return checks+'<small class="resultAccuracy">'+local('Промахи ','Misses ')+g.emptyHits+
+      ' · '+local('Черепа ','Skulls ')+g.bombHits+' · '+lossLine(g)+'</small>';
+  }
   function targets(id,i){
     const element=$(id+'Card').querySelector('.targets');
     element.hidden=!!round?.zen;
@@ -778,10 +799,8 @@
       element.innerHTML=id==='help'?'<div class="eventList">'+
         Flow.events.map((key,n)=>'<span><b>'+(n+1)*5+'</b> '+t.events[key]+'</span>').join('')+'</div>':
         boxes(stats)+
-        (g?.campaign&&g.ratingRules?'<small class="resultAccuracy">'+
-          local('Промахи','Misses')+' '+g.emptyHits+' · '+local('Черепа','Skulls')+' '+g.bombHits+' · '+
-          local('Улетело целей','Targets lost')+' '+g.lostTargets+'</small>':'')+
-        (!continuous&&!extra&&nextThreshold(g)&&g.lives?
+        (g?.campaign&&g.ratingRules?ratingDetails(g):'')+
+        (!continuous&&!extra&&(!g.ratingRules||g.rating<3)&&nextThreshold(g)&&g.lives?
           '<progress max="'+g.config.goals[g.earned]+'" value="'+g.value+'"></progress>':'');
       return;
     }
@@ -792,8 +811,8 @@
       const current=c?'◆ '+extraLabel(c.kind)+' · '+(c.best>=c.goal?'✓':c.now+' / '+c.goal):
         !g.ratingRules?local('Прежние правила','Previous rules'):
         t.missions[task][0]+' · '+g.value+(goal?' / '+goal:' ✓');
-      const note=!g.ratingRules?'':c&&c.best>=c.goal?t.keep:
-        local('Ошибки · ','Errors · ')+g.mistakes+'　'+finishLine(g);
+      const note=!g.ratingRules?'':local('Ошибки · ','Errors · ')+g.mistakes+
+        (g.pairedLosses?'　'+lossLine(g):'')+'<br>'+(c&&c.best>=c.goal?t.keep:finishLine(g));
       element.innerHTML='<div class="runStats">'+stats.map(([k,n])=>'<span>'+k+'<b>'+n+'</b></span>').join('')+
         '</div><div class="currentGoal">'+current+'</div><small>'+note+'</small>';
       return;
@@ -807,6 +826,63 @@
   }
   function drawBallGuide(){
     all('[data-ball]').forEach(el=>Art.sample(el,el.dataset.ball,retro(),retro()?0:field.skin));
+  }
+  function offerLesson(id,task){
+    const armor=task==='frozen';
+    show(id,armor||task==='chain');
+    $(id).textContent=armor?local('Попробовать разбить броню','Try breaking armor'):
+      local('Потренировать серию','Practice a streak');
+  }
+  // A tiny, untimed example uses real hits and cascades in an isolated round.
+  // It never replaces the live round, touches its RNG or writes any progress.
+  function lesson(){
+    const demo=new Round(selected,()=>{},()=>.34),armor=demo.config.task==='frozen';
+    const types=armor?['frozen','pulse','frozen']:['normal','bomb','normal'];
+    const box=$('lessonBalloons'),text=$('lessonText');
+    const balloons=types.map((type,i)=>demo.ball(type,100+i*100,300));
+    demo.balls=balloons.slice();
+    $('lessonMode').textContent=local('Пример · без таймера и наград','Practice · no timer or rewards');
+    $('lessonTitle').textContent=armor?local('Снимите броню','Break the armor'):local('Два хлопка подряд','Two pops in a row');
+    text.textContent=armor?local('Дважды нажмите на щит или взорвите шар в центре.','Tap a shield twice or set off the blast in the middle.'):
+      local('Лопните два шара. Пропустите бомбу между ними.','Pop both balloons. Skip the bomb between them.');
+    box.replaceChildren();
+    if(!$('lesson').open)$('lesson').showModal();
+    const buttons=balloons.map((b,i)=>{
+      const el=document.createElement('button');
+      el.innerHTML='<canvas aria-hidden="true"></canvas><span></span>';
+      el.onclick=()=>{
+        demo.input(b.x,b.y);
+        const done=armor?demo.value===2:demo.combo===2||!!demo.bombHits;
+        if(armor){
+          text.textContent=b.type==='pulse'?
+            local('Взрыв лопнул шары прямо в броне.','The blast popped the balloons through their armor.'):
+            demo.balls.includes(b)?local('Броня треснула. Нажмите на этот же шар ещё раз.','Armor cracked. Tap the same balloon again.'):
+            done?local('Готово! Взрыв тоже может разбить оба щита.','Well done! A blast can break both shields too.'):
+            local('Шар лопнул! Теперь попробуйте взрыв в центре.','One popped! Now try the blast in the middle.');
+        }else text.textContent=demo.bombHits?
+          local('Взрыв бомбы сбросил серию. Промах тоже её прервёт. Попробуйте снова.','A bomb resets the streak. A miss does too. Try again.'):
+          done?local('Серия из двух! Каскад от одного нажатия дал бы только один шаг.','Two in a row! A cascade from one tap adds just one step.'):
+          local('Один хлопок! Пропустите бомбу и лопните второй шар.','One pop! Skip the bomb and pop the other balloon.');
+        paint(done);
+        if(done)$('lessonReset').focus({preventScroll:true});
+        else if(el.disabled)buttons.find((e,n)=>!e.disabled&&types[n]!=='bomb')?.focus({preventScroll:true});
+      };
+      box.append(el);
+      return el;
+    });
+    function paint(done){
+      buttons.forEach((el,i)=>{
+        const b=balloons[i],hit=!demo.balls.includes(b),canvas=el.firstChild;
+        el.disabled=done||hit;
+        canvas.hidden=hit;
+        const label=b.type==='frozen'?(b.shell?local('Щит','Shield'):local('Ещё раз','Tap again')):
+          b.type==='normal'?local('Шар','Balloon'):t[b.type];
+        el.lastChild.textContent=hit?(b.type==='bomb'?'×':'✓'):label;
+        if(!hit)Art.sample(canvas,b.type,retro(),retro()?0:field.skin,0,.32,b.shell);
+      });
+    }
+    paint(false);
+    buttons[0].focus({preventScroll:true});
   }
   function guide(balls){
     show('helpBalls',balls);show('helpGoals',!balls);
@@ -825,10 +901,11 @@
     $('ballsTab').textContent=local('Шары','Balloons');
     $('method').textContent=continuous?t.runIntro:t.tapHelp;
     const task=config().task,starsOnly=!continuous&&task==='gold';
+    offerLesson('tryHelp',!continuous&&task);
     if(!continuous&&t.hints[task])$('method').textContent=hint(selected);
     $('feature').textContent=continuous?t.runHelp:starsOnly?
       local('Пропускайте обычные шары. Улетевшая звезда обрывает серию.','Skip regular balloons. An escaping star breaks your streak.'):
-      task==='chain'?local('Промах или череп обрывает серию. Каскад даёт очки за все шары.','Misses and skulls break your streak. Cascades score for every pop.'):t.streak;
+        task==='chain'?local('Промах или череп обрывает серию. Каскад даёт очки за все шары, но только один шаг серии.','A miss or skull breaks the streak. A cascade scores every pop and adds just one step.'):t.streak;
     $('tip').textContent=continuous?t.runTip:t.tip;
     const labels={normal:'+10',gold:'+50',ice:'+20 · '+t.effects.ice,
       frozen:'+25 · '+t.effects.frozen,neon:'+30',bomb:t.minus,
@@ -861,10 +938,17 @@
   }
   function ratingHelp(i){
     const need=levels[i].task==='gold'?1:3;
+    const pairs=levels[i].required.includes('normal');
     return '<b>'+local('4 ★ до 3 ошибок · 5 ★ без ошибок','4 ★ up to 3 errors · 5 ★ no errors')+'</b>'+
-      local('Ошибки — промах, череп или упущенная цель. ','Errors include misses, skulls and escaped targets. ')+targetRule(i)+
-      '.<br>'+local('Для 4–5 ★ наберите нужный результат и доживите до конца. За последние 9 с нужно ','For 4–5 ★ reach the target and survive. In the last 9 s make ')+
-      (need===1?local('1 попадание.','1 hit.'):local('3 попадания.','3 hits.'));
+      local('Промах или череп — одна ошибка. ','A miss or skull counts as one error. ')+
+      (pairs?local('Улетевшие обычные шары считаем парами. 1–2 шара дают одну ошибку, 3–4 дают две, 5–6 дают три. Для 5 ★ поймайте все обычные шары.',
+        'Lost regular balloons count in pairs. Losing 1–2 costs one error, 3–4 costs two, 5–6 costs three. Catch every regular balloon for 5 ★.'):
+        targetRule(i)+'.'+(levels[i].required.length?local(' Каждая упущенная цель — ошибка.',' Each lost target counts as one error.'):'') )+
+      '<br>'+local('Для 4–5 ★ достигните цели и доживите до конца. За последние 9 с лопните сами ',
+        'For 4–5 ★ reach the target and survive. In the last 9 s pop ')+
+      (need===1?local('хотя бы один шар со звездой.','at least one star balloon yourself.'):
+        local('хотя бы 3 шара. Каскад даёт один хлопок, снятие брони — ни одного.',
+          'at least 3 balloons yourself. A cascade counts once. Cracking armor alone does not count.'));
   }
   function nextThreshold(g){
     const index=g.earned;
@@ -891,11 +975,11 @@
   }
   function accuracy(g){
     const cap=g.starLimit;
-    $('errors').textContent=local('Ошибки','Errors')+' · '+g.mistakes+'　'+local('Макс. ','Max ')+cap+' ★';
+    $('errors').textContent=local('Ошибки ','Errors ')+g.mistakes+' · '+local('Макс. ','Max ')+cap+' ★';
     $('errors').classList.toggle('warn',g.mistakes>0);
-    $('closing').textContent=finishLine(g);
+    $('closing').textContent=g.pairedLosses&&g.lostTargets&&g.time>15&&cap>3?lossLine(g):finishLine(g);
   }
-  function showMission(g){
+  function showMission(g,cracked){
     const c=g.challenge,bar=$('questBar'),task=g.config.task;
     const final=task==='survive',hitsDone=g.ratingRules&&g.finale&&g.closingHits>=g.closingNeed;
     let line;
@@ -922,13 +1006,21 @@
         if(possible===5)line=g.config.required.length?
           local('Для 5 ★ не упускайте цели','For 5 ★ catch every target'):
           local('Для 5 ★ без ошибок до конца','For 5 ★ finish without errors');
+        else if(g.pairedLosses&&g.mistakes===3&&g.lostTargets%2)
+          line=local('Для 4 ★ можно упустить ещё 1 обычный шар','For 4 ★ you can lose 1 more regular balloon');
         else line=g.mistakes===3?local('Для 4 ★ больше не ошибайтесь','For 4 ★ no more errors'):
           local('Для 4 ★ не больше 3 ошибок','For 4 ★ at most 3 errors');
       }else line=local('3 ★ есть · ещё ','3 ★ secured · +')+(possible-3)+local(' ★ за финиш',' ★ at the finish');
     }
-    else if(g.manual)line=local('Серия ','Streak ')+g.combo+local(' · Шары можно пропускать',' · You can skip balloons');
+    else if(g.manual)line=g.combo===0&&g.mistakes?
+      local('Серия сброшена · пропускайте опасные шары','Streak reset · skip risky balloons'):
+      local('Серия ','Streak ')+g.combo+local(' · Один хлопок за нажатие',' · One step per tap');
     else if(g.precision)line=local('Ловите только ★ · пропускайте остальные','Only tap ★ · skip the rest');
-    else if(task==='frozen')line=local('Щит × 2 или взрыв рядом с группой','Tap shields twice or blast a group');
+    else if(task==='frozen')line=cracked?
+      local('Нажмите ещё раз на треснувший шар','Tap the cracked balloon again'):
+      local('Щит × 2 или взрыв рядом с группой','Tap shields twice or blast a group');
+    else if(g.pairedLosses)line=g.mistakes?local('1–2 упущенных обычных шара = 1 ошибка','1–2 lost regular balloons = 1 error'):
+      local('Для 5 ★ ловите все обычные шары','Catch every regular balloon for 5 ★');
     else line=g.ratingRules?targetRule(g.level):local('До ','To ')+(g.earned+1)+' ★ · '+(g.config.goals[g.earned]-g.value);
     $('questText').textContent=line;
   }
@@ -943,7 +1035,7 @@
       if(lastHud===label)return;
       lastHud=label;
       $('rewardFx')._layout=null;
-      $('number').textContent='Rev 12.05.04';
+      $('number').textContent='Rev 12.05.05';
       $('mission').textContent=local('Тест','Test')+' · '+trial.size;
       $('questText').textContent=local('Молния · ','Lightning · ')+g.counters.pops+' / '+trial.size;
       $('points').textContent='';$('timer').textContent='';
@@ -964,7 +1056,8 @@
     const notice=g.clock-g.lifeAt<1.25?t.minus:
       eventLabel&&near?(Math.floor(elapsed/2)%2?eventLabel:near):eventLabel||near;
     const intro=elapsed<(g.campaign?2.8:1.5) && score===0 && (!wave||wave===initialWave());
-    const key=[wave,value,score,combo,lives,sec,Math.ceil(slow),wind,g.misses,notice,banner,intro,g.challenge?.now,g.mastered,g.mistakes,g.closingHits,earned].join('.');
+    const cracked=cfg.task==='frozen'&&g.balls.some(b=>b.type==='frozen'&&!b.shell);
+    const key=[wave,value,score,combo,lives,sec,Math.ceil(slow),wind,g.misses,notice,banner,intro,g.challenge?.now,g.mastered,g.mistakes,g.lostTargets,cracked,g.closingHits,earned].join('.');
     if(key===lastHud)return;
     lastHud=key;
     $('rewardFx')._layout=null;
@@ -995,7 +1088,7 @@
     }else{
     $('earned').classList.remove('danger');
     $('number').textContent=cfg.id;
-    showMission(g);
+    showMission(g,cracked);
     if(g.ratingRules)accuracy(g);
     const label=!g.missionRules&&cfg.task==='gold'?t.gold:g.manual?local('Лучшая серия','Best streak'):t.missions[cfg.task][0];
     $('mission').textContent=label+' '+value+(nextGoal?' / '+nextGoal:'');
@@ -1051,6 +1144,7 @@
   function showPause(){
     if(round.winter&&round.won)return end();
     const cfg=round.config;
+    offerLesson('tryPause',round.campaign&&round.missionRules&&cfg.task);
     $('pausedLevel').textContent=worldName(cfg.world)+' · '+(continuous?t.wave+' '+round.wave:cfg.id);
     $('pauseTip').textContent=continuous?(t.details[round.special]||t.penalty)+' '+t.best+' · '+
       Math.max(progress.data.bestRun,round.score):round.missionRules?hint(selected):t.tapHelp;
@@ -1115,7 +1209,7 @@
     $('back').textContent=t.home;
     $('resultCard').classList.toggle('winterResult',!!round.winter);
     show('retry',true);show('back',true);
-    for(const id of ['winterNext','treeCard','seasonReward','diamondResult'])show(id,false);
+    for(const id of ['winterNext','treeCard','seasonReward','diamondResult','tryResult'])show(id,false);
     if(round.winter)return finishWinter();
     if(round.daily)return finishDaily();
     $('retry').querySelector('span').textContent=t.retry;
@@ -1172,18 +1266,19 @@
     $('diamondResult').textContent=diamond;
     $('diamondResult').dataset.fresh=String((!unlocked&&count===5)||(round.mastered&&!hadDiamond));
     if(final&&!lives)summary.push(local('В финале мира сохраните хотя бы одну жизнь','Keep at least one life in a world final'));
-    else if(!lives&&count)summary.unshift(local('Вы сохранили ','You kept ')+count+' ★');
+    else if(!lives&&count){
+      summary.unshift(local('Вы сохранили ','You kept ')+count+' ★');
+      if(round.ratingRules&&count===3)summary.push(local('Для 4–5 ★ доживите до конца','Survive to earn 4–5 ★'));
+    }
     else if(!count)summary.unshift(t.need+' · '+(cfg.goals[0]-value));
-    else if(round.ratingRules&&round.earned>=3&&round.mistakes>3)summary.push(local('Для 4 ★ допустимы 3 ошибки','Up to 3 errors for 4 ★'));
-    else if(round.ratingRules&&round.earned>=4&&round.closingHits<round.closingNeed)
-      summary.push(local('Попадания за последние 9 с · ','Hits in last 9 s · ')+round.closingHits+' / '+round.closingNeed);
-    else if(nextThreshold(round))summary.push(t.more+' · '+(nextThreshold(round)-value));
-    else if(count<5)summary.push(local('Для 5 ★ нужен раунд без ошибок','Play without errors for 5 ★'));
+    else if(count<5&&(!round.ratingRules||count<3))summary.push(t.more+' · '+(cfg.goals[count]-value));
+    else if(count===4&&round.mistakes)summary.push(local('Для 5 ★ нужен раунд без ошибок','Play without errors for 5 ★'));
     const gap=cfg.slot===4&&!last&&!progress.worldOpen(w+1)?gate-progress.worldStars(w):0;
     if(gap)summary.push(local('До нового мира ещё ','Next world needs ')+gap+' ★');
     $('summary').textContent=summary.join(' · ');
     const badge=rewards(previous,total);
     targets('result',level);
+    offerLesson('tryResult',count<5&&round.missionRules&&cfg.task);
     show('next',canNext);
     if(canNext)$('next').querySelector('span').textContent=(cfg.slot===4&&newWorld?t.nextWorld:t.level)+' '+levels[level+1].id;
     const twoRoutes=canNext&&cfg.slot===3&&w<4&&progress.worldOpen(w+1);
@@ -1514,6 +1609,9 @@
     if(extra)startExtra();else start(selected);
   };
   $('waveHelp').onclick=$('help').onclick=$('target').onclick=help;
+  for(const id of ['tryHelp','tryPause','tryResult','lessonReset'])$(id).onclick=lesson;
+  $('lessonClose').onclick=()=>$('lesson').close();
+  $('lesson').onclose=()=>$('lessonBalloons').replaceChildren();
   $('ballsTab').onclick=()=>guide(true);
   $('goalsTab').onclick=()=>guide(false);
   $('music').onclick=()=>{

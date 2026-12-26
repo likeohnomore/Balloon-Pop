@@ -49,6 +49,12 @@ BalloonPop.Round = (() => {
     get precision(){return this.missionRules&&this.config.task==='gold';}
     get manual(){return this.missionRules&&this.config.task==='chain';}
     front(b){return Round.foreground(b.type)||(this.precision&&b.type==='gold');}
+    // Both drawing and picking use these layers. Star-only rounds already
+    // put gold above everything else. Do not promote their decoys over skulls.
+    layer(b){
+      if(this.front(b))return 2;
+      return b.type==='bomb'&&this.campaign&&this.ratingRules&&!this.precision?0:1;
+    }
     breakStreak(){
       this.combo=0;
       if(this.challenge?.kind==='clean')this.challenge.now=0;
@@ -93,7 +99,11 @@ BalloonPop.Round = (() => {
     }
     get earned(){return this.wave?0:stars(this.level,this.value);}
     // Numeric thresholds feed the next-goal display. Only rating is banked.
-    get mistakes(){return this.emptyHits+this.bombHits+this.lostTargets;}
+    // Keep the raw escape count in saves. A partial pair still costs one
+    // error, so a single escape always rules out a perfect round.
+    get pairedLosses(){return this.campaign&&this.ratingRules&&this.config.required.includes('normal');}
+    get lossErrors(){return this.pairedLosses?Math.ceil(this.lostTargets/2):this.lostTargets;}
+    get mistakes(){return this.emptyHits+this.bombHits+this.lossErrors;}
     get closingNeed(){return this.precision?1:3;}
     get starLimit(){return this.mistakes>3?3:this.mistakes?4:5;}
     get rating(){
@@ -240,16 +250,18 @@ BalloonPop.Round = (() => {
       if(this.hidden(x,y))return;
       // Pending strikes are still drawn above live balloons.
       if(this.waves.some(w=>w.delay>0&&w.ghost?.type==='bomb'&&Math.hypot(x-w.ghost.x,y-w.ghost.y)<=w.ghost.r))return;
-      let hit=-1,nearest=1.27;
+      let hit=-1,nearest=1.27,layer=-1;
       for(let i=this.balls.length-1;i>=0;i--){
         const b=this.balls[i],d=Math.hypot(x-b.x,y-b.y)/b.r;
         if(!this.visible(b))continue;
-        // Молния рисуется поверх соседей. Касание её корпуса не заденет
-        // цель, которую тот перекрывает в плотной финальной волне.
-        if(this.front(b)&&d<=1){hit=i;break;}
-        // A visible body takes priority over an enlarged touch margin.
-        if(this.campaign&&b.type==='bomb'&&d>1)continue;
-        if(nearest>1&&d<nearest){hit=i;nearest=d;}
+        if(d<=1){
+          const z=this.layer(b);
+          if(z>layer){hit=i;layer=z;}
+          if(layer===2)break;
+        }else if(layer<0&&d<nearest&&!(this.campaign&&b.type==='bomb')){
+          // A touch margin never shields an exposed skull or other body.
+          hit=i;nearest=d;
+        }
       }
       if(hit>=0)return this.pop(hit);
       else if(!this.bursts.some(p=>p.age<0&&Math.hypot(x-p.b.x,y-p.b.y)<=p.b.r)){

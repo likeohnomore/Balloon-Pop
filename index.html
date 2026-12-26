@@ -236,6 +236,16 @@
     <div id="hint" hidden></div>
   </section>
 
+  <dialog id="lesson" class="panel dialog" aria-labelledby="lessonTitle" aria-describedby="lessonText">
+    <h3 id="lessonMode"></h3>
+    <h2 id="lessonTitle"></h2>
+    <div id="lessonBalloons"></div>
+    <p id="lessonText" role="status"></p>
+    <div class="actions">
+      <button id="lessonReset" class="secondary" data-text="retry"></button>
+      <button id="lessonClose" class="primary" data-text="done"></button>
+    </div>
+  </dialog>
   <div id="overlay" hidden>
     <section class="panel dialog" id="helpCard" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
       <header><h2 data-text="help" id="helpTitle"></h2>
@@ -245,6 +255,7 @@
         <button id="ballsTab" aria-controls="helpBalls"></button>
       </div>
       <div id="helpBody" role="region">
+        <button id="tryHelp" class="tryMove" hidden></button>
         <div id="helpGoals">
           <div class="targets"></div>
           <p id="tip" data-text="tip"></p>
@@ -260,6 +271,7 @@
     <section class="panel dialog" id="pauseCard" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" hidden>
       <h3 id="pausedLevel"></h3>
       <h2 data-text="pause" id="pauseTitle"></h2><p id="pauseTip"></p>
+      <button id="tryPause" class="tryMove" hidden></button>
       <div class="targets"></div>
       <button id="resume" class="primary"><i data-icon="play"></i><span data-text="resume"></span></button>
       <div class="actions">
@@ -279,6 +291,7 @@
         <div class="targets"></div>
       </div>
       <div id="resultActions">
+        <button id="tryResult" class="tryMove" hidden></button>
         <button id="winterNext" class="primary" hidden></button>
         <button id="seasonReward" class="secondary" hidden></button>
         <button id="rewards"></button>
