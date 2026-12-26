@@ -24,7 +24,7 @@ BalloonPop.Winter=(()=>{
       hint:['Сделайте 18 точных нажатий подряд. Промах или череп прервёт серию.','Land 18 taps in a row. A miss or skull breaks the streak.'],
       where:['Хлопок','Pop effect'],prize:['Бенгальские огни','Sparklers']},
     {goal:18,ball:'ice',world:3,name:['Мороз','Frost'],
-      hint:['Замедляйте время снежинками. Лопните 18 шаров во время замедления.','Use snowflakes to slow time. Pop 18 balloons while slowed.']},
+      hint:['Снежинка замедляет шары на 3,5 с. Лопните 18 шаров за все замедления.','Snowflakes slow balloons for 3.5 s. Pop 18 balloons across all slowdowns.']},
     {goal:12,ball:'neon',world:1,name:['Вьюга','Blizzard'],
       hint:['Лопните 12 шаров с ромбом. Ветер сносит их в сторону.','Pop 12 balloons with a diamond. Wind pushes them sideways.']},
     {goal:18,ball:'frozen',world:2,key:'material',id:9,name:['Витраж','Mosaic'],
@@ -35,7 +35,7 @@ BalloonPop.Winter=(()=>{
     {goal:4200,ball:'gold',world:0,name:['Ярмарка','Fair'],
       hint:['Наберите 4 200 очков. Сохраняйте серию и запускайте фейерверки.','Score 4,200 points. Keep your combo and launch fireworks.']},
     {goal:36,ball:'bolt',world:4,name:['Куранты','Midnight'],
-      hint:['Лопните 36 шаров со звездой или щитом. Молнии тоже засчитывают эти цели.','Pop 36 gold and frozen balloons. Lightning can collect them too.'],
+      hint:['Лопните 36 шаров со звездой или щитом. Молнии тоже засчитывают эти цели.','Pop 36 gold or frozen balloons in total. Lightning can collect them too.'],
       where:['Тема круглый год','Year-round theme'],prize:['Новый год','Winter holidays']}
   ];
   const complete=(records,i)=>records[i]>=chapters[i].goal;

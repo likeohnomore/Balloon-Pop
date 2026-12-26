@@ -56,7 +56,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL('index.html').href;
           await p.locator('.tile[data-level="'+i+'"]').tap();
           await tap('play');await id('brief[open]').waitFor();
           assert.ok((await read('briefInfo')).includes(level));
-          assert.ok((await read('briefGoal')).includes(''+await p.evaluate(i=>BalloonPop.levels[i].goals[0],i)));
+          assert.ok((await read('briefGoal')).replace(/[\s,]/g,'').includes(''+await p.evaluate(i=>BalloonPop.levels[i].goals[0],i)));
           assert.equal(await id('brief button').count(),1);
           await fit('brief');
           const frame=()=>id('example').evaluate(c=>c.toDataURL());

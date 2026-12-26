@@ -26,12 +26,12 @@ for(const key of keys){
   assert.equal(rows.length,25);
   for(let seed=0;seed<rows[0].length;seed++){
     const p=new Progress({sdk:{local:true},storage:{setItem(){}}},()=>{});
-    for(const level of rows){
+    for(const [index,level] of rows.entries()){
       const r=level[seed];
       assert.equal(r.s,seed);
       assert.ok(r.rh>=r.r&&(!r.d?r.rh===r.r:r.rh<=3));
       r.limited=p.available('errors')?r.r5:r.r;
-      p.settleBoost({boost:'errors',campaign:true,ratingRules:true,ended:true,boostUsed:r.limited>r.r});
+      p.settleBoost({boost:'errors',campaign:true,ratingRules:true,ended:true,level:index,rating:r.limited,boostUsed:r.limited>r.r});
     }
   }
   summary[key]=stats(rows.flat());all.push(...rows.flat());

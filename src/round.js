@@ -21,7 +21,7 @@ BalloonPop.Round = (() => {
     constructor(level,sound,random=Math.random) {
       Object.assign(this,{level,sound,random,w:400,h:H,scale:1,
         missionRules:true,ratingRules:true,lostTargets:0,closingHits:0,
-        boost:'',rescued:false,boostPaid:false,lastLoss:'',
+        boost:'',rescued:false,boostPaid:false,lastLoss:'',initialStars:0,
         challenge:null,score:0,combo:0,lives:3,time:levels[level].duration,slow:0,shake:0,
         emptyHits:0,bestBolt:0,bombHits:0,bestBurst:0,festival:0,stageAt:-20,wave:0,misses:0,recordTarget:0,recordAt:-20,lifeAt:-20,
         speeds:[],groups:0,nextGroup:3.6,windOffset:0,spawned:0,spawnIn:0,nextPulse:PULSE_TIMES[0]+random()*1.5,
@@ -68,7 +68,9 @@ BalloonPop.Round = (() => {
     }
     // Eligibility is frozen at launch. A high score mid-round cannot unlock ◆.
     startChallenge(savedStars){
-      if(!this.campaign||!this.ratingRules||savedStars!==5||this.challenge||this.elapsed||this.spawned)return;
+      if(!this.campaign||!this.ratingRules||this.challenge||this.elapsed||this.spawned)return;
+      this.initialStars=savedStars;
+      if(savedStars!==5)return;
       const [kind,goal]=this.config.extra;
       this.boost='';
       this.challenge={kind,goal,now:0,best:0};
@@ -114,7 +116,13 @@ BalloonPop.Round = (() => {
     get mistakes(){return this.emptyHits+this.bombHits+this.lossErrors;}
     get closingNeed(){return this.precision?1:3;}
     // The allowance is applied after pairing, never to the event counters.
-    get ratingErrors(){return Math.max(0,this.mistakes-(this.boost==='errors'?5:0));}
+    // During play the HUD previews the allowance. An unspent charge cannot
+    // change the final award. The original event counters always stay intact.
+    get allowance(){
+      // With four saved stars, six errors already rule out a new star.
+      return this.boost==='errors'&&(this.settled?this.boostPaid:this.initialStars<4||this.mistakes<=5);
+    }
+    get ratingErrors(){return this.allowance?Math.max(0,this.mistakes-5):this.mistakes;}
     get starLimit(){return this.rescued||this.ratingErrors>3?3:this.ratingErrors?4:5;}
     get finishOK(){return this.time===0&&this.lives>0&&this.closingHits>=this.closingNeed;}
     get rating(){
@@ -542,9 +550,10 @@ BalloonPop.Round = (() => {
       const game=s.wave?Round.endless(sound,s.recordTarget,Math.random,s.wave):new Round(s.level,sound);
       // In-flight pre-12.01 gold/chain rounds finish under their original rules.
       const legacy=s.ratingRules===undefined;
-      s={boost:'',rescued:false,boostPaid:false,lastLoss:'',...s,missionRules:s.missionRules??!['gold','chain'].includes(game.config.task),challenge:s.challenge??null,
+      s={boost:'',rescued:false,boostPaid:false,lastLoss:'',initialStars:0,...s,missionRules:s.missionRules??!['gold','chain'].includes(game.config.task),challenge:s.challenge??null,
         ratingRules:legacy?false:s.ratingRules,lostTargets:legacy?0:s.lostTargets,closingHits:legacy?0:s.closingHits};
-      if(typeof s.missionRules!=='boolean'||typeof s.ratingRules!=='boolean'||
+      if(!Number.isInteger(s.initialStars)||s.initialStars<0||s.initialStars>5||
+         typeof s.missionRules!=='boolean'||typeof s.ratingRules!=='boolean'||
          ![s.emptyHits,s.bombHits,s.lostTargets,s.closingHits].every(n=>Number.isSafeInteger(n)&&n>=0))return null;
       if(!['','bomb','rescue','escape'].includes(s.lastLoss)||!['','heart','errors'].includes(s.boost)||typeof s.rescued!=='boolean'||typeof s.boostPaid!=='boolean'||
          (s.boost&&(s.wave||s.challenge||!s.ratingRules||!s.missionRules||s.daily||s.zen||s.winter))||

@@ -8,9 +8,9 @@ BalloonPop.Modes=(()=>{
   const rules=[
     ['Золотая лихорадка','Только золото и бомбы.','Gold rush','Only gold and bombs.',6000,0],
     ['Невесомость','Медленный поток. Собирайте цепочки взрывов.','Weightless','Slow balloons. Link the blasts.',4200,1],
-    ['Бесконечная гроза','Ловите молнии, когда экран заполнен.','Thunderstorm','Wait for a crowd before striking.',5400,4],
+    ['Бесконечная гроза','Ловите молнии, когда экран заполнен.','Thunderstorm','Tap lightning when the screen is full.',5400,4],
     ['Великаны и крохи','Размеры шаров чередуются.','Big and small','Alternating balloon sizes.',3800,3],
-    ['Разгон','Скорость растёт до конца раунда.','Acceleration','Balloons accelerate throughout the round.',3900,2],
+    ['Разгон','Новые шары летят всё быстрее.','Acceleration','New balloons get faster over time.',3900,2],
     ['Фестиваль','Много шаров, ни одной бомбы.','Festival','A dense stream without bombs.',6900,4],
     ['Последний шанс','Сложное испытание. Всего одна жизнь!','Last chance','Hard challenge. Only one life!',3500,0]
   ];

@@ -1314,3 +1314,17 @@ body:not(.retro) .ratingChecks .short b{color:#ffb6a6}
   #resultCard:has(.boostStatus) :is(#summary,#resultStars){margin:.28rem auto}
   #resultCard:has(.boostStatus) .targets{padding-block:.24rem}
 }
+
+/* Short landscape phones also need room for the practice button on pause. */
+@media(max-height:380px) and (orientation:landscape){
+  #pauseCard{width:min(466px,88vw);padding-block:.55rem .85rem}
+  #pauseCard .targets{margin:.32rem 0;padding:.45rem}
+  #pauseCard .runStats b{display:inline;font-size:1.04rem;margin-left:.35em}
+  #pauseCard .currentGoal{margin:.32em 0 .16em}
+  #pauseCard #tryPause{margin:.22rem 0 .12rem}
+  #pauseCard #resume,#pauseCard .actions button{margin-top:.5rem}
+  #pauseCard .runStats span{font-size:max(11px,.88rem)}
+}
+#brief h2{line-height:1.15}
+#briefBoost,#briefHow{text-wrap:pretty}
+#brief #briefBoost{text-align:center}

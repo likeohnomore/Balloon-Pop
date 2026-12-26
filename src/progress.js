@@ -215,10 +215,13 @@ BalloonPop.Progress = (() => {
       return 1+Math.floor(b.rounds/refill)-b[kind];
     }
     // A fatal skull spends the spare life immediately, even before a restart.
-    // The error allowance is only spent if it raises this attempt's award.
+    // Compare the provisional award with both the unassisted round (boostUsed)
+    // and the saved stars, before finish() updates the map. This also covers
+    // a resumed Rev_12_05_06 round without changing the saved game format.
     settleBoost(g){
       if(!g.campaign||!g.ratingRules||g.challenge||g.settled)return;
-      if(g.boostUsed&&!g.boostPaid&&this.available(g.boost)>0){
+      const improves=g.boost!=='errors'||(g.ended&&g.rating>this.count(g.level));
+      if(improves&&g.boostUsed&&!g.boostPaid&&this.available(g.boost)>0){
         this.data.boosts[g.boost]++;
         g.boostPaid=true;
       }else if(!g.ended)return;

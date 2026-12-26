@@ -1,4 +1,4 @@
-// Запуск из Rev_12_05_06 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_12_05_07 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
@@ -1373,4 +1373,56 @@ test('Бусты исключены из ◆, зимы, дня, Zen и волн.
   assert.equal(load({...old,boost:'other'}),null);
   assert.equal(load({...old,rescued:true}),null);
   const late=make();late.spawn();assert.equal(late.equipBoost('heart'),false);
+});
+
+test('−5 расходуется только за новую звезду на карте на каждом из 25 уровней',async()=>{
+  for(const [i,cfg] of levels.entries()){
+    for(const [saved,numeric,errors,hits,expected,paid] of [
+      [4,5,6,true,3,false],[4,4,5,true,3,false],[4,4,1,true,4,false],
+      [4,5,5,true,5,true],[4,5,0,true,5,false],[3,4,8,true,4,true],
+      [3,5,8,true,4,true],[2,5,9,true,3,false],[4,5,1,false,3,false],
+      [2,3,5,true,3,false],[0,4,2,true,4,false],[1,5,3,true,5,true]
+    ]){
+      const db=new Map(),p=await init(platform(false,db)),g=make(i);
+      if(saved)p.finish(i,cfg.goals[4],false,true,saved);
+      g.startChallenge(p.count(i));assert.ok(g.equipBoost('errors'));
+      const score=cfg.goals[numeric-1];
+      if(['survive','score'].includes(cfg.task))g.score=score;else g.counters[cfg.task]=score;
+      g.emptyHits=errors;g.closingHits=hits?g.closingNeed:0;
+      const r=Round.restore(JSON.parse(JSON.stringify(g.snapshot())),()=>true,()=>{});
+      assert.equal(r.initialStars,saved);r.time=0;
+      p.settleBoost(r);p.settleBoost(r);
+      assert.equal(r.rating,expected,cfg.id+' saved '+saved+' errors '+errors);
+      assert.equal(r.boostPaid,paid);assert.equal(r.boostUsed,paid);
+      assert.equal(r.ratingErrors,paid?Math.max(0,errors-5):errors);
+      assert.equal(r.mistakes,errors);assert.equal(p.available('errors'),paid?0:1);
+      p.finish(i,r.value,false,true,r.rating);
+      const restored=await init(platform(false,db));
+      assert.equal(restored.count(i),Math.max(saved,expected));
+      assert.equal(restored.available('errors'),paid?0:1);
+    }
+  }
+});
+test('Снимок 06 и обновлённый рекорд не приводят к списанию заряда без новой звезды',async()=>{
+  const p=await init(platform()),g=make(0);
+  g.equipBoost('errors');g.closingHits=3;g.score=9010;g.emptyHits=6;
+  const old=g.snapshot();delete old.initialStars;
+  const resumed=Round.restore(old,()=>true,()=>{});
+  p.finish(0,2150,false,true,4);resumed.time=0;
+  p.settleBoost(resumed);assert.equal(resumed.rating,3);assert.equal(p.available('errors'),1);
+  assert.equal(Round.restore({...old,initialStars:6},()=>true,()=>{}),null);
+});
+test('◆ на ветру и на серии не зависит от обычных порогов',()=>{
+  for(const i of [5,22]){
+    const g=make(i);g.startChallenge(5);put(g,'normal',125);g.pop(0);
+    assert.deepEqual([g.wind,g.value,g.challenge.now],[0,0,1]);
+  }
+  for(const [i,c] of levels.entries()){
+    if(c.extra[0]!=='clean')continue;
+    const g=make(i),type=g.precision?'gold':'normal';g.startChallenge(5);
+    put(g,type,120);g.pop(0);
+    put(g,type,120);g.balls[0].y=-80;g.spawnIn=25;g.step(.01);
+    assert.deepEqual([g.combo,g.challenge.now],[0,1]);
+    g.input(300,120);assert.equal(g.challenge.now,0);
+  }
 });
