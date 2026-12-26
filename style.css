@@ -1161,3 +1161,30 @@ body:not(.retro) #diamondResult{background:#ffdf89;color:#462960;box-shadow:inse
   #arena #accuracy,#arena #quest{font-size:12px}
   .retro #arena :is(#stats,#status){font-size:13px}
 }
+
+/* The selected tab already says Zen. Keep the controls and start button in view. */
+@media (orientation:landscape) and (max-height:420px){
+  #menu.zen #extra h2{display:none}
+  #menu.zen #extra p{font-size:11px;line-height:1.15;margin:0;text-wrap:balance}
+  #menu.zen #extra{margin-bottom:3px}
+  #menu.zen #extra label{font-size:max(10px,.88rem);margin:3px 0}
+  #menu.zen #play{min-height:34px}
+}
+@media (orientation:landscape) and (max-height:350px){
+  #menu.zen .choose{padding-block:3px 6px}
+  #menu.zen #extra p span{display:none}
+  #menu.zen #modes{margin-bottom:0}
+  #menu.zen #extra,#menu.zen #extra label{margin-block:2px}
+  #menu.zen #play{margin-top:2px}
+}
+/* Browser controls can leave even less space. Keep Play just below the Zen options. */
+@media (orientation:landscape) and (max-height:319px){
+  #menu.zen .choose{display:flex;flex-direction:column}
+  #menu.zen .choose>*{flex-shrink:0}
+  #menu.zen :is(.choices,.backdrop){order:1}
+  #menu.zen #play{margin-bottom:6px}
+}
+@media (orientation:landscape) and (max-width:560px){
+  #app:has(#menu.zen) #winter:not(.seen){margin-right:0}
+  #app:has(#menu.zen) #giftLabel{top:100%;left:0;transform:none}
+}

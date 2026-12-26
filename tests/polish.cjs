@@ -78,6 +78,29 @@ const url=process.argv[2]||require('node:url').pathToFileURL('index.html').href;
       console.log(w,h,retro?'Retro':'Modern',gift?'after gift':'cold start','field and first hit OK');
     }
 
+    for(const lang of ['ru','en'])for(const theme of ['modern','retro']){
+      const {page,by,tap,shot}=await open(568,320,'2026-12-26',lang);
+      if(theme==='retro')await page.locator('[data-theme=retro]').tap();
+      await tap('zen');
+      for(const [width,height] of [[568,320],[640,360],[844,390]]){
+        await page.setViewportSize({width,height});
+        // A locator tap would scroll a clipped play button into view automatically.
+        const point=await by('play').evaluate(el=>{
+          const box=el.getBoundingClientRect(),panel=el.closest('.choose');
+          const rect=panel.getBoundingClientRect(),x=box.x+box.width/2,y=box.y+box.height/2;
+          return panel.scrollTop===0&&box.top>=rect.top&&box.bottom<=Math.min(rect.bottom,innerHeight)
+            &&el.contains(document.elementFromPoint(x,y))?{x,y}:null;
+        });
+        assert.ok(point,[lang,theme,width,'Zen play button clipped'].join(' '));
+        if(width===568&&lang==='ru')await shot('zen-'+theme);
+        await page.touchscreen.tap(point.x,point.y);
+        await page.waitForFunction(()=>window.game?.zen&&document.querySelector('#arena').classList.contains('live'));
+        await tap('pause');await tap('leave');await by('play').waitFor();
+      }
+      await page.close();
+    }
+    console.log('Zen starts without scrolling at 568, 640 and 844 px in both languages and styles');
+
     const {page:p,by,tap,read,shot,play,result,change,pop}=await open(390,844);
     await play('play');
     await p.evaluate(()=>{
@@ -103,11 +126,30 @@ const url=process.argv[2]||require('node:url').pathToFileURL('index.html').href;
     assert.match(await read('questText'),/3 ★ есть · ещё 1 ★/);
     const hud=await by('hud').boundingBox();
     assert.ok((await by('slow').boundingBox()).y>=hud.y+hud.height-1);
-    await change({time:.02,closingHits:3,emptyHits:0});await result();
+    await change({time:6,closingHits:3,emptyHits:0});
+    await p.waitForFunction(()=>document.querySelector('#closing').textContent.includes('3 из 3 ✓'));
+    assert.match(await read('questText'),/Для 5 ★ не упускайте цели/);
+    await shot('closing-hits');
+    await change({lostTargets:1});
+    await p.waitForFunction(()=>document.querySelector('#questText').textContent.includes('Для 4 ★'));
+    assert.doesNotMatch(await read('questText'),/5 ★/);
+    await change({time:.02,lostTargets:0});await result();
     assert.match(await read('diamondResult'),/◆/);
     assert.match(await read('rewards'),/Все награды/);
     assert.ok(await by('equipPrize canvas').isVisible());
-    await tap('rewards');assert.match(await read('newRewards'),/Хром/);await tap('studioClose');
+    await tap('equipPrize');
+    assert.ok(await by('equipPrize').isDisabled());
+    await tap('rewards');assert.match(await read('newRewards'),/Хром/);
+    await p.locator('#tabs [data-tab="0"]').tap();
+    await p.locator('#choicesGrid [data-id="1"]').tap();
+    await tap('studioClose');
+    await by('equipPrize:enabled').waitFor();
+    assert.match(await read('equipPrize'),/Применить · Хром/);
+    assert.ok(await by('equipPrize canvas').isVisible());
+    await shot('prize-refreshed');
+    await tap('equipPrize');
+    assert.match(await read('equipPrize'),/Выбрано · Хром/);
+    assert.ok(await by('equipPrize').isDisabled());
     await tap('back');assert.match(await read('worldNum'),/◆ 0\/25/);
     await play('play');
     await change({score:2100,emptyHits:4});
@@ -130,9 +172,22 @@ const url=process.argv[2]||require('node:url').pathToFileURL('index.html').href;
     await result();assert.match(await read('next'),/Завершить долину/i);
     assert.ok(await by('worldRoute').isVisible());
     await play('next');
-    await change({score:4800,lives:0,bombHits:3});await result();
+    await change({score:4920,time:29,lostTargets:10});
+    await p.waitForFunction(()=>document.querySelector('#closing').textContent.includes('Доживите'));
+    assert.doesNotMatch(await read('hud'),/Новый рекорд/);
+    await shot('final-pending');
+    await change({lives:0,bombHits:4});await result();
     assert.match(await read('summary'),/хотя бы одну жизнь/);
+    assert.doesNotMatch(await read('summary'),/Новый рекорд/);
     assert.equal(await by('resultStars').locator('.star:not(.off)').count(),0);
+    await play('retry');
+    await change({score:4920,lostTargets:10,time:.02});await result();
+    assert.match(await read('summary'),/Новый рекорд/);
+    await play('retry');
+    await change({score:5000,lostTargets:10,time:15});
+    await p.waitForFunction(()=>document.querySelector('#closing').textContent.includes('Доживите'));
+    await change({lives:0});await result();
+    assert.match(await read('summary'),/Рекорд 4920/);
     await tap('back');await tap('daily');await play('play');
     await change({score:16000,time:.02});await result();
     await play('retry');await change({score:15470});

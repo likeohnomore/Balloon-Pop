@@ -7,7 +7,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL('index.html').href;
 (async()=>{
   const browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-background-networking','--mute-audio']});
   try{
-    for(const [width,height,stars,rounds] of [[568,320,5,5],[320,568,1,5],[390,844,5,25]]){
+    for(const [width,height,stars,rounds,detour] of [[568,320,5,5],[320,568,1,5],[390,844,5,25],[390,844,5,25,true]]){
       const p=await browser.newPage({viewport:{width,height},locale:'ru-RU',hasTouch:true,isMobile:true,reducedMotion:'reduce'});
       const tap=id=>p.locator('#'+id).tap(), errors=[];
       p.on('pageerror',e=>errors.push(e.message));
@@ -19,7 +19,9 @@ const url=process.argv[2]||require('node:url').pathToFileURL('index.html').href;
         f.draw=function(g,...args){if(g)window.current=g;return draw.call(this,g,...args)};
       });
       await tap('play');
-      for(let i=0;i<rounds;i++){
+      const order=Array.from({length:rounds},(_,i)=>i);
+      if(detour)order.push(...order.splice(19,1)); // Visit the festival before the mountain final.
+      for(const [step,i] of order.entries()){
         await p.waitForFunction(i=>window.current?.level===i&&current.time>0,i);
         await p.evaluate(n=>{
           const g=current,goal=g.config.goals[n-1];
@@ -40,8 +42,24 @@ const url=process.argv[2]||require('node:url').pathToFileURL('index.html').href;
         });
         assert.deepEqual(clipped,[],width+'px level '+(i+1)+' clipped buttons: '+clipped);
         if(i===0){await tap('rewards');await tap('studioClose')}
-        if(i===24)assert.equal(await p.locator('#next').isVisible(),false);
-        if(i<rounds-1)await tap('next');
+        const complete=step===24;
+        assert.equal(await p.locator('#resultTitle').innerText()==='Все уровни пройдены!',complete);
+        if(complete){
+          assert.ok(await p.locator('#next').isHidden());
+          assert.ok(await p.locator('#worldRoute').isHidden());
+          assert.equal(await p.locator('#back.primary').textContent(),'К карте');
+          await tap('retry');
+          await p.waitForFunction(()=>current.time>0);
+          await p.evaluate(()=>{current.score=6000;current.closingHits=4;current.time=.015});
+          await p.locator('#resultCard:not([inert])').waitFor();
+          assert.notEqual(await p.locator('#resultTitle').innerText(),'Все уровни пройдены!');
+          assert.ok(await p.locator('#back.secondary').isVisible());
+          if(detour)assert.doesNotMatch(await p.locator('#next').textContent(),/Новый мир/);
+        }else if(detour&&i===18)await tap('worldRoute');
+        else if(detour&&i===24){
+          await tap('back');await tap('prev');
+          await p.locator('.tile[data-level="19"]').tap();await tap('play');
+        }else if(step<rounds-1)await tap('next');
       }
       if(stars===1){
         assert.match(await p.locator('#summary').textContent(),/7 ★/);
@@ -51,7 +69,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL('index.html').href;
       }else await p.keyboard.press('Escape');
       await p.locator('#play').waitFor();
       assert.deepEqual(errors,[]);await p.close();
-      console.log(width+'×'+height,rounds,'levels,',stars,'star(s), routes OK');
+      console.log(width+'×'+height,rounds,'levels,',stars,'star(s), routes OK',detour?'4.5 last':'');
     }
   }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

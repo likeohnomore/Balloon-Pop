@@ -235,7 +235,11 @@
     if(!retro())motion.enter($('studio'),0,10);
   }
   $('studioClose').onclick=()=>$('studio').close();
-  $('studio').onclose=()=>{sample.run(false);cancelAnimationFrame(previewFrame);redraw();};
+  $('studio').onclose=()=>{
+    sample.run(false);cancelAnimationFrame(previewFrame);
+    if(page==='result')paintPrize();
+    redraw();
+  };
   $('studioOpen').onclick=openStudio;
   $('rewards').onclick=()=>{
     if($('newRewards').childElementCount)tab=3;
@@ -258,32 +262,29 @@
     $('studio').querySelector('[data-'+key+'="'+d[key]+'"]')?.focus({preventScroll:true});
   });
   const medal=id=>BalloonPop.Badges.mark(id,retro());
-  function prizeButton(offer){
-    const button=$('equipPrize');
-    const material=offer.key==='material',type=material?local('Материал','Material'):local('Хлопок','Pop effect');
-    const label=()=>{
-      button.disabled=progress.choice(offer.key)===offer.id;
-      const action=button.disabled?local('Выбрано','Equipped'):retro()?local('Для мультяшного режима','For Cartoon mode'):
-        material?local('Применить','Equip'):local('Применить эффект','Equip effect');
-      const name=document.createElement('span');
-      name.textContent=action+' · '+offer.name;
-      button.replaceChildren(name);
-      title(button,name.textContent+' · '+type);
-      if(material&&!retro()){
-        const ball=document.createElement('canvas');
-        ball.setAttribute('aria-hidden','true');
-        button.prepend(ball);
-      }
-    };
-    button.dataset.skin=offer.id;
-    label();
-    button.onclick=()=>{
-      progress.settings({[offer.key]:offer.id});equip();label();paintPrize();
-    };
-  }
+  let prizeOffer=null;
+  $('equipPrize').onclick=()=>{
+    if(!prizeOffer)return;
+    progress.settings({[prizeOffer.key]:prizeOffer.id});
+    equip();paintPrize();
+  };
   function paintPrize(){
-    const ball=$('equipPrize').querySelector('canvas');
-    if(ball&&!$('equipPrize').hidden)Art.sample(ball,'normal',false,Number($('equipPrize').dataset.skin));
+    const button=$('equipPrize');
+    if(!prizeOffer||button.hidden)return;
+    const {key,id,name}=prizeOffer,material=key==='material';
+    button.disabled=progress.choice(key)===id;
+    const action=button.disabled?local('Выбрано','Equipped'):retro()?local('Для мультяшного режима','For Cartoon mode'):
+      material?local('Применить','Equip'):local('Применить эффект','Equip effect');
+    const label=document.createElement('span');
+    label.textContent=action+' · '+name;
+    button.replaceChildren(label);
+    title(button,label.textContent+' · '+(material?local('Материал','Material'):local('Хлопок','Pop effect')));
+    if(material&&!retro()){
+      const ball=document.createElement('canvas');
+      ball.setAttribute('aria-hidden','true');
+      button.prepend(ball);
+      Art.sample(ball,'normal',false,id);
+    }
   }
   function rewards(previous,total){
     let offer=null;
@@ -301,7 +302,7 @@
       }});
     }
     show('equipPrize',!!offer&&!retro()&&!platform.preview);
-    if(offer)prizeButton(offer);
+    prizeOffer=offer;
     const now=progress.worldStars(round.config.world);
     if(Math.floor((now-progress.total+total)/5)<Math.floor(now/5))
       prizes.push([local('Новый пейзаж','New scenery'),worldName(round.config.world)]);
@@ -362,6 +363,7 @@
     $('daily').textContent=local('Испытание дня','Daily challenge');
     $('daily').setAttribute('aria-pressed',String(daily));
     $('zen').setAttribute('aria-pressed',String(extra==='zen'));
+    $('menu').classList.toggle('zen',extra==='zen');
     show('extra',!!extra);
     if(!extra)return;
     const el=$('extra');
@@ -374,8 +376,9 @@
       $('today').onclick=()=>{chosen=null;select(selected);focusOn('today');};
       $('history').onclick=openArchive;
     }else{
-      el.innerHTML='<h2>Zen</h2><p>'+local('Без бомб, очков и таймера. Лопайте шары в своём ритме.','No bombs, score or timer. Pop at your own pace.')+
-        '</p><div id="zenNav"><button id="zenPrev">◀</button><b>'+zenName()+'</b><button id="zenNext">▶</button></div>'+
+      el.innerHTML='<h2>Zen</h2><p>'+local('Без бомб, очков и таймера.','No bombs, score or timer.')+
+        '<span> '+local('Лопайте шары в своём ритме.','Pop at your own pace.')+'</span></p>'+
+        '<div id="zenNav"><button id="zenPrev">◀</button><b>'+zenName()+'</b><button id="zenNext">▶</button></div>'+
         '<div class="toggle">'+(en()?['Slow','Gentle','Brisk']:['Медленно','Плавно','Бодро']).map((v,i)=>'<button data-speed="'+i+'" aria-pressed="'+(i===calm.speed)+'">'+v+'</button>').join('')+
         '</div><label><input id="quiet" type="checkbox" '+(calm.hide?'checked':'')+'>'+local('Скрыть кнопки · пауза вверху справа','Hide buttons · tap top right to pause')+'</label>';
       title($('zenPrev'),t.previous);title($('zenNext'),t.forward);
@@ -504,7 +507,7 @@
       local('Дальше · ','Next · ')+Winter.chapters[i+1].name[lang];
     targets('result',0);
     show('equipPrize',won&&!!q.key);
-    if(won&&q.key)prizeButton({key:q.key,id:q.id,name:q.prize[lang]});
+    if(won&&q.key)prizeOffer={key:q.key,id:q.id,name:q.prize[lang]};
     show('seasonReward',won&&(i===2||last&&!retro()));
     if(i===2){
       $('seasonReward').textContent=local('В Zen · Полярная ночь','Zen · Polar night');
@@ -873,8 +876,13 @@
     if(value===best)return local('Рекорд повторён','Best matched');
     return t.near+' · '+(best-value);
   }
+  // Beating the previous score in a world final still requires survival.
+  function pendingRecord(g){
+    return g.config.task==='survive'&&g.starLimit===3&&g.earned>=3&&g.value>=progress.best(g.level);
+  }
   function finishLine(g){
     if(g.starLimit===3){
+      if(pendingRecord(g))return local('Доживите до конца','Survive to the end');
       if(g.earned>=3)return recordGap(g.value,progress.best(g.level));
       return local('До ','To ')+(g.earned+1)+' ★ · '+(nextThreshold(g)-g.value);
     }
@@ -889,7 +897,7 @@
   }
   function showMission(g){
     const c=g.challenge,bar=$('questBar'),task=g.config.task;
-    const final=task==='survive';
+    const final=task==='survive',hitsDone=g.ratingRules&&g.finale&&g.closingHits>=g.closingNeed;
     let line;
     const reached=c&&c.best>=c.goal;
     show('questBar',!!c&&!reached);
@@ -902,12 +910,21 @@
       bar.max=c.goal;bar.value=c.now;bar.setAttribute('aria-label',extraLabel(c.kind));
     }else if(!g.missionRules)line=local('Сохранённая игра · прежние правила','Saved round · previous rules');
     else if(final){
-      line=local('Доживите до конца, чтобы сохранить ★','Survive to keep your stars');
-      if(g.ratingRules&&g.earned>=3)line=local('Сохраните жизнь · до ','Stay alive · up to ')+Math.min(g.earned,g.starLimit)+' ★';
+      if(g.ratingRules&&pendingRecord(g))line=local('Финал мира · до 3 ★','World final · up to 3 ★');
+      else if(hitsDone&&g.earned===5&&g.starLimit===5)
+        line=local('Для 5 ★ выживите без ошибок','For 5 ★ survive without errors');
+      else if(g.ratingRules&&g.earned>=3)line=local('Сохраните жизнь · до ','Stay alive · up to ')+Math.min(g.earned,g.starLimit)+' ★';
+      else line=local('Доживите до конца, чтобы сохранить ★','Survive to keep your stars');
     }else if(g.ratingRules&&g.earned>=g.starLimit&&g.starLimit===3)line=local('3 ★ есть · играйте на рекорд','3 ★ secured · go for a record');
     else if(g.ratingRules&&g.earned>3){
-      const more=Math.min(g.starLimit,g.earned)-3;
-      line=local('3 ★ есть · ещё ','3 ★ secured · +')+more+local(' ★ за финиш',' ★ at the finish');
+      const possible=Math.min(g.starLimit,g.earned);
+      if(hitsDone){
+        if(possible===5)line=g.config.required.length?
+          local('Для 5 ★ не упускайте цели','For 5 ★ catch every target'):
+          local('Для 5 ★ без ошибок до конца','For 5 ★ finish without errors');
+        else line=g.mistakes===3?local('Для 4 ★ больше не ошибайтесь','For 4 ★ no more errors'):
+          local('Для 4 ★ не больше 3 ошибок','For 4 ★ at most 3 errors');
+      }else line=local('3 ★ есть · ещё ','3 ★ secured · +')+(possible-3)+local(' ★ за финиш',' ★ at the finish');
     }
     else if(g.manual)line=local('Серия ','Streak ')+g.combo+local(' · Шары можно пропускать',' · You can skip balloons');
     else if(g.precision)line=local('Ловите только ★ · пропускайте остальные','Only tap ★ · skip the rest');
@@ -926,7 +943,7 @@
       if(lastHud===label)return;
       lastHud=label;
       $('rewardFx')._layout=null;
-      $('number').textContent='Rev 12.05.03';
+      $('number').textContent='Rev 12.05.04';
       $('mission').textContent=local('Тест','Test')+' · '+trial.size;
       $('questText').textContent=local('Молния · ','Lightning · ')+g.counters.pops+' / '+trial.size;
       $('points').textContent='';$('timer').textContent='';
@@ -1093,6 +1110,9 @@
   }
   function end() {
     if (page!=='game') return;
+    prizeOffer=null;
+    $('back').className='secondary';
+    $('back').textContent=t.home;
     $('resultCard').classList.toggle('winterResult',!!round.winter);
     show('retry',true);show('back',true);
     for(const id of ['winterNext','treeCard','seasonReward','diamondResult'])show(id,false);
@@ -1120,13 +1140,15 @@
       return;
     }
     const w=cfg.world,wasOpen=progress.worldOpen(w+1);
-    const unlocked=progress.count(level)===5,hadDiamond=progress.data.trials[level].done;
+    const previousStars=progress.count(level),unlocked=previousStars===5,hadDiamond=progress.data.trials[level].done;
     const record=progress.finish(level,value,round.mastered,round.missionRules,count,!round.ratingRules);
     const newWorld=!wasOpen&&progress.worldOpen(w+1);
-    const last=level===levels.length-1, allClear=levels.every((_,i)=>progress.count(i)>0);
-    const canNext=count>0 && !last && progress.open(level+1);
+    // The last missing level may be in an earlier world.
+    const completed=!previousStars&&count>0&&levels.every((_,i)=>progress.count(i)>0);
+    const last=level===levels.length-1;
+    const canNext=count>0 && !completed && !last && progress.open(level+1);
     $('resultLevel').textContent=worldName(w)+' · '+cfg.id;
-    $('resultTitle').textContent=!count?(lives?t.out:t.lost):allClear&&last?t.finish:
+    $('resultTitle').textContent=!count?(lives?t.out:t.lost):completed?t.finish:
       !lives?local('Цель выполнена!','Goal reached!'):newWorld?t.unlocked:count===5?t.perfect:t.won;
     $('resultStars').innerHTML=rating(count);
     title($('resultStars'),t.star+' '+count+'/5');
@@ -1163,7 +1185,7 @@
     const badge=rewards(previous,total);
     targets('result',level);
     show('next',canNext);
-    if(canNext)$('next').querySelector('span').textContent=(cfg.slot===4?t.nextWorld:t.level)+' '+levels[level+1].id;
+    if(canNext)$('next').querySelector('span').textContent=(cfg.slot===4&&newWorld?t.nextWorld:t.level)+' '+levels[level+1].id;
     const twoRoutes=canNext&&cfg.slot===3&&w<4&&progress.worldOpen(w+1);
     $('next').classList.toggle('twoRoutes',twoRoutes);
     if(twoRoutes){
@@ -1171,14 +1193,17 @@
         ['Finish the valley','Finish the seaside','Finish the city','Finish the peaks']);
       $('next').querySelector('span').textContent=levels[level+1].id+' · '+names[w];
     }
-    if((newWorld&&cfg.slot!==4)||twoRoutes){
+    if(completed){
+      $('back').className='primary';
+      $('back').textContent=retro()?t.home:local('К карте','Back to map');
+    }else if((newWorld&&cfg.slot!==4)||twoRoutes){
       $('worldRoute').textContent=t.nextWorld+' · '+worldName(w+1);
       show('worldRoute',true);
     }else if(gap&&count){
       $('worldRoute').textContent=local('Улучшить результат · ','Improve level ')+levels[progress.suggest(w)].id;
       show('worldRoute',true);
     }
-    $('retry').className=canNext?'secondary':'primary';
+    $('retry').className=canNext||completed?'secondary':'primary';
     $('retry').querySelector('span').textContent=progress.count(level)===5&&!hadDiamond&&!round.mastered?
       local('К заданию ◆','Play for ◆'):t.retry;
     hud();
