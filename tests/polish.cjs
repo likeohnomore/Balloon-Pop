@@ -24,7 +24,11 @@ const url=process.argv[2]||require('node:url').pathToFileURL('index.html').href;
         });
       }
       await observe();
-      const result=async()=>by('resultCard:not([inert])').waitFor();
+      const result=async()=>{
+        await page.locator('#resultCard:not([inert]):visible, #skipHeart:visible').first().waitFor();
+        if(await by('skipHeart').isVisible())await tap('skipHeart');
+        await by('resultCard:not([inert])').waitFor();
+      };
       const play=async id=>{await tap(id);await tap('continue');await by('pause').waitFor();await page.waitForFunction(()=>window.game&&!game.ended)};
       const change=async data=>page.evaluate(values=>{
         game.balls=[];game.spawnIn=25;Object.assign(game,values);

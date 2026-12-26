@@ -1,4 +1,4 @@
-// Запуск из Rev_12_05_07 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_12_05_08 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
@@ -1425,4 +1425,96 @@ test('◆ на ветру и на серии не зависит от обычн
     assert.deepEqual([g.combo,g.challenge.now],[0,1]);
     g.input(300,120);assert.equal(g.challenge.now,0);
   }
+});
+
+test('Пакет и ролики пополняют отдельный локальный запас, затем сохраняется бесплатная выдача',async()=>{
+  const db=new Map(),p=await init(platform(false,db));
+  const stock=q=>[q.available('heart'),q.available('errors'),q.untilRefill];
+  assert.deepEqual(stock(p),[1,1,5]);
+  assert.ok(!p.grantDemo('video','other')&&!p.grantDemo('invalid','heart'));
+  assert.ok(p.grantDemo('pack')&&p.grantDemo('video','heart'));
+  assert.deepEqual(stock(p),[7,6,5]);
+  assert.deepEqual(stock(await init(platform(true,db))),[1,1,5]);
+  assert.equal(p.load().boosts.heart,0);assert.equal(p.load().boosts.errors,0);
+  const local=await init(platform(false,db));
+  assert.deepEqual(stock(local),[7,6,5]);
+  for(let i=0;i<5;i++){
+    const g=make(i);g.equipBoost('heart');
+    g.lives=1;put(g,'bomb',155);g.input(155,320);
+    local.settleBoost(g);local.settleBoost(g);
+    assert.ok(g.boostPaid);
+    g.time=0;local.settleBoost(g);local.settleBoost(g);
+  }
+  assert.deepEqual(stock(await init(platform(false,db))),[3,7,5]);
+  assert.equal(local.load().boosts.heart,0);
+  local.store({errors:-1,heart:2.5},'.demoBoosts08');
+  assert.deepEqual(stock(await init(platform(false,db))),[2,2,5]);
+});
+test('Предложение −5 после игры совпадает с предварительным выбором на каждом уровне',async()=>{
+  for(const [i,cfg] of levels.entries())for(const saved of [0,4])for(const numeric of [3,4,5])
+  for(const errors of [0,1,3,4,5,6,8,9])for(const hits of [false,true]){
+    const p=await init(platform()),g=make(i);
+    if(saved)p.finish(i,cfg.goals[4],false,true,saved);
+    g.startChallenge(saved);
+    const score=cfg.goals[numeric-1];
+    if(['survive','score'].includes(cfg.task))g.score=score;else g.counters[cfg.task]=score;
+    g.emptyHits=errors;g.closingHits=hits?g.closingNeed:0;
+    assert.equal(p.boostOffer(g),0);
+    g.time=0;
+    const raw=Math.min(numeric,!hits||errors>3?3:errors?4:5);
+    const improved=Math.min(numeric,!hits||errors>8?3:errors>5?4:5);
+    const expected=improved>Math.max(saved,raw)?improved:0;
+    p.settleBoost(g);p.finish(i,g.value,false,true,g.rating);
+    assert.equal(g.rating,raw);
+    assert.equal(p.boostOffer(g),expected,cfg.id);
+    assert.equal(p.applyOffer(g,expected===5?4:5),false);
+    assert.equal(p.applyOffer(g,expected),!!expected);
+    assert.equal(p.applyOffer(g,expected),false);
+    assert.deepEqual([p.count(i),g.rating,g.mistakes,p.available('errors'),p.untilRefill],
+      [Math.max(saved,raw,expected),expected||raw,errors,expected?0:1,4]);
+    assert.deepEqual([p.load().trials[i].stars,p.load().boosts.rounds],[p.count(i),1]);
+  }
+});
+test('Последняя жизнь, отказ, перезагрузка, замена неиспользованного буста и запрет повторного спасения',async()=>{
+  const p=await init(platform()),g=make(),load=raw=>Round.restore(raw,()=>true,()=>{});
+  g.equipBoost('errors');g.score=2300;g.lives=1;g.time=17.5;g.combo=10;
+  assert.ok(!p.revive(g));
+  put(g,'bomb',155);g.input(155,320);
+  assert.ok(g.canRevive&&g.ended);
+  const s=JSON.parse(JSON.stringify(g.snapshot()));
+  for(const extra of [{pendingHeart:false},{time:0},{lastLoss:''},{settled:true},{boost:'heart'},{bombHits:0}])
+    assert.equal(load({...s,...extra}),null);
+  const a=load(s);assert.ok(a.canRevive);
+  assert.ok(p.revive(a));assert.ok(!p.revive(a));
+  assert.deepEqual([a.lives,a.score,a.time,a.combo,a.bombHits,a.rescued,a.boostPaid,a.boost,a.starLimit],
+    [1,2300,17.5,0,1,true,true,'heart',3]);
+  const q=await init(p.p),b=load(q.load('.round'));
+  assert.ok(b.rescued&&!b.canRevive);
+  assert.deepEqual([q.available('heart'),q.available('errors'),q.untilRefill],[0,1,5]);
+  put(b,'bomb',155);b.input(155,320);assert.ok(!b.canRevive&&!q.revive(b));
+  q.settleBoost(b);assert.equal(q.boostOffer(b),0);
+  assert.deepEqual([q.available('heart'),q.available('errors'),q.untilRefill],[0,1,4]);
+  const c=load(s);
+  assert.ok(!q.revive(c));assert.equal(c.lives,0);
+  q.settleBoost(c);
+  assert.ok(!c.canRevive&&!q.revive(c));
+  assert.deepEqual([q.available('heart'),q.available('errors'),q.untilRefill],[0,1,3]);
+});
+test('Нельзя улучшить ◆, другие режимы, результат без запаса или уже сохранённые звёзды',async()=>{
+  const modes=vm.runInContext('BalloonPop.Modes',context),p=await init(platform());
+  const c=make();c.startChallenge(5);
+  for(const g of [c,new Winter.Session(()=>{},0),Round.endless(()=>{}),new modes.Session(()=>{},{day:20900}),new modes.Session(()=>{},{})]){
+    g.lives=0;g.bombHits=1;
+    assert.ok(!g.canRevive&&!p.revive(g));
+    g.lives=1;g.time=0;g.emptyHits=2;g.score=2500;g.closingHits=3;g.settled=true;
+    assert.equal(p.boostOffer(g),0);
+  }
+  const g=make();g.equipBoost('heart');
+  Object.assign(g,{time:0,closingHits:3,score:3000,emptyHits:2});
+  p.data.boosts.errors=1;p.settleBoost(g);p.finish(0,g.value,false,true,g.rating);
+  assert.equal(p.boostOffer(g),5);assert.ok(!p.applyOffer(g,5));
+  p.grantDemo('video','errors');
+  assert.ok(p.applyOffer(g,5));assert.equal(p.available('errors'),0);
+  assert.equal(p.available('heart'),1);assert.equal(p.count(0),5);
+  assert.equal((await init(p.p)).count(0),5);
 });

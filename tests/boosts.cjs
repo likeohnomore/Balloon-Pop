@@ -106,6 +106,8 @@ const url=process.argv[2]||require('node:url').pathToFileURL('index.html').href;
       await p.locator('.tile[data-level="1"]').tap();
       await start();await finish({},0);
       await start('retry');await finish({},0);
+      assert.match(await read('resultBoost'),/\+1/);
+      assert.match(await id('newRewards').textContent(),/1 заряду|1 of each/);
       await tap('resultBoost');
       assert.equal(await read('spare strong'),'×1');assert.equal(await read('allowance strong'),'×1');
       assert.deepEqual(errors,[]);

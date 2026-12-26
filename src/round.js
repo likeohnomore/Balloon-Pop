@@ -99,6 +99,17 @@ BalloonPop.Round = (() => {
     get scene(){return this.wave?this.config.world*5+this.config.slot:this.level;}
     get elapsed(){return this.config.duration-this.time;}
     get ended(){return this.time<=0||this.lives<=0;}
+    get canRevive(){
+      return this.campaign&&this.missionRules&&this.ratingRules&&!this.challenge&&
+        this.lives===0&&this.time>0&&this.bombHits>0&&!this.rescued&&!this.boostPaid&&!this.settled;
+    }
+    rescue(){
+      this.lives=1;
+      this.boost='heart';
+      this.rescued=true;
+      this.lastLoss='rescue';
+      this.lifeAt=this.clock;
+    }
     get fever(){return this.combo>=5;}
     get stage(){return stages.reduce((count,n)=>count+(this.combo>=n),0);}
     get finale(){return !this.wave && this.time<=FINAL && !this.ended;}
@@ -122,16 +133,19 @@ BalloonPop.Round = (() => {
       // With four saved stars, six errors already rule out a new star.
       return this.boost==='errors'&&(this.settled?this.boostPaid:this.initialStars<4||this.mistakes<=5);
     }
-    get ratingErrors(){return this.allowance?Math.max(0,this.mistakes-5):this.mistakes;}
-    get starLimit(){return this.rescued||this.ratingErrors>3?3:this.ratingErrors?4:5;}
+    get discountedErrors(){return Math.max(0,this.mistakes-5);}
+    get ratingErrors(){return this.allowance?this.discountedErrors:this.mistakes;}
+    limitFor(errors){return this.rescued||errors>3?3:errors?4:5;}
+    get starLimit(){return this.limitFor(this.ratingErrors);}
     get finishOK(){return this.time===0&&this.lives>0&&this.closingHits>=this.closingNeed;}
-    get rating(){
+    ratingFor(errors){
       if(!this.campaign||!this.ratingRules)return this.earned;
-      return Math.min(this.earned,this.finishOK?this.starLimit:3);
+      return Math.min(this.earned,this.finishOK?this.limitFor(errors):3);
     }
+    get rating(){return this.ratingFor(this.ratingErrors);}
     get boostUsed(){
       if(this.boost==='heart')return this.rescued;
-      return this.boost==='errors'&&this.finishOK&&this.rating>(this.mistakes>3?3:this.mistakes?4:5);
+      return this.boost==='errors'&&this.rating>this.ratingFor(this.mistakes);
     }
     get wind(){
       if(this.special==='hurricane')return Math.floor(this.elapsed/2)%2?-1:1;
@@ -414,9 +428,7 @@ BalloonPop.Round = (() => {
       if(bad){
         this.lastLoss='bomb';this.bombHits++;this.lives--;this.lifeAt=this.clock;this.breakStreak();this.shake=.21;label='−1';
         if(!this.lives&&this.boost==='heart'&&!this.rescued){
-          this.lives=1;
-          this.rescued=true;
-          this.lastLoss='rescue';
+          this.rescue();
           label='+1 ♥';
         }
       }else{
@@ -535,6 +547,7 @@ BalloonPop.Round = (() => {
 
     snapshot(){
       const {sound,random,bursts,particles,labels,waves,_waveConfig,...state}=this;
+      if(this.canRevive)state.pendingHeart=true;
       return state;
     }
     static restore(s,canOpen,sound,hasFive=()=>false){
@@ -543,7 +556,7 @@ BalloonPop.Round = (() => {
          (s.wave?s.level!==0:!canOpen(s.level))||!Number.isInteger(s.misses)||s.misses<0||s.misses>=5||
          !Array.isArray(s.speeds)||s.speeds.length>20||s.speeds.some(k=>![0,1,2,3].includes(k))||
          s.h!==H||s.w<220||s.w>2400||s.scale<1||s.scale>2.4||
-         s.time<=0||s.time>(s.wave?Flow.duration:levels[s.level].duration)||![1,2,3,4,5].includes(s.lives)||s.score<0||!Number.isSafeInteger(s.score)||(!s.wave&&s.score>50000)||
+         s.time<=0||s.time>(s.wave?Flow.duration:levels[s.level].duration)||![0,1,2,3,4,5].includes(s.lives)||s.score<0||!Number.isSafeInteger(s.score)||(!s.wave&&s.score>50000)||
          !Array.isArray(s.balls)||s.balls.length>100||
          !Array.isArray(s.bag)||s.bag.length>12||!s.bag.every(v=>Object.prototype.hasOwnProperty.call(points,v))||
          !counters.every(k=>Number.isSafeInteger(s.counters?.[k])&&s.counters[k]>=0&&(s.wave||s.counters[k]<500)))return null;
@@ -570,6 +583,9 @@ BalloonPop.Round = (() => {
         game[key]=s[key];
       }
       if(game.challenge&&!game.ratingRules&&game.earned!==5)return null;
+      // Only a pending choice may survive a reload with zero lives.
+      if(!game.lives&&(s.pendingHeart!==true||!game.canRevive||game.lastLoss!=='bomb'||
+         game.boost==='heart'||s.daily||s.zen||s.winter||s.settled))return null;
       const valid=(o,keys)=>o&&keys.every(k=>Number.isFinite(o[k]))&&o.r>0&&o.r<100;
       if(!s.balls.every(b=>valid(b,['x','y','r','vy','amp','phase','base','bend','dir'])&&Flow.tracks.includes(b.route)&&
          (!b.pull||['x','y','left'].every(k=>Number.isFinite(b.pull[k])))&&typeof b.shell==='boolean'&&Object.prototype.hasOwnProperty.call(points,b.type)&&typeof b.color==='string'))return null;

@@ -6,6 +6,8 @@ BalloonPop.Progress = (() => {
     Math.max(0,...lists.map(a=>Number.isInteger(a?.[i])&&a[i]<=goal?a[i]:0)));
   // Monotonic totals keep an older tab/cloud copy from refunding spent boosts.
   const refill=5;
+  const boostKinds=['heart','errors'];
+  const demoKey='.demoBoosts08';
   function wallet(...sources){
     const max=k=>Math.max(0,...sources.map(s=>Number.isSafeInteger(s?.[k])&&s[k]>=0?s[k]:0));
     const rounds=max('rounds'),issued=1+Math.floor(rounds/refill);
@@ -62,6 +64,7 @@ BalloonPop.Progress = (() => {
   }
 
   return class Progress {
+    static packSize=5;
     constructor(platform, notify) {
       this.p = platform;
       this.notify = notify;
@@ -71,6 +74,7 @@ BalloonPop.Progress = (() => {
       this.key=prefix+'v1203.'+owner;
       this.previousKey=prefix+'v601.'+owner;
       this.data = clean();
+      this.demo={heart:0,errors:0};
       this.lastWrite = 0;
       this.dirty = this.busy = this.haveCloud = false;
     }
@@ -107,6 +111,7 @@ BalloonPop.Progress = (() => {
       }
       this.data=clean(initial);
       this.data.boosts=wallet(this.data.boosts,this.load('.boosts06'));
+      this.readDemo();
       // Older versions share this profile and discard unrecognised keys.
       this.data.winter=winterRecords(this.data.winter,this.load('.winter26'),this.load('.winter26plus'));
       if (this.p.player) {
@@ -209,10 +214,66 @@ BalloonPop.Progress = (() => {
       this.save(false);
     }
     get untilRefill(){return refill-this.data.boosts.rounds%refill;}
+    // Test credits belong to this browser and profile. They must never be
+    // uploaded as purchases or counted as free campaign attempts.
+    readDemo(){
+      const saved=this.load(demoKey);
+      if(!saved)return;
+      for(const k of boostKinds){
+        const n=saved[k];
+        this.demo[k]=Number.isSafeInteger(n)&&n>=0&&n<=1e9?n:0;
+      }
+    }
+    grantDemo(source,kind){
+      const pack=source==='pack';
+      if(!pack&&(source!=='video'||!boostKinds.includes(kind)))return false;
+      this.readDemo();
+      const keys=pack?boostKinds:[kind],amount=pack?Progress.packSize:1;
+      if(keys.some(k=>this.demo[k]+amount>1e9))return false;
+      for(const k of keys)this.demo[k]+=amount;
+      this.store(this.demo,demoKey);
+      return true;
+    }
     available(kind){
-      if(kind!=='heart'&&kind!=='errors')return 0;
+      if(!boostKinds.includes(kind))return 0;
       const b=this.data.boosts;
-      return 1+Math.floor(b.rounds/refill)-b[kind];
+      return this.demo[kind]+1+Math.floor(b.rounds/refill)-b[kind];
+    }
+    spendBoost(kind){
+      this.readDemo();
+      if(!this.available(kind))return false;
+      if(this.demo[kind]){
+        this.demo[kind]--;
+        this.store(this.demo,demoKey);
+      }else this.data.boosts[kind]++;
+      return true;
+    }
+    // An unused heart can be put back. A rescue or a prior debit is final.
+    // Only offer the exact award that equipping −5 before play would give.
+    boostOffer(g){
+      if(!g?.campaign||!g.settled||!g.ended||!g.ratingRules||!g.missionRules||
+         g.challenge||g.rescued||g.boostPaid||!g.finishOK)return 0;
+      const award=g.ratingFor(g.discountedErrors);
+      return award>Math.max(g.rating,this.count(g.level))?award:0;
+    }
+    applyOffer(g,expected){
+      if(!expected||expected!==this.boostOffer(g)||!this.spendBoost('errors'))return false;
+      g.boost='errors';
+      g.boostPaid=true;
+      // The unassisted round already recorded its score, feats and free refill.
+      this.data.trials[g.level].stars=expected;
+      this.store(this.data.boosts,'.boosts06');
+      this.save(true);
+      return true;
+    }
+    revive(g){
+      if(!g?.canRevive||!this.spendBoost('heart'))return false;
+      g.rescue();
+      g.boostPaid=true;
+      this.store(this.data.boosts,'.boosts06');
+      this.store(g.snapshot(),'.round');
+      this.save(false);
+      return true;
     }
     // A fatal skull spends the spare life immediately, even before a restart.
     // Compare the provisional award with both the unassisted round (boostUsed)
@@ -221,8 +282,7 @@ BalloonPop.Progress = (() => {
     settleBoost(g){
       if(!g.campaign||!g.ratingRules||g.challenge||g.settled)return;
       const improves=g.boost!=='errors'||(g.ended&&g.rating>this.count(g.level));
-      if(improves&&g.boostUsed&&!g.boostPaid&&this.available(g.boost)>0){
-        this.data.boosts[g.boost]++;
+      if(improves&&g.boostUsed&&!g.boostPaid&&this.spendBoost(g.boost)){
         g.boostPaid=true;
       }else if(!g.ended)return;
       if(g.ended){

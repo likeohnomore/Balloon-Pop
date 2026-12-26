@@ -59,7 +59,7 @@
   let pendingSave=0,trial=null;
   const checkpoint = () => {
     clearTimeout(pendingSave);pendingSave=0;
-    if(!trial && !extra && round && !round.ended && (page==='game' || page==='pause')) {
+    if(!trial && !extra && round && (!round.ended||round.canRevive) && (page==='game' || page==='pause')) {
       progress.store(round.snapshot(), '.round');
       lastSavedSecond = Math.ceil(round.time);
     }
@@ -70,13 +70,13 @@
     if (!ready) return;
     // Never resume an unattended round after switching apps or locking the phone.
     if(on&&trial)stopTrial(true);
-    else if(on&&page==='game'&&['hidden','page','focus'].includes(key))showPause();
+    else if(on&&page==='game'&&!round.canRevive&&['hidden','page','focus'].includes(key))showPause();
     if (on) { checkpoint(); if(round?.wave)progress.rememberRun(round.score); progress.flush(); }
     sync();
   }
   function sync() {
     const blocked = locks.size > 0;
-    const active = page==='game' && !blocked;
+    const active = page==='game' && !blocked && !round.canRevive;
     $('app').inert = ['account','ad','sdk'].some(key => locks.has(key));
     $('menu').classList.toggle('still',blocked);
     if(!active)scenery.busy=false;
@@ -288,10 +288,10 @@
   }
   function rewards(previous,total){
     let offer=null;
-    progress.collect(round);
     const old=previous.filter(a=>a.open).length;
     const fresh=album().filter((a,i)=>a.open&&!previous[i].open);
     const prizes=fresh.map(a=>[local('Значок','Badge'),a.name]);
+    if(refilled())prizes.push([boostName(''),local('По 1 заряду каждого вида','1 of each boost')]);
     if(!$('diamondResult').hidden&&$('diamondResult').dataset.fresh==='true')
       prizes.unshift([t.level+' '+round.config.id,$('diamondResult').textContent]);
     for(const key of ['material','effect']){
@@ -342,7 +342,7 @@
   let chapter=0,decorated=false,winterMusic=true,winterVolume=45,previousMode=null;
   function syncHoliday(){
     const active=ready&&winterScene()&&!progress.data.muted&&!document.hidden&&!locks.size&&
-      !$('soundPanel').open&&!trial&&(page==='menu'||page==='game');
+      !$('soundPanel').open&&!trial&&(page==='menu'||page==='game'&&!round.canRevive);
     holidaySound.sync(active,winterMusic&&progress.data.music,page==='game',audio.feedbackVolume,winterVolume);
   }
   let extra='',chosen=null,archivePage=0,dailyClock=0;
@@ -1120,7 +1120,7 @@
       if(lastHud===label)return;
       lastHud=label;
       $('rewardFx')._layout=null;
-      $('number').textContent='Rev 12.05.07';
+      $('number').textContent='Rev 12.05.08';
       $('mission').textContent=local('Тест','Test')+' · '+trial.size;
       $('questText').textContent=local('Молния · ','Lightning · ')+g.counters.pops+' / '+trial.size;
       $('points').textContent='';$('timer').textContent='';
@@ -1210,9 +1210,10 @@
     if(slow>0)$('slow').textContent=t.slow+' · '+slowText+' '+t.sec;
   }
 
-  let chosenBoost='';
+  let chosenBoost='',openBoosts;
   const boostName=kind=>kind==='heart'?local('Запасное сердце','Spare heart'):
     kind==='errors'?local('−5 ошибок','−5 errors'):local('Бусты','Boosts');
+  const refilled=()=>round?.campaign&&round.settled&&progress.untilRefill===5;
   function boostDestinations(){
     if(extra||continuous)return [];
     const candidates=[selected];
@@ -1226,50 +1227,41 @@
   function boostChips(){
     const targets=boostDestinations();
     show('pickBoost',page==='menu'&&targets.length>0);
+    show('shopBoost',page==='menu'&&!extra&&!continuous);
+    $('shopBoost').querySelector('span').textContent=local('Магазин','Shop');
+    title($('shopBoost'),local('Магазин бустов','Boost shop'));
     show('resultBoost',page==='result'&&targets.length>0);
-    const route=targets.join(local(' или ',' or '));
     for(const id of ['pickBoost','resultBoost']){
       const el=$(id),result=id==='resultBoost';
+      if(el.hidden)continue;
       el.dataset.kind=chosenBoost;
-      let caption=chosenBoost?boostName(chosenBoost):boostName('')+
-        (result&&round?.settled&&progress.untilRefill===5?' +1':'');
-      if(result&&progress.count(selected)===5&&route)
-        caption=(chosenBoost?caption:local('Буст','Boost'))+local(' для ',' for ')+route;
-      el.innerHTML=(chosenBoost?'<b>✓</b>':icon('heart'))+'<span>'+caption+'</span>';
-      title(el,local('Выбрать буст','Choose a boost')+' · '+caption);
+      let caption=boostName(chosenBoost),mark=chosenBoost?'<b>✓</b>':icon('heart');
+      let label=local('Выбрать буст','Choose a boost');
+      const offer=result&&progress.boostOffer(round);
+      if(result&&progress.count(selected)===5){
+        caption=(chosenBoost?caption:local('Буст','Boost'))+local(' для ',' for ')+targets.join(local(' или ',' or '));
+      }else if(result&&!chosenBoost&&offer){
+        label=local('Применить к этой попытке','Use on this result');
+        mark=icon('star');
+        caption=boostName('errors')+' · '+round.rating+' → '+offer+' ★';
+        el.dataset.kind='upgrade';
+      }else if(result&&!chosenBoost){
+        caption=local('Буст на повтор','Boost for retry')+(refilled()?' · +1':'');
+        mark=icon('retry');
+        el.dataset.kind='retry';
+      }
+      el.innerHTML=mark+'<span>'+caption+'</span>';
+      title(el,label+' · '+caption);
     }
   }
   function chooseBoost(){
     const route=boostDestinations().join(local(' или ',' or '));
-    $('boostTitle').textContent=local('Буст для уровня ','Boost for level ')+route;
-    $('boostRule').textContent=local('Один буст на попытку. В заданиях ◆ бусты не действуют, заряд сохраняется.',
-      'One boost per attempt. A ◆ run keeps your choice for a regular level.');
-    for(const el of all('.boostChoice')){
-      const kind=el.dataset.boost,n=progress.available(kind);
-      el.disabled=!n;
-      el.querySelector('b').textContent=boostName(kind);
-      el.querySelector('strong').textContent='×'+n;
-      el.querySelector('small').textContent=kind==='heart'?
-        local('Спасает один раз. После спасения максимум 3 ★.',
-          'Restores your last life once. After a rescue you can earn up to 3 ★.'):
-        local('Простит до 5 ошибок. Тратится, только если даст новую звезду на карте.',
-          'Ignores up to five errors for stars. Spent only if it adds a new star to the map.');
-    }
-    $('noBoost').textContent=local('Без помощи','No boost');
-    const n=progress.untilRefill;
-    $('refill').textContent=local('Пополнение через '+n+' '+examples.form(n,'попытку','попытки','попыток')+
-      '. За 5 завершённых обычных попыток — по одному бусту каждого вида.',
-      'Refill in '+n+(n===1?' attempt.':' attempts.')+' One of each every 5 completed regular attempts.');
-    for(const el of all('#boostPicker button'))el.setAttribute('aria-pressed',String(el.dataset.boost===chosenBoost));
-    $('boostPicker').showModal();
-    $('boostPicker').scrollTop=0;
+    if(!route)return;
+    const result=page==='result'?round:null;
+    openBoosts({route,result,chosen:chosenBoost});
   }
   $('pickBoost').onclick=$('resultBoost').onclick=chooseBoost;
-  for(const el of all('#boostPicker button'))el.onclick=()=>{
-    chosenBoost=el.dataset.boost;
-    $('boostPicker').close();
-    boostChips();
-  };
+  $('shopBoost').onclick=()=>openBoosts({shop:true});
   // No round, RNG, timer, debit or checkpoint until the single confirmation.
   const brief=$('brief');
   let stopExample;
@@ -1344,7 +1336,7 @@
     screen('pause');
   }
   function pause() {
-    if(page!=='game')return;
+    if(page!=='game'||round.canRevive)return;
     if(trial)return stopTrial(true);
     checkpoint();
     showPause();
@@ -1385,7 +1377,17 @@
     style();
     screen('menu');
   }
+  let campaignSummary;
   function end() {
+    if(page!=='game')return;
+    if(!trial&&round.canRevive){
+      sync();checkpoint();hud();field.draw(round,retro());
+      openBoosts({rescue:round});
+      return;
+    }
+    finishRound();
+  }
+  function finishRound(){
     if (page!=='game') return;
     prizeOffer=null;
     $('back').className='secondary';
@@ -1398,7 +1400,7 @@
     $('retry').querySelector('span').textContent=t.retry;
     show('worldRoute',false);show('rewards',true);
     if(round.campaign)progress.settleBoost(round);
-    const {level,lives,value,rating:count,config:cfg}=round;
+    const {level,value,rating:count,config:cfg}=round;
     const previous=album(),total=progress.total;
     show('resultStars',!continuous);
     if(continuous){
@@ -1409,6 +1411,7 @@
       $('resultTitle').textContent=won?(round.recordTarget?t.record:t.firstRecord):t.endRun;
       $('resultScore').textContent=t.score+' '+round.score;
       $('summary').textContent=t.personal+' · '+progress.data.bestRun+' · '+(round.lastLoss==='escape'?t.penalty:local('Попали в череп','Hit a skull'));
+      progress.collect(round);
       const badge=rewards(previous,total);
       targets('result',0);
       show('next',false);
@@ -1420,6 +1423,16 @@
     const w=cfg.world,wasOpen=progress.worldOpen(w+1);
     const previousStars=progress.count(level),unlocked=previousStars===5,hadDiamond=progress.data.trials[level].done;
     const record=progress.finish(level,value,round.mastered,round.missionRules,count,!round.ratingRules);
+    progress.collect(round);
+    campaignSummary={previous,total,wasOpen,previousStars,unlocked,hadDiamond,record};
+    showCampaignResult();
+  }
+  // Repaint from the original pre-round milestones after a late upgrade.
+  // Never finish the round twice or increment its refill counter twice.
+  function showCampaignResult(){
+    const {previous,total,wasOpen,previousStars,unlocked,hadDiamond,record}=campaignSummary;
+    const {level,lives,value,rating:count,config:cfg}=round,w=cfg.world;
+    show('worldRoute',false);
     const newWorld=!wasOpen&&progress.worldOpen(w+1);
     // The last missing level may be in an earlier world.
     const completed=!previousStars&&count>0&&levels.every((_,i)=>progress.count(i)>0);
@@ -1594,6 +1607,16 @@
   title($('field'),t.live);
   progress = new Progress(platform, notifyStorage);
   await progress.init();
+  openBoosts=BalloonPop.Boosts({progress,local,icon,boostName,retro,blocked:()=>locks.size>0,
+    choose(kind){chosenBoost=kind;boostChips();},
+    upgraded(){chosenBoost='';lastHud='';showCampaignResult();},
+    rescued(){
+      lastHud='';
+      round.labels=round.labels.filter(entry=>!entry.bad);
+      hud();field.draw(round,retro());focusOn('field');audio.unlock();sync();
+    },
+    decline:finishRound
+  });
   decorated=mayDecorate()&&progress.load('.festive')===true;
   const winterAudio=progress.load('.winterMusic');
   winterMusic=winterAudio?.enabled!==false;
@@ -1923,7 +1946,8 @@
     if(round.boost&&!round.boostPaid&&!progress.available(round.boost))round.boost='';
     continuous=!!round.wave;
     if(!continuous)selected=round.level;
-    showPause();
+    if(round.canRevive){screen('game');end();}
+    else showPause();
   }else screen('menu');
   if(diagnostic)measure();
   platform.ready();
