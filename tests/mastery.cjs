@@ -58,7 +58,7 @@ async function gallery(p){
    return p.locator('#resultStars .star:not(.off)').count();
   }
   const go=async selector=>{
-    await p.locator(selector).tap();
+    await p.locator(selector).tap();await p.locator('#continue').tap();
     await p.waitForFunction(()=>window.current?.time>30&&!document.getElementById('pause').hidden);
   };
   await p.goto(url+'?preview=1');await p.locator('#play').waitFor();await hook();

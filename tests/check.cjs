@@ -1,4 +1,4 @@
-// Запуск из Rev_12_05_05 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_12_05_06 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
@@ -169,7 +169,7 @@ test('Перенос лучших рекордов из Rev_02, без пере�
   const p=await init(platform(false,db));
   assert.equal(p.worldStars(0),12);assert.ok(p.open(5));assert.equal(p.load('.round'),null);
   assert.equal(p.data.theme,'retro');assert.ok(p.data.muted);
-  const keys=['backdrop','bestRun','effect','feats','material','modified','music','muted','sounds','tap','theme','trials','views','winter'];
+  const keys=['backdrop','bestRun','boosts','effect','feats','material','modified','music','muted','sounds','tap','theme','trials','views','winter'];
   assert.deepEqual(Object.keys(p.data).sort(),keys);
   assert.deepEqual([...p.data.winter],Array(12).fill(0));
   assert.equal(db.get('balloon-pop.v2.local'),legacy);
@@ -1303,4 +1303,74 @@ test('When workers are disabled the first tap stays responsive and idle work is 
   assert.equal(rendered.length,0);assert.equal(idle.length,1);
   while(idle.length){assert.equal(idle.length,1);idle.shift()();}
   assert.equal(new Set(rendered).size,27);assert.equal(rendered[0],18);
+});
+
+test('−5 применяется после подсчёта пар и не меняет статистику, попадания и очки',()=>{
+  for(const [errors,expected] of [[0,5],[1,5],[5,5],[6,4],[8,4],[9,3],[34,3]]){
+    const g=make();
+    assert.ok(g.equipBoost('errors'));assert.ok(!g.equipBoost('heart'));
+    Object.assign(g,{time:0,closingHits:3,score:2310,lostTargets:Math.max(0,errors*2-1)});
+    assert.equal(g.mistakes,errors);assert.equal(g.rating,expected);
+    assert.equal(g.boostUsed,errors>0&&errors<9);
+    assert.deepEqual([g.lostTargets,g.score,g.lives],[Math.max(0,errors*2-1),2310,3]);
+  }
+  const g=make(2);g.equipBoost('errors');g.counters.gold=14;
+  Object.assign(g,{lostTargets:2,emptyHits:2,bombHits:1,lives:2,time:0});
+  assert.equal(g.mistakes,5);assert.equal(g.ratingErrors,0);
+  assert.equal(g.rating,3);assert.ok(!g.boostUsed);
+  g.closingHits=1;assert.equal(g.rating,5);assert.ok(g.boostUsed);
+  g.lives=0;assert.equal(g.rating,3);assert.ok(!g.boostUsed);
+  g.lives=1;g.counters.gold=9;assert.equal(g.rating,3);assert.ok(!g.boostUsed);
+});
+test('Сердце срабатывает на последней жизни один раз и переживает перезагрузку',async()=>{
+  const db=new Map(),p=await init(platform(false,db)),g=make();
+  assert.ok(g.equipBoost('heart'));assert.ok(!g.equipBoost('errors'));
+  for(let i=0;i<3;i++){
+    g.combo=12;put(g,'bomb',155);g.input(155,320);
+    p.settleBoost(g);
+    assert.equal(g.lives,Math.max(1,2-i));assert.equal(g.combo,0);
+    assert.equal(g.bombHits,i+1);assert.equal(p.available('heart'),i<2?1:0);
+  }
+  assert.ok(!g.ended&&g.rescued&&g.boostPaid);
+  const loaded=Round.restore(JSON.parse(JSON.stringify(g.snapshot())),()=>true,()=>{});
+  assert.ok(loaded.rescued&&loaded.boostPaid);assert.equal(loaded.lastLoss,'rescue');
+  Object.assign(g,{score:2700,closingHits:3,time:0});
+  assert.equal(g.rating,3);p.settleBoost(g);p.settleBoost(g);
+  assert.equal(p.untilRefill,4);
+  put(loaded,'bomb',120);loaded.input(120,320);assert.ok(loaded.ended);assert.equal(loaded.lastLoss,'bomb');
+  const q=await init(platform(false,db));assert.equal(q.available('heart'),0);
+  assert.equal(q.available('errors'),1);
+  assert.equal((await init(platform(true,db))).available('heart'),1);
+});
+test('Буст без эффекта сохраняется. Завершения, а не перезапуски, пополняют запас',async()=>{
+  const p=await init(platform()),g=make();
+  g.equipBoost('heart');p.settleBoost(g);assert.equal(p.untilRefill,5);
+  Object.assign(g,{time:0,closingHits:3,score:2430});p.settleBoost(g);
+  assert.equal(g.rating,5);assert.equal(p.available('heart'),1);
+  for(const [errors,hits,n] of [[0,3,1],[5,2,1],[2,3,0],[10,3,1]]){
+    const f=make();f.equipBoost('errors');Object.assign(f,{time:0,closingHits:hits,score:2500,emptyHits:errors});
+    p.settleBoost(f);p.settleBoost(f);assert.equal(p.available('errors'),n);
+  }
+  assert.equal(p.available('heart'),2);assert.equal(p.untilRefill,5);
+  // An older version on this origin may have rewritten the shared profile.
+  const profile=p.load();delete profile.boosts;p.store(profile);
+  const restored=await init(p.p);assert.equal(restored.available('errors'),1);assert.equal(restored.available('heart'),2);
+});
+test('Бусты исключены из ◆, зимы, дня, Zen и волн. Старый снимок восстанавливается',async()=>{
+  const day=vm.runInContext('BalloonPop.Modes',context),p=await init(platform());
+  const c=make();c.startChallenge(5);
+  for(const g of [c,new Winter.Session(()=>{},0),Round.endless(()=>{}),new day.Session(()=>{},{day:20900}),new day.Session(()=>{},{})]){
+    assert.ok(!g.equipBoost('heart'));assert.ok(!g.equipBoost('errors'));
+    g.time=0;p.settleBoost(g);assert.equal(p.untilRefill,5);
+  }
+  const load=s=>Round.restore(s,()=>true,()=>{},()=>true);
+  const g=make();g.equipBoost('errors');
+  assert.equal(load(g.snapshot()).boost,'errors');
+  g.startChallenge(5);assert.equal(g.boost,'');
+  assert.equal(load({...g.snapshot(),boost:'heart'}),null);
+  const old=make().snapshot();delete old.boost;delete old.rescued;delete old.boostPaid;delete old.lastLoss;
+  assert.equal(load(old).boost,'');
+  assert.equal(load({...old,boost:'other'}),null);
+  assert.equal(load({...old,rescued:true}),null);
+  const late=make();late.spawn();assert.equal(late.equipBoost('heart'),false);
 });

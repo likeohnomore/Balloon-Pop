@@ -13,7 +13,10 @@ const out=process.env.SHOTS;
    const errors=[];
    p.setDefaultTimeout(9500);
    p.on('pageerror',err=>{errors.push(err.message);console.log(String(err).slice(0,200))});
-   const by=id=>p.locator('#'+id), tap=async id=>by(id).tap(), shown=id=>by(id).waitFor();
+   const by=id=>p.locator('#'+id), tap=async id=>{
+     await by(id).tap();
+     if(await by('brief[open]').count())await by('continue').tap();
+   }, shown=id=>by(id).waitFor();
    const shot=async n=>{if(out)await p.screenshot({path:path.join(out,width+'-'+n+'.png'),scale:'css'})};
    const date=day=>p.clock.setFixedTime(new Date(day+'T12:00:00'));
    const load=async()=>{await p.goto(url,{waitUntil:'domcontentloaded',timeout:45000});await shown('play')};

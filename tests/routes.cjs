@@ -9,7 +9,10 @@ const url=process.argv[2]||require('node:url').pathToFileURL('index.html').href;
   try{
     for(const [width,height,stars,rounds,detour] of [[568,320,5,5],[320,568,1,5],[390,844,5,25],[390,844,5,25,true]]){
       const p=await browser.newPage({viewport:{width,height},locale:'ru-RU',hasTouch:true,isMobile:true,reducedMotion:'reduce'});
-      const tap=id=>p.locator('#'+id).tap(), errors=[];
+      const tap=async id=>{
+        await p.locator('#'+id).tap();
+        if(await p.locator('#brief[open]').count())await p.locator('#continue').tap();
+      }, errors=[];
       p.on('pageerror',e=>errors.push(e.message));
       p.setDefaultTimeout(7500);
       await p.goto(url,{waitUntil:'domcontentloaded'});

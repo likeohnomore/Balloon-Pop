@@ -21,6 +21,7 @@ BalloonPop.Round = (() => {
     constructor(level,sound,random=Math.random) {
       Object.assign(this,{level,sound,random,w:400,h:H,scale:1,
         missionRules:true,ratingRules:true,lostTargets:0,closingHits:0,
+        boost:'',rescued:false,boostPaid:false,lastLoss:'',
         challenge:null,score:0,combo:0,lives:3,time:levels[level].duration,slow:0,shake:0,
         emptyHits:0,bestBolt:0,bombHits:0,bestBurst:0,festival:0,stageAt:-20,wave:0,misses:0,recordTarget:0,recordAt:-20,lifeAt:-20,
         speeds:[],groups:0,nextGroup:3.6,windOffset:0,spawned:0,spawnIn:0,nextPulse:PULSE_TIMES[0]+random()*1.5,
@@ -59,10 +60,17 @@ BalloonPop.Round = (() => {
       this.combo=0;
       if(this.challenge?.kind==='clean')this.challenge.now=0;
     }
+    equipBoost(kind){
+      if(!this.campaign||!this.ratingRules||this.challenge||this.boost||this.elapsed||this.spawned||
+         !['heart','errors'].includes(kind))return false;
+      this.boost=kind;
+      return true;
+    }
     // Eligibility is frozen at launch. A high score mid-round cannot unlock ◆.
     startChallenge(savedStars){
       if(!this.campaign||!this.ratingRules||savedStars!==5||this.challenge||this.elapsed||this.spawned)return;
       const [kind,goal]=this.config.extra;
+      this.boost='';
       this.challenge={kind,goal,now:0,best:0};
     }
     progressExtra(points,pops){
@@ -105,11 +113,17 @@ BalloonPop.Round = (() => {
     get lossErrors(){return this.pairedLosses?Math.ceil(this.lostTargets/2):this.lostTargets;}
     get mistakes(){return this.emptyHits+this.bombHits+this.lossErrors;}
     get closingNeed(){return this.precision?1:3;}
-    get starLimit(){return this.mistakes>3?3:this.mistakes?4:5;}
+    // The allowance is applied after pairing, never to the event counters.
+    get ratingErrors(){return Math.max(0,this.mistakes-(this.boost==='errors'?5:0));}
+    get starLimit(){return this.rescued||this.ratingErrors>3?3:this.ratingErrors?4:5;}
+    get finishOK(){return this.time===0&&this.lives>0&&this.closingHits>=this.closingNeed;}
     get rating(){
       if(!this.campaign||!this.ratingRules)return this.earned;
-      const finished=this.time===0&&this.lives>0&&this.closingHits>=this.closingNeed;
-      return Math.min(this.earned,finished?this.starLimit:3);
+      return Math.min(this.earned,this.finishOK?this.starLimit:3);
+    }
+    get boostUsed(){
+      if(this.boost==='heart')return this.rescued;
+      return this.boost==='errors'&&this.finishOK&&this.rating>(this.mistakes>3?3:this.mistakes?4:5);
     }
     get wind(){
       if(this.special==='hurricane')return Math.floor(this.elapsed/2)%2?-1:1;
@@ -391,6 +405,12 @@ BalloonPop.Round = (() => {
       let label,gained=false;
       if(bad){
         this.lastLoss='bomb';this.bombHits++;this.lives--;this.lifeAt=this.clock;this.breakStreak();this.shake=.21;label='−1';
+        if(!this.lives&&this.boost==='heart'&&!this.rescued){
+          this.lives=1;
+          this.rescued=true;
+          this.lastLoss='rescue';
+          label='+1 ♥';
+        }
       }else{
         if(!this.manual||direct){
           this.combo++;
@@ -522,10 +542,13 @@ BalloonPop.Round = (() => {
       const game=s.wave?Round.endless(sound,s.recordTarget,Math.random,s.wave):new Round(s.level,sound);
       // In-flight pre-12.01 gold/chain rounds finish under their original rules.
       const legacy=s.ratingRules===undefined;
-      s={...s,missionRules:s.missionRules??!['gold','chain'].includes(game.config.task),challenge:s.challenge??null,
+      s={boost:'',rescued:false,boostPaid:false,lastLoss:'',...s,missionRules:s.missionRules??!['gold','chain'].includes(game.config.task),challenge:s.challenge??null,
         ratingRules:legacy?false:s.ratingRules,lostTargets:legacy?0:s.lostTargets,closingHits:legacy?0:s.closingHits};
       if(typeof s.missionRules!=='boolean'||typeof s.ratingRules!=='boolean'||
          ![s.emptyHits,s.bombHits,s.lostTargets,s.closingHits].every(n=>Number.isSafeInteger(n)&&n>=0))return null;
+      if(!['','bomb','rescue','escape'].includes(s.lastLoss)||!['','heart','errors'].includes(s.boost)||typeof s.rescued!=='boolean'||typeof s.boostPaid!=='boolean'||
+         (s.boost&&(s.wave||s.challenge||!s.ratingRules||!s.missionRules||s.daily||s.zen||s.winter))||
+         (s.rescued&&(s.boost!=='heart'||!s.bombHits))||s.boostPaid!==s.rescued)return null;
       if(s.challenge!==null){
         const {kind,goal,now,best}=s.challenge;
         if(s.ratingRules&&!hasFive(s.level))return null;

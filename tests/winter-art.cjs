@@ -38,7 +38,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL('index.html').href+
     }
     assert.equal(await p.evaluate(()=>painted.size),10);
     await p.click('[data-theme=retro]');
-    await tap('winter');await tap('seasonPlay');await p.locator('#pause').waitFor();
+    await tap('winter');await tap('seasonPlay');await tap('continue');await p.locator('#pause').waitFor();
     assert.equal(await p.locator('body.retro:not(.holiday)').count(),1);
     const sky=()=>p.evaluate(()=>['weather','sky'].map(id=>document.getElementById(id).toDataURL()));
     const a=await sky();await p.waitForTimeout(430);assert.deepEqual(a,await sky());

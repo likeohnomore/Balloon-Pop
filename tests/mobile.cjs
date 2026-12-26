@@ -26,7 +26,7 @@ if(out)fs.mkdirSync(out,{recursive:true});
      const s=BalloonPop.Sound.prototype,play=s.play;
      s.play=function(...args){window.sound=this;return play.apply(this,args)};
    });
-   await tap('#play');await page.waitForTimeout(500);
+   await tap('#play');await tap('#continue');await page.waitForTimeout(500);
    const area=await page.locator('#field').boundingBox();
    const button=await page.locator('#pause').boundingBox();
    if(touch)assert.ok(button.y+button.height<=area.y,'Pause overlaps the field');

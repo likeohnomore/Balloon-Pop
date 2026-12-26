@@ -1,4 +1,4 @@
-// node tests/balance.cjs [output-dir] · deterministic paired campaign check, no assists.
+// node tests/balance.cjs [output-dir] · deterministic paired campaign check with and without each boost.
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {isMainThread,Worker,parentPort,workerData}=require('node:worker_threads');
@@ -29,13 +29,15 @@ function assess(i,g){
   const n=levels[i].goals.filter(v=>v<=g.value).length;
   const done=g.time===0&&g.lives>0&&g.closingHits>=(levels[i].task==='gold'?1:3);
   const e=g.emptyHits+g.bombHits+Math.ceil(g.lostTargets/(['pops','score','survive'].includes(levels[i].task)?2:1));
-  return Math.min(n,!done||e>3?3:e>0?4:5);
+  const cost=g.boost==='errors'?Math.max(0,e-5):e;
+  return Math.min(n,!done||g.rescued||cost>3?3:cost>0?4:5);
 }
-function play(i,s,k,size=base){
+function play(i,s,k,size=base,rescue=false){
   const [,gap,lag,noise,risk,aim]=names[k], seed=7100427+s*9743+i*45179;
-  const g=new Round(i,()=>{},rng(seed)),r=rng(seed^0x3971a2e8);
+  const g=new Round(i,()=>{},rng(seed)),random=rng(seed^0x3971a2e8);
   const {task}=g.config;
   const weight=b=>rate(g,task,b);
+  if(rescue)assert.ok(g.equipBoost('heart'));
   g.resize(...size);g.spawn();
   let next=k==='ref'?0:60, pending, taps=0,lock=-1,one=-1,three=-1,five=-1;
   for(let n=0;!g.ended;n++){
@@ -46,7 +48,7 @@ function play(i,s,k,size=base){
       const safe=balls.filter(b=>b.type!=='bomb'&&(!g.precision||b.type==='gold'));
       if(safe.length){
         // Keep the motor random stream independent from the game's own generator.
-        const bad=r()<risk,dx=uniform(r(),r()),dy=uniform(r(),r());
+        const bad=random()<risk,dx=uniform(random(),random()),dy=uniform(random(),random());
         const first=safe.sort((a,b)=>(aim?weight(b)-weight(a):0)||a.y-b.y)[0];
         const b=(bad&&balls.find(b=>b.type==='bomb'))||first;
         const delay=lag;
@@ -67,9 +69,22 @@ function play(i,s,k,size=base){
     g.step(1/120);
   }
   assert.equal(g.rating,assess(i,g));
-  return {s,r:g.rating,n:g.earned,v:g.value,score:g.score,p:g.counters.pops,t:taps,
+  if(rescue){
+    assert.ok(g.rescued&&g.boostUsed&&g.rating<=3);
+    return {rh:g.rating,dh:+(g.lives<=0)};
+  }
+  // Errors only changes settlement. A spare life can only diverge on death.
+  const r=g.rating;
+  g.boost='errors';
+  const r5=g.rating;
+  assert.equal(r5,assess(i,g));
+  assert.equal(g.boostUsed,r5>r);
+  assert.ok(r5>=r&&r5-r<=2);
+  const heart=g.lives<=0?play(i,s,k,size,true):{rh:r,dh:0};
+  assert.ok(heart.rh>=r);
+  return {s,r,n:g.earned,v:g.value,score:g.score,p:g.counters.pops,t:taps,
     x:g.emptyHits,b:g.bombHits,l:g.lostTargets,c:g.closingHits,d:+(g.lives<=0),
-    one,three,five,lock};
+    one,three,five,lock,r5,...heart};
 }
 function sample({k,N,size=base,out}){
   Flow.flex=()=>{}; // decorative strings only, as in missions.cjs

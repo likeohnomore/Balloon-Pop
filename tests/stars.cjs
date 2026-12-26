@@ -23,7 +23,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL('index.html').href;
         });
       }
       async function play(action='play'){
-        await tap(action);
+        await tap(action);await tap('continue');
         await p.waitForFunction(()=>window.current?.time>30&&!document.getElementById('pause').hidden);
       }
       async function finish(values,stars){

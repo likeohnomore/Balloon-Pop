@@ -27,6 +27,7 @@ async function measure(browser,root,theme,rate,repeats){
     };
   });
   await page.locator('#play').tap();
+  if(await page.locator('#brief[open]').count())await page.locator('#continue').tap();
   await page.waitForTimeout(1400);
   const reports=await page.evaluate(async count=>{
     const {prepare,stats}=BalloonPop.Bench,el=document.getElementById('field');

@@ -4,6 +4,13 @@ BalloonPop.Progress = (() => {
   const featKeys=['streak','burst','gold','clean','wave','precise','lightning'];
   const winterRecords=(...lists)=>BalloonPop.Winter.chapters.map(({goal},i)=>
     Math.max(0,...lists.map(a=>Number.isInteger(a?.[i])&&a[i]<=goal?a[i]:0)));
+  // Monotonic totals keep an older tab/cloud copy from refunding spent boosts.
+  const refill=5;
+  function wallet(...sources){
+    const max=k=>Math.max(0,...sources.map(s=>Number.isSafeInteger(s?.[k])&&s[k]>=0?s[k]:0));
+    const rounds=max('rounds'),issued=1+Math.floor(rounds/refill);
+    return {rounds,heart:Math.min(issued,max('heart')),errors:Math.min(issued,max('errors'))};
+  }
   function clean(raw) {
     // В старом формате каждое поле-массив содержало 25 рекордов.
     // Сохраняем ровно тот максимум, по которому открывались миры.
@@ -17,6 +24,7 @@ BalloonPop.Progress = (() => {
     return {
       tap,
       winter:winterRecords(raw?.winter),
+      boosts:wallet(raw?.boosts),
       trials:levels.map((_,i)=>{
         const trial=raw?.trials?.[i],best=trial?.best;
         const old=stars(i,tap[i]);
@@ -49,6 +57,7 @@ BalloonPop.Progress = (() => {
     }));
     data.bestRun=Math.max(a.bestRun,b.bestRun);
     data.winter=winterRecords(a.winter,b.winter);
+    data.boosts=wallet(a.boosts,b.boosts);
     return data;
   }
 
@@ -97,6 +106,7 @@ BalloonPop.Progress = (() => {
         }
       }
       this.data=clean(initial);
+      this.data.boosts=wallet(this.data.boosts,this.load('.boosts06'));
       // Older versions share this profile and discard unrecognised keys.
       this.data.winter=winterRecords(this.data.winter,this.load('.winter26'),this.load('.winter26plus'));
       if (this.p.player) {
@@ -108,6 +118,7 @@ BalloonPop.Progress = (() => {
           this.dirty = !!saved?.mode || JSON.stringify(this.data) !== JSON.stringify(remote);
         } catch { this.dirty = true; }
       }
+      this.store(this.data.boosts,'.boosts06');
       this.store(this.data);
       if(this.data.winter.some(Boolean))this.store(this.data.winter,'.winter26plus');
       this.status();
@@ -197,6 +208,27 @@ BalloonPop.Progress = (() => {
       this.data.modified=Date.now();
       this.save(false);
     }
+    get untilRefill(){return refill-this.data.boosts.rounds%refill;}
+    available(kind){
+      if(kind!=='heart'&&kind!=='errors')return 0;
+      const b=this.data.boosts;
+      return 1+Math.floor(b.rounds/refill)-b[kind];
+    }
+    // A fatal skull spends the spare life immediately, even before a restart.
+    // The error allowance is only spent if it raises this attempt's award.
+    settleBoost(g){
+      if(!g.campaign||!g.ratingRules||g.challenge||g.settled)return;
+      if(g.boostUsed&&!g.boostPaid&&this.available(g.boost)>0){
+        this.data.boosts[g.boost]++;
+        g.boostPaid=true;
+      }else if(!g.ended)return;
+      if(g.ended){
+        this.data.boosts.rounds++;
+        g.settled=true;
+      }
+      this.store(this.data.boosts,'.boosts06');
+      this.save(false);
+    }
     finishWinter(i,n){
       const {chapters,level}=BalloonPop.Winter;
       if(!Number.isInteger(i)||!chapters[i]||i>level(this.data.winter)||
@@ -254,6 +286,7 @@ BalloonPop.Progress = (() => {
         if (!this.haveCloud) {
           const remote = clean(await this.p.read());
           this.data = merge(this.data, remote);
+          this.store(this.data.boosts,'.boosts06');
           this.store(this.data);
         }
         if (!this.p.accountOpen) await this.p.write(clean(this.data));

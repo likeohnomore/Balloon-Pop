@@ -802,11 +802,14 @@ BalloonPop.Art = (() => {
       c.restore();
     }
   }
+  function exampleBall(c,type,x,y,r,shell,retro,skin,time=0,dangerTone=0){
+    drawBall(c,{type,x,y,r,phase:0,shell,dangerTone,
+      color:BalloonPop.Round.powers[type]||{heart:'#ee2265',normal:'#ff436e',bomb:'#303754',gold:'#ffbd15',ice:'#65eaff',neon:'#ff4cc2',frozen:'#5395fb'}[type]},retro,false,time,skin);
+  }
   function sample(canvas, type, retro, skin=0, dangerTone=0, radius, shell=type==='frozen') {
     const {c,w,h} = context(canvas);
     const r = Math.min(w,h)*(radius??(type==='pulse' ? .34:.39));
-    drawBall(c,{type,x:w/2,y:h*.45,r,phase:0,shell,dangerTone,
-      color:BalloonPop.Round.powers[type]||{heart:'#ee2265',normal:'#ff436e',bomb:'#303754',gold:'#ffbd15',ice:'#65eaff',neon:'#ff4cc2',frozen:'#5395fb',pulse:'#713bff'}[type]},retro,false,0,skin);
+    exampleBall(c,type,w/2,h*.45,r,shell,retro,skin,0,dangerTone);
   }
-  return {preview,decor,logo,Field,sample,circle,path,gradient,cloud,sparkle,context,reduced};
+  return {preview,decor,logo,Field,sample,exampleBall,circle,path,gradient,cloud,sparkle,context,reduced};
 })();

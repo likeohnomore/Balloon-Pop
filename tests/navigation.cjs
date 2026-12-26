@@ -12,7 +12,10 @@ if(out)fs.mkdirSync(out,{recursive:true});
    const touch=width<1000,p=await browser.newPage({viewport:{width,height},isMobile:touch,hasTouch:true,locale:lang,reducedMotion:'reduce'});
    const errors=[];p.setDefaultTimeout(7500);
    p.on('pageerror',err=>{errors.push(err.message);console.error(err.message.slice(0,200))});
-   const by=id=>p.locator('#'+id), tap=async id=>by(id).tap(), shown=async id=>by(id).waitFor();
+   const by=id=>p.locator('#'+id), tap=async id=>{
+     await by(id).tap();
+     if(await by('brief[open]').count())await by('continue').tap();
+   }, shown=async id=>by(id).waitFor();
    const active=()=>p.evaluate(()=>document.activeElement.id);
    const shot=async n=>{if(out)await p.screenshot({path:path.join(out,width+'-'+n+'.png'),scale:'css'})};
    const fits=async id=>{

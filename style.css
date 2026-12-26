@@ -263,8 +263,6 @@ body.retro{
 
 
 #number{white-space:nowrap}
-#hint{position:absolute;left:50%;top:31%;transform:translateX(-50%);text-align:center;pointer-events:none;max-width:90%;width:max-content;padding:.55em 1em;color:var(--panel);background:var(--ink);opacity:.9;border-radius:var(--button);font-size:clamp(12px,.95rem,18px)}
-#arena[inert] #hint{display:none}
 #helpCard p{font-size:.94rem;margin:.68rem 0}
 #helpCard .targets h3,.targets h3{letter-spacing:.015em;text-transform:none;font-size:.97rem}
 #helpCard #feature{color:var(--deep)}
@@ -512,14 +510,12 @@ body:not(.retro) .finale #time.urgent{color:#fff}
   .runningWaves #rush{font-size:.84em}
 }
 @media(max-height:580px) and (min-aspect-ratio:6/5){
-  .runningWaves #hint{top:76px}
 }
 
 html[lang=ru] #modes #campaign{flex:.84}
 html[lang=ru] #modes #endless{flex:1.16;font-size:.96rem;white-space:nowrap}
 html[lang=ru] .retro #modes #endless{font-size:.87rem}
 .runningWaves #notices{position:relative;top:auto;flex:0 0 2.65em}
-.runningWaves #hint{top:calc(var(--top) + clamp(82px,6.6rem,156px));padding-block:.35em}
 .runningWaves #stats{gap:.15em}
 .runningWaves #mission{letter-spacing:-.02em}
 @media(min-width:366px) and (max-width:460px){
@@ -599,7 +595,7 @@ body:not(.retro) #combo[data-rank="7"]::before{background:linear-gradient(120deg
 
 #backdropName{width:48%;text-align:left}
 .backdrop{margin-top:.4rem}
-body:not(.retro) .backdrop+#play{margin-top:.4rem}
+body:not(.retro) .backdrop+#launch #play{margin-top:.4rem}
 :root:has(body:not(.retro) #menu:not([hidden])){font-size:min(19px,1.93vh,3.55vw)}
 @media(max-height:580px) and (min-aspect-ratio:6/5){
   :root:has(body:not(.retro) #menu:not([hidden])){font-size:min(2.81vh,1.81vw)}
@@ -627,7 +623,7 @@ body:not(.retro) .backdrop+#play{margin-top:.4rem}
 #sceneName.intro{font-size:1em;line-height:1.08;letter-spacing:0;text-transform:none;text-align:center;padding:0 .4em;color:var(--ink)}
 
 /* Rev 10 · Campaign trail, controls and earned badges */
-body:not(.retro) :is(.choose,#resultCard,#pauseCard){
+body:not(.retro) :is(.choose,#resultCard,#pauseCard,#brief,#boostPicker){
   --ink:#fff8e6;--sub:#e1d7f8;--track:#443464;--line:#69548b;--panel:#30234f;
   --deep:#ffdc81;--soft:#211539;--blue:#ffe095;--active:linear-gradient(#ffeb98,#ffba46);
   --action:linear-gradient(#ffe797,#ffba40 72%,#ffab38);--action-border:#ffd678;--action-shade:#af541e;
@@ -635,7 +631,7 @@ body:not(.retro) :is(.choose,#resultCard,#pauseCard){
   background:radial-gradient(ellipse at 50% 0,#513678,#30234f 70%);
   box-shadow:inset 0 -4px #221740,0 5px #1f1638,0 16px 35px #0e234b4d;
 }
-body:not(.retro) :is(.choose,#resultCard,#pauseCard) .primary:not(:disabled){
+body:not(.retro) :is(.choose,#resultCard,#pauseCard,#brief,#boostPicker) .primary:not(:disabled){
   color:#3e2142;text-shadow:0 1px #fff3ae;box-shadow:0 .28rem #b95b22,inset 0 .2rem #fff7c0;
 }
 body:not(.retro) .choose .toggle button[aria-pressed=true]{border-color:#ffdf8a;box-shadow:0 2px #ac5824;text-shadow:none}
@@ -819,7 +815,6 @@ body:not(.retro) #journey .tile:focus-visible{outline:3px solid #fff;outline-off
 .retro #quest.bonus{background:var(--ink);color:var(--panel);border-radius:0}
 .retro #questBar{accent-color:var(--panel)}
 #arena:not(.runningWaves) #notices{top:calc(var(--field-top) + 3px)}
-#arena #hint{top:calc(var(--field-top) + 7%)}
 #notices #rush{position:static;inset:auto;border-radius:var(--button);padding:.4em .9em;line-height:1.15}
 #arena:not(.runningWaves) #rush{max-width:65%}
 @media(max-width:370px){#quest{font-size:10px;gap:.3em}#questBar{width:12%}}
@@ -870,7 +865,7 @@ body:not(.retro) #helpCard .diamondHelp{color:#563193}
 #measure button{min-height:42px}
 
 #arena.testing #stats{display:flex;justify-content:center;gap:1em}
-#arena.testing :is(#status,#earned,#rush,#questBar,#notices,#hint,#meter){display:none}
+#arena.testing :is(#status,#earned,#rush,#questBar,#notices,#meter){display:none}
 #arena.testing #quest{color:var(--ink);background:none}
 #arena.testing #field{cursor:default}
 
@@ -895,7 +890,7 @@ body:not(.retro) #helpCard .diamondHelp{color:#563193}
   z-index:4;opacity:0}
 #quietPause:focus-visible{opacity:1;outline-offset:-4px;background:var(--panel)}
 #app :is(button,input):focus-visible{outline:3px solid var(--deep);outline-offset:1px}
-#app :is(.choose,#pauseCard,#resultCard) button:focus-visible{outline-color:var(--ink)}
+#app :is(.choose,#pauseCard,#resultCard,#brief,#boostPicker) button:focus-visible{outline-color:var(--ink)}
 #app #journey button:focus-visible{outline:3px solid white;outline-offset:3px}
 #helpCard{display:flex;flex-direction:column;overflow:hidden;padding:.92rem 1rem 1.15rem;gap:.68rem}
 #helpCard>header,#soundPanel>header{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
@@ -1029,14 +1024,14 @@ body:not(.retro) #helpBody .goals>div:last-child{background:#ffefb9;color:#693f0
 #winterPrize{font-weight:900;text-align:center;color:var(--deep);padding:.5em .12em}
 #seasonPlay,#winterNext{margin:.5rem 0 .25rem;min-height:40px;height:3rem;font-size:1.15em}
 body:not(.retro) :is(#holidayPanel,#resultCard.winterResult),
-body.holiday:not(.retro) :is(.choose,#pauseCard,#resultCard){
+body.holiday:not(.retro) :is(.choose,#pauseCard,#resultCard,#brief,#boostPicker){
   --track:#204365;--sub:#c0eff9;--line:#206880;--panel:#0e2746;--ink:#fff8df;
   --deep:#ffdc81;--lit:#392044;--active:linear-gradient(#ffeb98,#ffba46);
   color:var(--ink);border:2px solid #ffdc8a;
   background:radial-gradient(ellipse at 50% 12%,#145470,#0e2746 76%);
   box-shadow:inset 0 -4px #0e1937,0 5px #081630,0 16px 35px #06183252;
 }
-body:not(.retro) :is(#seasonPlay,#resultCard.winterResult #winterNext.primary,#seasonReward.primary),body.holiday:not(.retro) #play{
+body:not(.retro) :is(#seasonPlay,#resultCard.winterResult #winterNext.primary,#seasonReward.primary),body.holiday:not(.retro) :is(#play,#brief #continue){
   color:#fff9e6;background:linear-gradient(#fd5671,#cf1947);border-color:#ffb4a1;
   box-shadow:inset 0 2px #ffffff45,0 .22rem #8c0d35;text-shadow:0 1px 2px #8c0d35}
 body:not(.retro) #resultCard.winterResult #summary{color:#ffe491}
@@ -1253,4 +1248,69 @@ body:not(.retro) .ratingChecks .short b{color:#ffb6a6}
   #resultCard:has(.ratingChecks) #resultActions{display:flex;flex-direction:column;gap:max(6px,.55rem);margin-top:.6rem}
   #resultCard:has(.ratingChecks) #resultActions button{margin:0}
   #resultCard:has(.ratingChecks) #rewards.unlocked small{display:none}
+}
+
+/* Campaign assistance shares the existing action rows. */
+#launch,#practiceRow{display:flex;align-items:stretch;gap:max(6px,.55rem)}
+#launch #play{flex:1;min-width:0}
+#practiceRow:not(:has(button:not([hidden]))){display:none}
+#practiceRow #tryResult{flex:1;line-height:1.08}
+.boostChip{font-size:max(12px,.95rem);border-radius:var(--button);border:1px solid var(--line);background:var(--track);
+  color:var(--ink);padding:.26em .68em;min-height:36px;font-weight:900;line-height:1.1;gap:.32em}
+.boostChip[data-kind]:not([data-kind=""]){color:var(--deep);border-color:currentColor}
+.boostChip span{text-wrap:balance}
+#pickBoost{width:30%;margin-top:.4rem}
+.retro #pickBoost{margin-top:.72rem}
+#resultBoost{flex:1;margin-top:.55rem}
+#practiceRow:has(#tryResult:not([hidden])) #resultBoost{flex:0 1 36%}
+.boostStatus{display:block;color:var(--deep);font-size:max(11px,.86rem);padding-top:.18rem}
+#brief,#boostPicker{position:fixed;inset:0;margin:auto;max-width:94vw;width:min(396px,94vw);
+  background:var(--panel);color:var(--ink);text-align:center;max-height:94dvh;
+  padding:clamp(14px,1.35rem,24px);text-wrap:balance;overflow:auto;touch-action:pan-y}
+#brief::backdrop,#boostPicker::backdrop{background:#120c32b8;backdrop-filter:blur(5px)}
+#brief h3{font-size:clamp(11px,.86rem,14px);color:var(--deep)}
+#brief h2,#boostPicker h2{font-size:clamp(19px,1.55rem,26px);letter-spacing:-.03em}
+#brief h2{margin-top:.36em}
+#brief p,#boostPicker p{font-size:clamp(14px,1rem,16px);line-height:1.32;color:var(--sub);margin:.55em auto .8em}
+#example{width:100%;height:auto;border-radius:var(--button);box-shadow:0 0 0 1px var(--line)}
+#brief #briefBoost{font-size:clamp(12px,.88rem,15px);color:var(--deep);margin:.8em 0 0}
+#brief #continue{height:clamp(42px,3rem,54px);font-size:clamp(16px,1.22rem,21px);margin-top:.92em}
+#boostPicker{width:min(418px,94vw)}
+#boostPicker *{touch-action:pan-y}
+.boostChoice{width:100%;background:var(--track);color:var(--ink);border:2px solid var(--line);border-radius:var(--button);
+  text-align:left;padding:.8em;gap:.75em;font-size:clamp(14px,1rem,17px);margin-top:.62em;text-wrap:pretty}
+.boostChoice[aria-pressed=true]{border-color:var(--deep)}
+.boostChoice:disabled{opacity:.63}
+.boostChoice i{width:1.48em;flex:none;justify-content:center;color:var(--deep);font-size:1.25em}
+.boostChoice span{flex:1}
+.boostChoice small{display:block;color:var(--sub);font-size:max(13px,.9em);font-weight:600;margin-top:.28em;line-height:1.26}
+.boostChoice strong{color:var(--deep)}
+#boostPicker #refill{font-size:clamp(12px,.9rem,15px);margin:1em auto .65em}
+#boostPicker #noBoost{min-height:40px;margin-top:0;font-size:clamp(14px,1rem,18px)}
+@media(max-height:460px){
+  #brief,#boostPicker{padding:10px 15px 13px;width:min(470px,94vw);max-height:96dvh}
+  #brief h2{margin-top:.18em}
+  #brief p{margin:.32em auto .55em;font-size:13px}
+  #example{height:clamp(70px,32vh,126px);width:auto;max-width:100%;margin:auto}
+  #brief #briefBoost{margin-top:.4em}
+  #brief #continue{margin-top:.55em;height:38px}
+  #boostPicker h2{font-size:17px}
+  #boostPicker p,#boostPicker #refill{margin:.42em auto;font-size:12px}
+  #boostPicker .boostChoice{padding:.37em .6em;margin-top:.35em}
+  #boostPicker .boostChoice small{font-size:12px;margin-top:.16em}
+  #boostPicker #noBoost{min-height:34px}
+}
+
+@media(min-width:500px) and (max-height:380px){
+  #resultCard:has(.boostStatus){padding-block:.65rem;grid-template-columns:1.16fr 1fr}
+  #resultCard:has(.boostStatus) #resultStars{margin:.35rem auto;font-size:1.85rem}
+  #resultCard:has(.boostStatus) #summary{margin:.28rem 0}
+  #resultCard:has(.boostStatus) .targets{padding-block:.3rem}
+  #resultCard:has(.boostStatus) .ratingChecks{margin:.22rem auto}
+  #resultCard:has(.boostStatus) .runStats{line-height:1.1}
+}
+@media(max-height:600px) and (orientation:portrait){
+  #resultCard:has(.boostStatus){padding-block:.58rem}
+  #resultCard:has(.boostStatus) :is(#summary,#resultStars){margin:.28rem auto}
+  #resultCard:has(.boostStatus) .targets{padding-block:.24rem}
 }

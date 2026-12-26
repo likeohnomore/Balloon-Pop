@@ -33,6 +33,7 @@
   <script defer src="src/scenery.js"></script>
   <script defer src="src/menu-motion.js"></script>
   <script defer src="src/bench.js"></script>
+  <script defer src="src/briefing.js"></script>
   <script defer src="src/main.js"></script>
 </head>
 <body>
@@ -209,7 +210,10 @@
         <input id="backdrop" type="range" min="0" max="2" step="1">
         <button id="soundOpen"></button>
       </div>
-      <button class="primary" id="play"></button>
+      <div id="launch">
+        <button id="pickBoost" class="boostChip" aria-haspopup="dialog" hidden></button>
+        <button class="primary" id="play"></button>
+      </div>
     </div>
   </section>
 
@@ -233,9 +237,24 @@
     <canvas id="field" tabindex="-1"></canvas>
     <button id="quietPause" hidden data-title="pause" data-icon="pause"></button>
     <canvas id="rewardFx" aria-hidden="true" hidden></canvas>
-    <div id="hint" hidden></div>
   </section>
 
+  <dialog id="brief" class="panel dialog" aria-labelledby="briefGoal" aria-describedby="briefInfo briefHow briefBoost">
+    <h3 id="briefInfo"></h3>
+    <h2 id="briefGoal"></h2>
+    <p id="briefHow"></p>
+    <canvas id="example" width="720" height="264" aria-hidden="true"></canvas>
+    <p id="briefBoost" hidden></p>
+    <button class="primary" id="continue" autofocus></button>
+  </dialog>
+  <dialog id="boostPicker" class="panel dialog" aria-labelledby="boostTitle" aria-describedby="boostRule refill">
+    <h2 id="boostTitle"></h2>
+    <p id="boostRule"></p>
+    <button class="boostChoice" id="spare" data-boost="heart"><i data-icon="heart"></i><span><b></b><small></small></span><strong></strong></button>
+    <button class="boostChoice" id="allowance" data-boost="errors"><i>−5</i><span><b></b><small></small></span><strong></strong></button>
+    <p id="refill"></p>
+    <button class="secondary" id="noBoost" data-boost=""></button>
+  </dialog>
   <dialog id="lesson" class="panel dialog" aria-labelledby="lessonTitle" aria-describedby="lessonText">
     <h3 id="lessonMode"></h3>
     <h2 id="lessonTitle"></h2>
@@ -291,7 +310,10 @@
         <div class="targets"></div>
       </div>
       <div id="resultActions">
-        <button id="tryResult" class="tryMove" hidden></button>
+        <div id="practiceRow">
+          <button id="tryResult" class="tryMove" hidden></button>
+          <button id="resultBoost" class="boostChip" aria-haspopup="dialog" hidden></button>
+        </div>
         <button id="winterNext" class="primary" hidden></button>
         <button id="seasonReward" class="secondary" hidden></button>
         <button id="rewards"></button>
