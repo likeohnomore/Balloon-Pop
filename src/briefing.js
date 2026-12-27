@@ -103,7 +103,7 @@ BalloonPop.Briefing=(()=>{
     neon:['normal neon gold',[1,'+1']],
     bolt:['normal bolt normal',[1,'⚡']],
     heart:['normal heart normal',[1,'+1']],
-    rocket:['normal rocket gold',[1,'✦']],
+    rocket:['normal rocket normal normal',[1,'✦']],
     fair:['normal rocket normal',[1,'+30']],
     scorePulse:['normal pulse normal',[1,'+30']],
     scoreBolt:['normal bolt normal',[1,'+50']],
@@ -125,9 +125,11 @@ BalloonPop.Briefing=(()=>{
     const gust=scene==='gust',startTap=group?1.92:gust?1.84:.94;
     const taps=steps.map(([index,label],i)=>({index,time:startTap+i*1.04,
       label:label.startsWith('step')?(lang?'Streak ':'Серия ')+label.slice(-1):label}));
-    const hits=taps.slice();
-    if(cascade)hits.push({time:startTap+.32,index:0,label:areaPoints?'+20':'+1'},
-      {time:startTap+.44,index:2,label:areaPoints?'+30':'+1'});
+    // Animate, draw and count the very same neighbours. The launcher never counts.
+    const neighbours=cascade?balls.flatMap((_,index)=>index===1?[]:[index]):[];
+    const chain=neighbours.map((index,j)=>({time:startTap+.32+j*.12,index,
+      label:areaPoints?(j?'+30':'+20'):'+1'}));
+    const hits=taps.concat(chain);
     const period=hits.at(-1).time+1.12;
     const frozen=i=>balls[i]==='frozen'&&!cascade;
     const strikesByBall=balls.map((_,i)=>hits.filter(h=>h.index===i));
@@ -153,7 +155,9 @@ BalloonPop.Briefing=(()=>{
       const calm=gust&&t<.95,windy=gust||scene==='blizzard';
       const drift=gust?-22+44*ease(clamp((t-.95)/2.3)):scene==='blizzard'?26*Math.sin(2*t-2.7):0;
       const gather=group?ease(clamp((t-.18)/1.12)):1;
-      const x=i=>76+104*i+drift+(group?(i-1)*(64-88*gather):0);
+      // The fourth balloon needs a place inside the 360 px canvas.
+      const x=i=>scene==='rocket'?143+(i-1)*(89-15*gather):
+        76+104*i+drift+(group?(i-1)*(64-88*gather):0);
       const y=i=>61+(group?6+(i===1?0:105*(1-gather)):0)+5*Math.sin((slow?1.88+(t-.94)*.6:t*2)+i*2);
       c.fillStyle=bg;c.fillRect(0,0,360,132);
       c.fillStyle=colors[2];
@@ -171,14 +175,15 @@ BalloonPop.Briefing=(()=>{
       }
       if(group){
         c.font='900 16px Arial';c.fillStyle=retro?'#155482':'#97edff';
-        const n=t>=startTap+.44?2:t>=startTap+.32?1:0;
+        const n=chain.filter(h=>t>=h.time).length;
         c.fillText(t<1.32?(lang?'Wait for a group':'Подождите соседей'):
           (lang?'Counted ':'В зачёт ')+n,180,16);
         if(scene==='pulse'&&t>=1.32&&t<startTap)ring(x(1),y(1),99,colors[2]+'80',2);
       }
-      if(cascade&&t>=startTap&&t<startTap+.52){
+      if(cascade&&t>=startTap&&t<chain.at(-1).time+.08){
         c.strokeStyle=colors[2];c.lineWidth=3;
-        for(const i of [0,2]){
+        for(const {index:i,time} of chain){
+          if(t>time+.08)continue;
           c.beginPath();c.moveTo(x(1),y(1));c.lineTo((x(1)+x(i))/2,45);
           c.lineTo(x(i),y(i));c.stroke();
         }
@@ -186,7 +191,7 @@ BalloonPop.Briefing=(()=>{
       balls.forEach((type,i)=>{
         const strikes=strikesByBall[i],last=strikes.at(-1),first=strikes[0];
         if(!last||t<last.time){
-          const radius=scene==='sizes'?[19,26,34][i]:26;
+          const radius=scene==='sizes'?[19,26,34][i]:scene==='rocket'?23:26;
           Art.exampleBall(c,type,x(i),y(i),radius,frozen(i)?t<first.time:type==='frozen',retro,skin,t,0,snow);
         }
         for(const h of strikes){

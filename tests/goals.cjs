@@ -136,6 +136,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL('index.html').href;
           Art.reduced=false;window.requestAnimationFrame=f=>{frame=f;return 0};
           return {calm:draw('gust',.45),wind:draw('gust',1.45),transit:draw('score',1.52),
             left:draw('score',1.05),right:draw('score',2.08),chain:draw('chain',2.12),
+            fire:draw(Briefing.winter[4],2.59),lights:draw(Briefing.winter[2],2.59),
             slow:draw('slowPop',1.08),pulse:draw(Briefing.daily[1],1.46),
             bolt:draw(Briefing.daily[2],1.46),fair:draw(Briefing.winter[10],1.46)};
         }finally{window.requestAnimationFrame=raf;Art.reduced=reduced}
@@ -145,6 +146,11 @@ const url=process.argv[2]||require('node:url').pathToFileURL('index.html').href;
       assert.deepEqual(frames.transit.rings,[]);
       assert.ok(frames.left.labels.includes('+10')&&frames.right.labels.includes('+20'));
       assert.match(frames.chain.labels.join(),/Серия 2|Streak 2/);
+      for(const [scene,n] of [['fire',3],['lights',2]]){
+        const labels=frames[scene].labels;
+        assert.ok(labels.includes((ru?'В зачёт ':'Counted ')+n));
+        assert.equal(labels.filter(x=>x==='+1').length,n);
+      }
       assert.match(frames.slow.labels.join(),/3[,.]5/);
       for(const k of ['pulse','bolt','fair']){
         assert.deepEqual(frames[k].labels.filter(x=>x.startsWith('+')).sort(),['+20','+30',k==='bolt'?'+50':'+30']);

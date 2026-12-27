@@ -23,11 +23,7 @@ BalloonPop.Music=(()=>{
   const keys=[-15,-12,-6,0,6,12];
   const names=['A2','C3','Fs3','C4','Fs4','C5'];
   async function load(ctx){
-    return Promise.all(names.map(async name=>{
-      const response=await fetch(BalloonPop.piano?.[name]||'src/piano/'+name+'.mp3');
-      if(!response.ok)throw Error(name);
-      return ctx.decodeAudioData(await response.arrayBuffer());
-    }));
+    return Promise.all(names.map(name=>BalloonPop.decodeClip(ctx,'piano',name,'piano')));
   }
   const retro=[
     [0,7,12,null,7,4,7,null],[4,11,14,null,11,7,4,null],
@@ -77,9 +73,7 @@ BalloonPop.Music=(()=>{
       const s=this.sound,c=s.ctx,id=this.track;
       if(this.clip?.id!==id){
         const clip=this.clip={id};
-        fetch(BalloonPop.classics?.[id]||'src/classics/'+id+'.mp3')
-          .then(r=>{if(!r.ok)throw Error(id);return r.arrayBuffer();})
-          .then(data=>c.decodeAudioData(data))
+        BalloonPop.decodeClip(c,'classics',id,'classics')
           .then(buffer=>{clip.buffer=buffer;})
           .catch(()=>{clip.failed=true;});
       }

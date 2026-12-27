@@ -1,3 +1,25 @@
+// File origins cannot fetch adjacent MP3s in Chrome. Only loose local pages
+// need this shared pack. Hosted audio stays on demand and Test is self-contained.
+BalloonPop.decodeClip=(()=>{
+  let localPack;
+  return async(ctx,bank,key,folder)=>{
+    if(globalThis.location?.protocol==='file:'&&!BalloonPop[bank]){
+      localPack??=new Promise((resolve,reject)=>{
+        const script=document.createElement('script');
+        script.onload=resolve;
+        script.onerror=()=>reject(Error('Missing local audio pack'));
+        script.src='local-audio.js';
+        document.head.append(script);
+      });
+      await localPack;
+    }
+    const url=BalloonPop[bank]?.[key]||'src/'+folder+'/'+key+'.mp3';
+    const response=await fetch(url);
+    if(!response.ok)throw Error(String(key));
+    return ctx.decodeAudioData(await response.arrayBuffer());
+  };
+})();
+
 BalloonPop.Sound = class Sound {
   constructor() {
     this.feedbackVolume=35;

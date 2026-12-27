@@ -1310,6 +1310,7 @@ body:not(.retro) .ratingChecks .short b{color:#ffb6a6}
 #boostStore .boostActions i,#heartStock,#upgradeStars{color:var(--deep)}
 #heartStock,#upgradeStars{display:flex;justify-content:center;align-items:center;font-size:clamp(18px,1.4rem,24px);gap:.4em}
 #heartStock .icon{font-size:1.6em}
+#boostPicker #rescueNote{color:var(--deep);margin:.36em 0;line-height:1.2}
 #upgradeStars{gap:.15em;font-size:clamp(22px,1.85rem,34px);padding:.25em 0}
 #upgradeStars .added{filter:drop-shadow(0 0 .18em #ffcd4499);transform:scale(1.13)}
 #clipScene{display:flex;align-items:center;justify-content:center;background:var(--track);padding:.45em;
@@ -1480,10 +1481,14 @@ body:not(.retro) .ratingChecks .short b{color:#ffb6a6}
   border-radius:1rem;background:#ffffff11;border:2px solid #ffffff24;color:#fff;padding:4px;
   font-size:clamp(11px,3vw,15px);font-weight:700;line-height:1.15;box-shadow:none}
 #sceneChoices button:disabled{opacity:.52}
+#sceneChoices button[aria-busy=true]{opacity:1;cursor:progress}
+#sceneChoices button[aria-busy=true] canvas{background:linear-gradient(145deg,#543f81,#312653)}
 #sceneChoices button[aria-pressed=true]{border-color:#ffdc80;color:#ffe098;background:#ffdc8020}
 #sceneChoices button[aria-pressed=true]::after{content:"✓";position:absolute;right:7px;top:7px;width:23px;height:23px;
   color:#302351;background:#ffdc80;border-radius:100%;font-size:16px;line-height:23px}
-#sceneChoices canvas{width:100%;border-radius:.7rem;max-height:44dvh;object-fit:cover;background:#ffffff15}
+#sceneChoices button>div{position:relative;width:100%}
+#sceneChoices small{position:absolute;inset:0;display:grid;place-items:center;color:#ffedb5;font-size:clamp(11px,3.1vw,15px)}
+#sceneChoices canvas{display:block;width:100%;border-radius:.7rem;max-height:44dvh;object-fit:cover;background:#ffffff15}
 #sceneChoices span{margin:auto 0;padding-bottom:.3em;overflow-wrap:anywhere}
 #missionRow{display:flex;align-items:center;gap:.4rem;min-width:0}
 #missionRow #target{flex:1;min-width:0}

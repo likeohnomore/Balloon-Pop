@@ -22,9 +22,7 @@ BalloonPop.Atmosphere=class {
     if(this.clip?.world!==world){
       this.stop(true);
       const clip=this.clip={world};
-      fetch(BalloonPop.inlineAtmos?.[world]||'src/atmos/'+world+'.mp3')
-        .then(r=>{if(!r.ok)throw Error(world);return r.arrayBuffer();})
-        .then(data=>c.decodeAudioData(data))
+      BalloonPop.decodeClip(c,'inlineAtmos',world,'atmos')
         .then(buffer=>{clip.buffer=buffer;})
         .catch(()=>{clip.failed=true;});
     }

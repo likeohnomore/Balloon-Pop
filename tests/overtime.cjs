@@ -9,7 +9,7 @@ let p, err=[]; async function open(w=390,h=844,url=require("node:url").pathToFil
 const wait=ms=>p.waitForTimeout(ms), ev=(...a)=>p.evaluate(...a),L=s=>p.locator(s),tap=async(s,ms=300)=>{const el=typeof s==='string'?L(s):s; await (await ev(()=>navigator.maxTouchPoints)>0?el.tap():el.click());if(ms)await wait(ms)},shot=async(n,ms=0)=>{if(ms)await wait(ms);await p.screenshot({path:out+'/'+n+'.png',timeout:8000})},view=async()=>log((await L('body').innerText()).replaceAll('\n',' | ')),buttons=async()=>log(await L('button:visible').evaluateAll(bs=>bs.map(x=>[x.id||x.className,x.innerText||x.getAttribute('aria-label')]))), at=(x,y)=>p.touchscreen.tap(x,y);
 
 const observe=async()=>await ev(()=>{const R=BalloonPop.Round.prototype,step=R.step;R.step=function(dt){window.playerRound=this;return step.call(this,dt)}})
-const assert=require("node:assert/strict");const url=require('node:url').pathToFileURL(process.argv[3]||'BalloonPop_Rev_12_05_12_Test.html').href;
+const assert=require("node:assert/strict");const url=require('node:url').pathToFileURL(process.argv[3]||'BalloonPop_Rev_12_05_13_Test.html').href;
 const fresh=async(w=390,h=844,lang='ru')=>{await open(w,h,url,true,{locale:lang});await L('#play').waitFor();await observe();await tap('#forward',210);await tap('.tile[data-level="17"]',150);assert.equal(await L('.tile[aria-pressed=true]').getAttribute('data-level'),'17')};
 const visible=async s=>L(s+':visible').waitFor({timeout:9500});
 const result=async()=>{await visible('#resultCard:not([inert])');await wait(320)};

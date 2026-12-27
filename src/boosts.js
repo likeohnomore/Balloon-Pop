@@ -55,13 +55,32 @@ BalloonPop.Boosts=options=>{
   }
   function rescue(receipt=''){
     const g=context.rescue,n=progress.available('heart');
+    const saved=progress.count(g.level),forRecord=saved>=3;
+    // At zero lives a final has a provisional value of zero. Rescue keeps the score.
+    // A skull resets the current streak, but not the best one earned this round.
+    const final=g.config.task==='survive';
+    const label=g.manual?local('Лучшая серия','Best streak'):options.missions[g.config.task][0];
+    const goal=label+' '+(final?g.score:g.value)+' / '+g.target;
+    const notes=[];
+    if(g.manual)notes.push(local('Серия начнётся с нуля.','The streak starts over.'));
+    if(forRecord){
+      notes.push(local('На карте останется '+saved+' ★.','You keep '+saved+' ★ on the map.'));
+      // Ordinary goals can end the attempt before a higher record is possible.
+      notes.push(!final&&progress.best(g.level)>=g.target?
+        local('Продолжить для тренировки?','Continue for practice?'):
+        local('Продолжить ради рекорда?','Play on for a new best?'));
+    }else if(final)notes.push(local('Сохраните жизнь до конца.','Stay alive until time runs out.'));
     $('heartStock').innerHTML=icon('heart')+'<span>'+boostName('heart')+' ×'+n+'</span>';
-    set('rescueLimit',local('Вернётся 1 жизнь. После спасения максимум 3 ★.',
-      'Restore 1 life. After rescue you can earn up to 3 ★.'));
+    set('rescueLimit',local('Вернётся 1 жизнь. За попытку максимум 3 ★.',
+      'Restore 1 life. Up to 3 ★ this round.'));
+    set('rescueNote',notes.join(' '));
+    $('rescueNote').hidden=!notes.length;
+    $('useHeart').className=forRecord?'secondary':'primary';
+    $('skipHeart').className=forRecord?'primary':'secondary';
     set('useHeart',n?local('Продолжить за 1 ♥','Continue for 1 ♥'):local('Получить сердце','Get a heart'));
     set('skipHeart',local('Завершить попытку','End attempt'));
     show('boostRescue',local('Жизни закончились','Out of lives'),
-      local('Время остановлено · ','Time paused · ')+Math.ceil(g.time)+local(' с · Очки ',' s · Score ')+g.score,receipt);
+      goal+' · '+Math.ceil(g.time)+local(' с · пауза',' s · paused'),receipt);
   }
   function moreTime(receipt=''){
     const g=context.time,n=progress.available('time'),next=g.timeOffer;

@@ -19,7 +19,7 @@ BalloonPop.Winter=(()=>{
     {goal:6,ball:'heart',world:1,name:['Почта','Mail'],
       hint:['Доставьте 6 сердец. Ловите их даже с полным запасом жизней.','Catch 6 hearts, even with full lives.']},
     {goal:21,ball:'rocket',world:2,name:['Фейерверк','Firework'],
-      hint:['Дождитесь трёх соседей и нажмите на фейерверк. Заденьте так 21 шар.','Wait for three neighbours, then tap the firework. Hit 21 other balloons in total.']},
+      hint:['Нажмите на фейерверк в группе шаров. Он заденет до трёх соседей. Всего заденьте 21 шар.','Tap a firework in a group. It hits up to three nearby balloons. Hit 21 in total.']},
     {goal:18,ball:'normal',world:0,key:'effect',id:6,name:['Хоровод','Streak'],
       hint:['Сделайте 18 точных нажатий подряд. Промах или череп прервёт серию.','Land 18 taps in a row. A miss or skull breaks the streak.'],
       where:['Хлопок','Pop effect'],prize:['Бенгальские огни','Sparklers']},

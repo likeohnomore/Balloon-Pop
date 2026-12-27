@@ -1057,7 +1057,12 @@
   function finishLine(g){
     if(g.overtime)return local('+5 с · сохранено ','+5 s · kept ')+g.keptStars+' ★';
     if(g.manual&&g.combo<g.value)return t.comboBest+' '+g.value;
-    if(g.config.task==='survive'&&g.value>=g.target)return local('Выживите до конца','Stay alive');
+    if(g.config.task==='survive'&&g.value>=g.target){
+      const best=progress.best(g.level);
+      if(!best)return local('Играйте на рекорд','Go for a record');
+      // The final's score only becomes a record if the player survives.
+      return g.score>best?local('Выше рекорда','Ahead of best'):recordGap(g.score,best);
+    }
     const k=Math.min(g.earned,g.starLimit);
     if(k>=g.starLimit)return g.starLimit===5?local('Цель достигнута','Goal reached'):
       local('До финиша ','To finish ')+Math.max(0,g.target-g.value);
@@ -1130,10 +1135,10 @@
 
   const winterTips=[
     ['Ловите золотые ★','Pop gold stars'],
-    ['Щит × 2 или взрыв рядом','Tap the shield twice or blast nearby'],
+    ['Нажмите на щит дважды','Tap the shield twice'],
     ['Оставьте шары для молнии','Let balloons gather for lightning'],
     ['Каждое сердце в зачёт','Every heart counts'],
-    ['Фейерверк рядом с тремя шарами','Tap fireworks near three balloons'],
+    ['Фейерверк заденет до трёх соседей','Fireworks hit up to three neighbours'],
     ['Попадайте подряд','Keep a streak'],
     ['Лопните ❄ для замедления','Pop ❄ to slow time'],
     ['Ловите шары с ромбом','Pop diamond balloons'],
@@ -1142,9 +1147,10 @@
     ['Лопайте подряд для ×5','Keep a combo for ×5'],
     ['★ или щит · используйте ⚡','Collect stars and shields with ⚡']
   ];
-  function winterMission(g,slowText){
+  function winterMission(g,slowText,cracked){
     const i=g.chapter,bar=$('questBar'),slow=i===6&&g.slow>0;
     let line=winterTips[i][en()];
+    if(i===1&&cracked)line=local('Ещё раз по трещине','Tap the crack again');
     if(slow)line='❄ '+slowText+' '+t.sec+local(' · каждый шар в зачёт',' · every pop counts');
     if(i===5&&g.streak<g.gathered)line=t.comboBest+' · '+g.gathered;
     if(g.emptyCasts>=3)line=local('Подождите, пока соберутся шары','Wait for a group of balloons');
@@ -1166,7 +1172,7 @@
       if(lastHud===label)return;
       lastHud=label;
       $('rewardFx')._layout=null;
-      $('number').textContent='Rev 12.05.12 • тест';
+      $('number').textContent='Rev 12.05.13 • тест';
       $('mission').textContent=local('Тест','Test')+' · '+trial.size;
       $('questText').textContent=local('Молния · ','Lightning · ')+g.counters.pops+' / '+trial.size;
       $('points').textContent='';$('timer').textContent='';
@@ -1187,10 +1193,12 @@
     const near=wave&&g.recordTarget&&close===0?t.equal:
       wave&&close>0&&close<=500?t.near+' · '+close:'';
     const eventLabel=event?t.events[event]+' · '+Math.ceil(Flow.bonusTime-elapsed)+' '+t.sec:'';
+    const dailyMet=g.daily&&score>=g.daily.goal;
     const notice=g.clock-g.lifeAt<1.25?(g.lastLoss==='rescue'?local('♥ Спасение · до 3 ★','♥ Rescued · max 3 ★'):t.minus):
+      dailyMet?(slow>0?local('На рекорд!','Go for a record!'):local('Цель взята · играйте на рекорд','Goal met · go for a record')):
       eventLabel&&near?(Math.floor(elapsed/2)%2?eventLabel:near):eventLabel||near;
     const intro=!!wave&&elapsed<1.5&&score===0&&wave===initialWave();
-    const cracked=cfg.task==='frozen'&&g.balls.some(b=>b.type==='frozen'&&!b.shell);
+    const cracked=(cfg.task==='frozen'||g.chapter===1)&&g.balls.some(b=>b.type==='frozen'&&!b.shell);
     const key=[g.streak,g.emptyCasts,wave,value,score,combo,lives,sec,slowText,wind,g.misses,notice,banner,intro,g.challenge?.now,g.mastered,g.mistakes,g.emptyHits,cracked,g.closingHits,earned].join('.');
     if(key===lastHud)return;
     lastHud=key;
@@ -1198,7 +1206,7 @@
     $('arena').classList.toggle('runningWaves',!!wave);
     $('stats').classList.toggle('sideQuest',!!(g.daily||g.winter));
     if(g.winter){
-      winterMission(g,slowText);
+      winterMission(g,slowText,cracked);
       $('number').textContent=g.winter.name[en()];
       $('mission').textContent=(g.chapter===0?'★ ':'')+(g.chapter===5?g.streak:g.gathered)+local(' из ',' of ')+g.winter.goal;
       $('points').textContent='';
@@ -1207,10 +1215,10 @@
       title($('earned'),winterTitle()+' · '+g.winter.hint[en()]);
     }else if(g.daily){
       $('number').textContent=g.daily[t.lang];
-      const chasing=score>=g.daily.goal&&g.recordTarget>0;
+      const chasing=dailyMet&&g.recordTarget>0;
       $('mission').textContent=chasing?'✓ '+score:score+' / '+g.daily.goal;
       $('points').textContent='';
-      $('earned').textContent=chasing?recordGap(score,g.recordTarget):score>=g.daily.goal?'✓':'';
+      $('earned').textContent=chasing?recordGap(score,g.recordTarget):dailyMet?'✓':'';
       $('earned').classList.remove('danger');
       title($('earned'),t.best+' '+g.recordTarget);
     }else if(wave){
@@ -1635,7 +1643,7 @@
   await progress.init();
   $('pickBoost').innerHTML=icon('heart')+'<span>'+boostName('')+'</span>';
   title($('pickBoost'),local('Бусты · запас и пополнение','Boosts · stock and refills'));
-  openBoosts=BalloonPop.Boosts({progress,local,icon,boostName,retro,blocked:()=>locks.size>0,
+  openBoosts=BalloonPop.Boosts({progress,local,icon,boostName,retro,missions:t.missions,blocked:()=>locks.size>0,
     upgraded(){lastHud='';showCampaignResult();},
     rescued(){
       lastHud='';
@@ -1844,28 +1852,30 @@
     grid.replaceChildren();
     backdropNames(snow).forEach((label,i)=>{
       const button=document.createElement('button'),pic=document.createElement('canvas'),name=document.createElement('span');
+      const preview=document.createElement('div'),status=document.createElement('small');
+      preview.append(pic,status);
+      preview.setAttribute('aria-hidden','true');
       pic.width=300;pic.height=260;pic.setAttribute('aria-hidden','true');
       button.dataset.style=i;
       button.setAttribute('aria-pressed',String(i===current));
-      button.setAttribute('aria-label',label);
       name.textContent=label;
-      button.append(pic,name);grid.append(button);
+      button.append(preview,name);grid.append(button);
       const file=BalloonPop.sceneryFile(i,world,wide,snow);
       function paint(){
         if(!panel.open||!button.isConnected)return;
         const image=BalloonPop.sceneryImage(file,paint);
-        if(!image){
-          button.disabled=true;
-          if(image===false)name.textContent=label+' · '+local('Недоступно','Unavailable');
-          return;
-        }
+        status.hidden=!!image;
+        status.textContent=image===null?local('Загрузка…','Loading…'):image===false?local('Недоступно','Unavailable'):'';
+        button.setAttribute('aria-busy',String(image===null));
+        button.setAttribute('aria-label',image?label:label+' · '+status.textContent);
+        button.disabled=!image;
+        if(!image)return;
         const c=pic.getContext('2d');
         // Paint at the screen's orientation so a preview reuses the loaded sheet.
         const w=wide?310:270,h=wide?260:300;
         c.setTransform(pic.width/w,0,0,pic.height/h,0,0);
         if(snow)BalloonPop.WinterSky.paint(c,{w,h,world,winter:{variant:i},menu:false,refresh:paint});
         else BalloonPop.backgrounds(i,w,h,world,c,paint);
-        button.disabled=false;
       }
       button.onclick=()=>{
         if(snow){winterStyle=i;progress.store({index:i},'.winterStyle');}
