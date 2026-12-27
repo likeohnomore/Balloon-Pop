@@ -53,7 +53,6 @@
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z" stroke-width="3" fill="currentColor"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="5"/></symbol>
     <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" stroke-width="3"/></symbol>
-    <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 13v8h16v-8M2 9l2-6h16l2 6c0 4-5 4-5 0 0 4-5 4-5 0 0 4-5 4-5 0 0 4-5 4-5 0ZM7 9l1-6m4 0v6m4-6 1 6M9 21v-6h6v6" stroke-width="1.85"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19" stroke-width="3.2"/></symbol>
     <symbol id="i-best" viewBox="0 0 24 24"><path d="M6 5H2q0 8 7 8M18 5h4q0 8-7 8M12 15v5M7 21h10"/><path d="M6 3h12v5q0 7-6 7T6 8z" fill="var(--gold)"/></symbol>
     <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21C-8 9 5-2 12 6 19-2 32 9 12 21Z" stroke-width="1.6"/></symbol>
@@ -215,7 +214,6 @@
       <div id="launch">
         <button id="pickBoost" class="boostChip" aria-haspopup="dialog" hidden></button>
         <button class="primary" id="play"></button>
-        <button id="shopBoost" class="boostChip" aria-haspopup="dialog" hidden><i data-icon="store"></i><span></span></button>
       </div>
     </div>
   </section>
@@ -242,38 +240,26 @@
     <canvas id="rewardFx" aria-hidden="true" hidden></canvas>
   </section>
 
-  <dialog id="brief" class="panel dialog" aria-labelledby="briefGoal" aria-describedby="briefInfo briefHow briefBoost">
+  <dialog id="brief" class="panel dialog" aria-labelledby="briefGoal" aria-describedby="briefInfo briefHow">
     <h3 id="briefInfo"></h3>
     <h2 id="briefGoal"></h2>
     <p id="briefHow"></p>
     <canvas id="example" width="720" height="264" aria-hidden="true"></canvas>
-    <p id="briefBoost" hidden></p>
     <button class="primary" id="continue" autofocus></button>
   </dialog>
   <dialog id="boostPicker" class="panel dialog" aria-labelledby="boostTitle" aria-describedby="boostRule">
     <h2 id="boostTitle" tabindex="-1" autofocus></h2>
     <p id="boostRule"></p>
     <div id="boostReceipt" role="status" hidden></div>
-    <section id="boostList">
-      <button class="boostChoice" id="spare" data-boost="heart"><i data-icon="heart"></i><span><b></b><small></small></span><strong></strong></button>
-      <button class="boostChoice" id="allowance" data-boost="errors"><i>−5</i><span><b></b><small></small></span><strong></strong></button>
-      <p id="refill"></p>
-      <div class="boostActions">
-        <button class="secondary" id="noBoost" data-boost=""></button>
-        <button class="secondary topUp" id="openStore"></button>
-      </div>
-    </section>
     <section id="boostReview" hidden>
       <div id="upgradeStars" aria-hidden="true"></div>
       <p id="upgradeCost"></p>
       <button class="primary" id="useNow"></button>
-      <div class="boostActions">
-        <button class="secondary" id="skipBoost"></button>
-        <button class="secondary" id="planBoost"></button>
-      </div>
+      <button class="secondary" id="skipBoost"></button>
     </section>
     <section id="boostStore" hidden>
       <div id="storeStock"></div>
+      <p id="refill"></p>
       <button class="boostChoice topUp" id="showPack"><i data-icon="best"></i><span><b></b><small></small></span><strong>›</strong></button>
       <h3 id="videoLabel"></h3>
       <div class="boostActions">

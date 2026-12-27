@@ -1,4 +1,4 @@
-// Запуск из Rev_12_05_08 командой node tests/check.cjs. Внешние пакеты не нужны.
+// Запуск из Rev_12_05_09 командой node tests/check.cjs. Внешние пакеты не нужны.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
@@ -1305,29 +1305,31 @@ test('When workers are disabled the first tap stays responsive and idle work is 
   assert.equal(new Set(rendered).size,27);assert.equal(rendered[0],18);
 });
 
-test('−5 применяется после подсчёта пар и не меняет статистику, попадания и очки',()=>{
+test('−5 применяется после подсчёта пар и не меняет статистику, попадания и очки',async()=>{
   for(const [errors,expected] of [[0,5],[1,5],[5,5],[6,4],[8,4],[9,3],[34,3]]){
     const g=make();
-    assert.ok(g.equipBoost('errors'));assert.ok(!g.equipBoost('heart'));
+    const p=await init(platform());
     Object.assign(g,{time:0,closingHits:3,score:2310,lostTargets:Math.max(0,errors*2-1)});
+    p.settleBoost(g);p.finish(0,g.value,false,true,g.rating);
+    assert.equal(g.boostPaid,false);
+    assert.equal(p.applyOffer(g,p.boostOffer(g)),errors>0&&errors<9);
     assert.equal(g.mistakes,errors);assert.equal(g.rating,expected);
-    assert.equal(g.boostUsed,errors>0&&errors<9);
     assert.deepEqual([g.lostTargets,g.score,g.lives],[Math.max(0,errors*2-1),2310,3]);
   }
-  const g=make(2);g.equipBoost('errors');g.counters.gold=14;
+  const g=make(2),p=await init(platform());g.counters.gold=14;
   Object.assign(g,{lostTargets:2,emptyHits:2,bombHits:1,lives:2,time:0});
-  assert.equal(g.mistakes,5);assert.equal(g.ratingErrors,0);
-  assert.equal(g.rating,3);assert.ok(!g.boostUsed);
-  g.closingHits=1;assert.equal(g.rating,5);assert.ok(g.boostUsed);
-  g.lives=0;assert.equal(g.rating,3);assert.ok(!g.boostUsed);
-  g.lives=1;g.counters.gold=9;assert.equal(g.rating,3);assert.ok(!g.boostUsed);
+  p.settleBoost(g);assert.equal(g.mistakes,5);assert.equal(g.ratingErrors,5);
+  assert.equal(p.boostOffer(g),0);g.closingHits=1;assert.equal(p.boostOffer(g),5);
+  g.lives=0;assert.equal(p.boostOffer(g),0);
+  g.lives=1;g.counters.gold=9;assert.equal(p.boostOffer(g),0);
 });
 test('Сердце срабатывает на последней жизни один раз и переживает перезагрузку',async()=>{
   const db=new Map(),p=await init(platform(false,db)),g=make();
-  assert.ok(g.equipBoost('heart'));assert.ok(!g.equipBoost('errors'));
+  assert.ok(!p.revive(g));
   for(let i=0;i<3;i++){
     g.combo=12;put(g,'bomb',155);g.input(155,320);
-    p.settleBoost(g);
+    assert.equal(g.lives,2-i);assert.equal(p.available('heart'),1);
+    assert.equal(p.revive(g),i===2);
     assert.equal(g.lives,Math.max(1,2-i));assert.equal(g.combo,0);
     assert.equal(g.bombHits,i+1);assert.equal(p.available('heart'),i<2?1:0);
   }
@@ -1344,12 +1346,14 @@ test('Сердце срабатывает на последней жизни о�
 });
 test('Буст без эффекта сохраняется. Завершения, а не перезапуски, пополняют запас',async()=>{
   const p=await init(platform()),g=make();
-  g.equipBoost('heart');p.settleBoost(g);assert.equal(p.untilRefill,5);
+  p.settleBoost(g);assert.equal(p.untilRefill,5);
   Object.assign(g,{time:0,closingHits:3,score:2430});p.settleBoost(g);
   assert.equal(g.rating,5);assert.equal(p.available('heart'),1);
   for(const [errors,hits,n] of [[0,3,1],[5,2,1],[2,3,0],[10,3,1]]){
-    const f=make();f.equipBoost('errors');Object.assign(f,{time:0,closingHits:hits,score:2500,emptyHits:errors});
-    p.settleBoost(f);p.settleBoost(f);assert.equal(p.available('errors'),n);
+    const f=make();Object.assign(f,{time:0,closingHits:hits,score:2500,emptyHits:errors});
+    p.settleBoost(f);p.settleBoost(f);
+    const offer=p.boostOffer(f);if(offer)assert.ok(p.applyOffer(f,offer));
+    assert.equal(p.available('errors'),n);
   }
   assert.equal(p.available('heart'),2);assert.equal(p.untilRefill,5);
   // An older version on this origin may have rewritten the shared profile.
@@ -1360,19 +1364,19 @@ test('Бусты исключены из ◆, зимы, дня, Zen и волн.
   const day=vm.runInContext('BalloonPop.Modes',context),p=await init(platform());
   const c=make();c.startChallenge(5);
   for(const g of [c,new Winter.Session(()=>{},0),Round.endless(()=>{}),new day.Session(()=>{},{day:20900}),new day.Session(()=>{},{})]){
-    assert.ok(!g.equipBoost('heart'));assert.ok(!g.equipBoost('errors'));
+    assert.ok(!p.revive(g));assert.equal(p.boostOffer(g),0);
     g.time=0;p.settleBoost(g);assert.equal(p.untilRefill,5);
   }
   const load=s=>Round.restore(s,()=>true,()=>{},()=>true);
-  const g=make();g.equipBoost('errors');
-  assert.equal(load(g.snapshot()).boost,'errors');
+  const g=make();
+  for(const boost of ['heart','errors'])assert.equal(load({...g.snapshot(),boost}).boost,'');
   g.startChallenge(5);assert.equal(g.boost,'');
   assert.equal(load({...g.snapshot(),boost:'heart'}),null);
   const old=make().snapshot();delete old.boost;delete old.rescued;delete old.boostPaid;delete old.lastLoss;
   assert.equal(load(old).boost,'');
   assert.equal(load({...old,boost:'other'}),null);
   assert.equal(load({...old,rescued:true}),null);
-  const late=make();late.spawn();assert.equal(late.equipBoost('heart'),false);
+  const late=make();late.spawn();assert.equal(p.revive(late),false);
 });
 
 test('−5 расходуется только за новую звезду на карте на каждом из 25 уровней',async()=>{
@@ -1385,18 +1389,20 @@ test('−5 расходуется только за новую звезду на
     ]){
       const db=new Map(),p=await init(platform(false,db)),g=make(i);
       if(saved)p.finish(i,cfg.goals[4],false,true,saved);
-      g.startChallenge(p.count(i));assert.ok(g.equipBoost('errors'));
+      g.startChallenge(p.count(i));
       const score=cfg.goals[numeric-1];
       if(['survive','score'].includes(cfg.task))g.score=score;else g.counters[cfg.task]=score;
       g.emptyHits=errors;g.closingHits=hits?g.closingNeed:0;
       const r=Round.restore(JSON.parse(JSON.stringify(g.snapshot())),()=>true,()=>{});
       assert.equal(r.initialStars,saved);r.time=0;
       p.settleBoost(r);p.settleBoost(r);
+      p.finish(i,r.value,false,true,r.rating);
+      const offer=p.boostOffer(r);
+      assert.equal(p.applyOffer(r,offer),paid);
       assert.equal(r.rating,expected,cfg.id+' saved '+saved+' errors '+errors);
-      assert.equal(r.boostPaid,paid);assert.equal(r.boostUsed,paid);
+      assert.equal(r.boostPaid,paid);assert.equal(r.allowance,paid);
       assert.equal(r.ratingErrors,paid?Math.max(0,errors-5):errors);
       assert.equal(r.mistakes,errors);assert.equal(p.available('errors'),paid?0:1);
-      p.finish(i,r.value,false,true,r.rating);
       const restored=await init(platform(false,db));
       assert.equal(restored.count(i),Math.max(saved,expected));
       assert.equal(restored.available('errors'),paid?0:1);
@@ -1405,8 +1411,8 @@ test('−5 расходуется только за новую звезду на
 });
 test('Снимок 06 и обновлённый рекорд не приводят к списанию заряда без новой звезды',async()=>{
   const p=await init(platform()),g=make(0);
-  g.equipBoost('errors');g.closingHits=3;g.score=9010;g.emptyHits=6;
-  const old=g.snapshot();delete old.initialStars;
+  g.closingHits=3;g.score=9010;g.emptyHits=6;
+  const old={...g.snapshot(),boost:'errors'};delete old.initialStars;
   const resumed=Round.restore(old,()=>true,()=>{});
   p.finish(0,2150,false,true,4);resumed.time=0;
   p.settleBoost(resumed);assert.equal(resumed.rating,3);assert.equal(p.available('errors'),1);
@@ -1439,9 +1445,9 @@ test('Пакет и ролики пополняют отдельный лока�
   const local=await init(platform(false,db));
   assert.deepEqual(stock(local),[7,6,5]);
   for(let i=0;i<5;i++){
-    const g=make(i);g.equipBoost('heart');
+    const g=make(i);
     g.lives=1;put(g,'bomb',155);g.input(155,320);
-    local.settleBoost(g);local.settleBoost(g);
+    assert.ok(local.revive(g));assert.ok(!local.revive(g));
     assert.ok(g.boostPaid);
     g.time=0;local.settleBoost(g);local.settleBoost(g);
   }
@@ -1450,7 +1456,7 @@ test('Пакет и ролики пополняют отдельный лока�
   local.store({errors:-1,heart:2.5},'.demoBoosts08');
   assert.deepEqual(stock(await init(platform(false,db))),[2,2,5]);
 });
-test('Предложение −5 после игры совпадает с предварительным выбором на каждом уровне',async()=>{
+test('Предложение −5 на каждом уровне учитывает результат попытки, финиш и рекорд',async()=>{
   for(const [i,cfg] of levels.entries())for(const saved of [0,4])for(const numeric of [3,4,5])
   for(const errors of [0,1,3,4,5,6,8,9])for(const hits of [false,true]){
     const p=await init(platform()),g=make(i);
@@ -1475,9 +1481,9 @@ test('Предложение −5 после игры совпадает с пр
     assert.deepEqual([p.load().trials[i].stars,p.load().boosts.rounds],[p.count(i),1]);
   }
 });
-test('Последняя жизнь, отказ, перезагрузка, замена неиспользованного буста и запрет повторного спасения',async()=>{
+test('Последняя жизнь, отказ, перезагрузка, сохранение заряда −5 и запрет повторного спасения',async()=>{
   const p=await init(platform()),g=make(),load=raw=>Round.restore(raw,()=>true,()=>{});
-  g.equipBoost('errors');g.score=2300;g.lives=1;g.time=17.5;g.combo=10;
+  g.score=2300;g.lives=1;g.time=17.5;g.combo=10;
   assert.ok(!p.revive(g));
   put(g,'bomb',155);g.input(155,320);
   assert.ok(g.canRevive&&g.ended);
@@ -1509,7 +1515,7 @@ test('Нельзя улучшить ◆, другие режимы, резуль
     g.lives=1;g.time=0;g.emptyHits=2;g.score=2500;g.closingHits=3;g.settled=true;
     assert.equal(p.boostOffer(g),0);
   }
-  const g=make();g.equipBoost('heart');
+  const g=make();
   Object.assign(g,{time:0,closingHits:3,score:3000,emptyHits:2});
   p.data.boosts.errors=1;p.settleBoost(g);p.finish(0,g.value,false,true,g.rating);
   assert.equal(p.boostOffer(g),5);assert.ok(!p.applyOffer(g,5));
@@ -1517,4 +1523,26 @@ test('Нельзя улучшить ◆, другие режимы, резуль
   assert.ok(p.applyOffer(g,5));assert.equal(p.available('errors'),0);
   assert.equal(p.available('heart'),1);assert.equal(p.count(0),5);
   assert.equal((await init(p.p)).count(0),5);
+});
+
+test('Пауза 08 с заранее выбранным сердцем или скидкой требует нового согласия в 09',async()=>{
+  for(const kind of ['heart','errors']){
+    const p=await init(platform()),previous=make(0);
+    Object.assign(previous,{time:18,lives:1,score:2920,bombHits:2,closingHits:3});
+    const g=Round.restore({...previous.snapshot(),boost:kind},()=>true,()=>{});
+    assert.deepEqual([g.boost,g.boostPaid,g.lives,g.time,g.score,g.ratingErrors],['',false,1,18,2920,2]);
+    assert.deepEqual([p.available('heart'),p.available('errors')],[1,1]);
+    if(kind==='heart'){
+      put(g,'bomb',155);g.input(155,320);
+      assert.ok(g.canRevive&&!g.rescued&&g.lives===0);
+      assert.equal(p.available('heart'),1);
+      assert.ok(p.revive(g));assert.equal(p.available('heart'),0);
+      const again=Round.restore(g.snapshot(),()=>true,()=>{});
+      assert.ok(again.rescued&&again.boostPaid&&again.lives===1);
+    }else{
+      g.time=0;p.settleBoost(g);p.finish(0,g.value,false,true,g.rating);
+      assert.deepEqual([p.count(0),p.boostOffer(g),p.available('errors')],[4,5,1]);
+      assert.ok(p.applyOffer(g,5));assert.equal(p.available('errors'),0);
+    }
+  }
 });

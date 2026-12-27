@@ -248,8 +248,7 @@ BalloonPop.Progress = (() => {
       }else this.data.boosts[kind]++;
       return true;
     }
-    // An unused heart can be put back. A rescue or a prior debit is final.
-    // Only offer the exact award that equipping −5 before play would give.
+    // Only propose a real improvement over both this attempt and the map.
     boostOffer(g){
       if(!g?.campaign||!g.settled||!g.ended||!g.ratingRules||!g.missionRules||
          g.challenge||g.rescued||g.boostPaid||!g.finishOK)return 0;
@@ -275,20 +274,12 @@ BalloonPop.Progress = (() => {
       this.save(false);
       return true;
     }
-    // A fatal skull spends the spare life immediately, even before a restart.
-    // Compare the provisional award with both the unassisted round (boostUsed)
-    // and the saved stars, before finish() updates the map. This also covers
-    // a resumed Rev_12_05_06 round without changing the saved game format.
+    // Settlement grants the free refill once. Only an explicit confirmation
+    // in applyOffer() or revive() can spend a charge.
     settleBoost(g){
-      if(!g.campaign||!g.ratingRules||g.challenge||g.settled)return;
-      const improves=g.boost!=='errors'||(g.ended&&g.rating>this.count(g.level));
-      if(improves&&g.boostUsed&&!g.boostPaid&&this.spendBoost(g.boost)){
-        g.boostPaid=true;
-      }else if(!g.ended)return;
-      if(g.ended){
-        this.data.boosts.rounds++;
-        g.settled=true;
-      }
+      if(!g.campaign||!g.ratingRules||g.challenge||g.settled||!g.ended)return;
+      this.data.boosts.rounds++;
+      g.settled=true;
       this.store(this.data.boosts,'.boosts06');
       this.save(false);
     }

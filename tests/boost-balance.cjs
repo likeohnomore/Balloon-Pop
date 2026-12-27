@@ -1,5 +1,5 @@
 // node tests/boost-balance.cjs <balance-dir> [baseline-dir]
-// Compare the complete baseline, then replay an always-equip strategy with
+// Compare the complete baseline, then replay a strategy accepting each useful offer with
 // a fresh inventory for every ordered list of 25 levels. No retries or gates.
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
@@ -30,8 +30,9 @@ for(const key of keys){
       const r=level[seed];
       assert.equal(r.s,seed);
       assert.ok(r.rh>=r.r&&(!r.d?r.rh===r.r:r.rh<=3));
-      r.limited=p.available('errors')?r.r5:r.r;
-      p.settleBoost({boost:'errors',campaign:true,ratingRules:true,ended:true,level:index,rating:r.limited,boostUsed:r.limited>r.r});
+      // An earned refill on round five is available for that round's offer.
+      p.settleBoost({campaign:true,ratingRules:true,ended:true});
+      r.limited=r.r5>r.r&&p.spendBoost('errors')?r.r5:r.r;
     }
   }
   summary[key]=stats(rows.flat());all.push(...rows.flat());

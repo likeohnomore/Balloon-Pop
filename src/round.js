@@ -60,12 +60,6 @@ BalloonPop.Round = (() => {
       this.combo=0;
       if(this.challenge?.kind==='clean')this.challenge.now=0;
     }
-    equipBoost(kind){
-      if(!this.campaign||!this.ratingRules||this.challenge||this.boost||this.elapsed||this.spawned||
-         !['heart','errors'].includes(kind))return false;
-      this.boost=kind;
-      return true;
-    }
     // Eligibility is frozen at launch. A high score mid-round cannot unlock ◆.
     startChallenge(savedStars){
       if(!this.campaign||!this.ratingRules||this.challenge||this.elapsed||this.spawned)return;
@@ -127,12 +121,7 @@ BalloonPop.Round = (() => {
     get mistakes(){return this.emptyHits+this.bombHits+this.lossErrors;}
     get closingNeed(){return this.precision?1:3;}
     // The allowance is applied after pairing, never to the event counters.
-    // During play the HUD previews the allowance. An unspent charge cannot
-    // change the final award. The original event counters always stay intact.
-    get allowance(){
-      // With four saved stars, six errors already rule out a new star.
-      return this.boost==='errors'&&(this.settled?this.boostPaid:this.initialStars<4||this.mistakes<=5);
-    }
+    get allowance(){return this.boost==='errors'&&this.boostPaid;}
     get discountedErrors(){return Math.max(0,this.mistakes-5);}
     get ratingErrors(){return this.allowance?this.discountedErrors:this.mistakes;}
     limitFor(errors){return this.rescued||errors>3?3:errors?4:5;}
@@ -143,10 +132,6 @@ BalloonPop.Round = (() => {
       return Math.min(this.earned,this.finishOK?this.limitFor(errors):3);
     }
     get rating(){return this.ratingFor(this.ratingErrors);}
-    get boostUsed(){
-      if(this.boost==='heart')return this.rescued;
-      return this.boost==='errors'&&this.rating>this.ratingFor(this.mistakes);
-    }
     get wind(){
       if(this.special==='hurricane')return Math.floor(this.elapsed/2)%2?-1:1;
       if(!this.config.windy) return 0;
@@ -427,10 +412,6 @@ BalloonPop.Round = (() => {
       let label,gained=false;
       if(bad){
         this.lastLoss='bomb';this.bombHits++;this.lives--;this.lifeAt=this.clock;this.breakStreak();this.shake=.21;label='−1';
-        if(!this.lives&&this.boost==='heart'&&!this.rescued){
-          this.rescue();
-          label='+1 ♥';
-        }
       }else{
         if(!this.manual||direct){
           this.combo++;
@@ -586,6 +567,9 @@ BalloonPop.Round = (() => {
       // Only a pending choice may survive a reload with zero lives.
       if(!game.lives&&(s.pendingHeart!==true||!game.canRevive||game.lastLoss!=='bomb'||
          game.boost==='heart'||s.daily||s.zen||s.winter||s.settled))return null;
+      // In revisions 06–08 an unspent boost could be armed in a checkpoint.
+      // Keep paid rescues, but ask again before using any remaining stock.
+      if(!game.boostPaid)game.boost='';
       const valid=(o,keys)=>o&&keys.every(k=>Number.isFinite(o[k]))&&o.r>0&&o.r<100;
       if(!s.balls.every(b=>valid(b,['x','y','r','vy','amp','phase','base','bend','dir'])&&Flow.tracks.includes(b.route)&&
          (!b.pull||['x','y','left'].every(k=>Number.isFinite(b.pull[k])))&&typeof b.shell==='boolean'&&Object.prototype.hasOwnProperty.call(points,b.type)&&typeof b.color==='string'))return null;

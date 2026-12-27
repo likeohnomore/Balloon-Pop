@@ -2,7 +2,7 @@
 // a frozen, zero-life round. No shop action consumes a boost on the player's behalf.
 BalloonPop.Boosts=options=>{
   'use strict';
-  const {progress,local,icon,boostName,retro,blocked,choose,upgraded,rescued,decline}=options;
+  const {progress,local,icon,boostName,retro,blocked,upgraded,rescued,decline}=options;
   const $=id=>document.getElementById(id);
   const dialog=$('boostPicker'),seconds=5,pack=BalloonPop.Progress.packSize;
   const set=(id,text)=>{$(id).textContent=text;};
@@ -40,36 +40,6 @@ BalloonPop.Boosts=options=>{
     view=origin=context=null;
     dialog.close();
   }
-  function list(receipt=''){
-    const {route,chosen,result}=context;
-    const retry=result&&progress.count(result.level)<5;
-    const title=local('Буст для уровня ','Boost for level ')+route;
-    const info=retry?local('Выберите буст на следующую попытку. Текущий результат сохранён.',
-      'Choose a boost for the next attempt. This result is saved.'):
-      local('Один буст на попытку. В заданиях ◆ выбор и заряд сохраняются.',
-        'One boost per attempt. A ◆ run keeps your choice and charge.');
-    for(const el of dialog.querySelectorAll('[data-boost]')){
-      const kind=el.dataset.boost;
-      el.setAttribute('aria-pressed',String(kind===chosen));
-      if(!kind)continue;
-      const n=progress.available(kind);
-      el.disabled=!n;
-      el.querySelector('b').textContent=boostName(kind);
-      el.querySelector('strong').textContent='×'+n;
-      el.querySelector('small').textContent=kind==='heart'?
-        local('Спасёт автоматически на последней жизни. После спасения максимум 3 ★.',
-          'Auto-rescue on losing your last life. Up to 3 ★ after rescue.'):
-        local('Простит до 5 ошибок. Тратится только ради новой звезды на карте.',
-          'Ignores up to 5 errors. Spent only for a new star on the map.');
-    }
-    const n=progress.untilRefill;
-    set('refill',local('Пополнение через '+n+' '+BalloonPop.Briefing.form(n,'попытку','попытки','попыток')+
-      '. За 5 завершённых попыток кампании — по заряду каждого вида.',
-      'Refill in '+n+(n===1?' attempt.':' attempts.')+' One of each every 5 completed regular attempts.'));
-    set('noBoost',local('Без помощи','No boost'));
-    $('openStore').innerHTML=icon('store')+local('Магазин','Shop');
-    show('boostList',title,info,receipt);
-  }
   function review(receipt=''){
     const {result:g,award}=context,n=progress.available('errors');
     const change=g.rating+' → '+award+' ★';
@@ -78,30 +48,35 @@ BalloonPop.Boosts=options=>{
       local('Зарядов нет. Можно получить в магазине.','Out of charges. Get one in the shop.'));
     set('useNow',n?local('Применить за 1 заряд','Use 1 charge'):local('Получить буст','Get a boost'));
     set('skipBoost',local('Оставить ','Keep ')+g.rating+' ★');
-    set('planBoost',local('Буст на повтор','Boost for retry'));
     show('boostReview',boostName('errors')+' · '+change,
       local('Улучшить этот результат без повтора? Ошибки для звёзд · ',
-        'Improve this result without replaying? Errors for stars · ')+g.mistakes+' → '+g.discountedErrors+
-        (g.boost==='heart'?local('. Сердце останется в запасе.','. Your heart stays in stock.'):''),
+        'Improve this result without replaying? Errors for stars · ')+g.mistakes+' → '+g.discountedErrors,
       receipt);
   }
   function rescue(receipt=''){
     const g=context.rescue,n=progress.available('heart');
     $('heartStock').innerHTML=icon('heart')+'<span>'+boostName('heart')+' ×'+n+'</span>';
     set('rescueLimit',local('Вернётся 1 жизнь. После спасения максимум 3 ★.',
-      'Restore 1 life. After rescue you can earn up to 3 ★.')+
-      (g.boost==='errors'?local(' Заряд «−5 ошибок» сохранится.',' Your −5 errors charge is kept.'):''));
+      'Restore 1 life. After rescue you can earn up to 3 ★.'));
     set('useHeart',n?local('Продолжить за 1 ♥','Continue for 1 ♥'):local('Получить сердце','Get a heart'));
     set('skipHeart',local('Завершить попытку','End attempt'));
     show('boostRescue',local('Жизни закончились','Out of lives'),
       local('Время остановлено · ','Time paused · ')+Math.ceil(g.time)+local(' с · Очки ',' s · Score ')+g.score,receipt);
   }
   function stock(added=false){
-    return ['heart','errors'].map(k=>'<span>'+boostName(k)+'<b>'+
-      (added?'+'+pack:'×'+progress.available(k))+'</b></span>').join('');
+    return ['heart','errors'].map(k=>{
+      const heart=k==='heart',qty=added?'+'+pack:'×'+progress.available(k);
+      const note=heart?local('Когда жизни закончились','When out of lives'):
+        local('На финише за новую ★','At the finish for a new ★');
+      return '<span><b>'+(heart?icon('heart'):icon('star'))+qty+'</b>'+boostName(k)+
+        (added?'':'<small>'+note+'</small>')+'</span>';
+    }).join('');
   }
   function shop(receipt=''){
     $('storeStock').innerHTML=stock();
+    const n=progress.untilRefill;
+    set('refill',local('Бесплатно по 1 заряду через '+n+' '+BalloonPop.Briefing.form(n,'попытку','попытки','попыток')+' в кампании.',
+      'One of each free in '+n+(n===1?' campaign attempt.':' campaign attempts.')));
     const card=$('showPack');
     card.querySelector('b').textContent=local('Купить пакет','Buy a pack');
     card.querySelector('small').textContent=local('По '+pack+' зарядов каждого буста','Get '+pack+' of each boost');
@@ -167,15 +142,6 @@ BalloonPop.Boosts=options=>{
   function on(id,panel,fn){
     $(id).onclick=()=>{if(dialog.open&&view===panel&&!blocked())fn();};
   }
-  for(const el of dialog.querySelectorAll('[data-boost]')){
-    on(el.id,'boostList',()=>{
-      const kind=el.dataset.boost;
-      if(kind&&!progress.available(kind))return;
-      close();choose(kind);
-    });
-  }
-  on('openStore','boostList',()=>shop());
-  on('planBoost','boostReview',()=>{origin=list;list();});
   on('skipBoost','boostReview',goBack);
   on('useNow','boostReview',()=>{
     const {result,award}=context;
@@ -199,9 +165,10 @@ BalloonPop.Boosts=options=>{
   return request=>{
     if(dialog.open)return;
     progress.readDemo();
-    context=request;
-    context.award=request.result&&!request.chosen?progress.boostOffer(request.result):0;
-    origin=request.shop?shop:request.rescue?rescue:context.award?review:list;
+    const award=request.result?progress.boostOffer(request.result):0;
+    origin=request.shop?shop:request.rescue?.canRevive?rescue:award?review:null;
+    if(!origin)return;
+    context={...request,award};
     origin();
   };
 };

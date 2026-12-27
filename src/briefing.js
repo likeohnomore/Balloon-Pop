@@ -10,7 +10,7 @@ BalloonPop.Briefing=(()=>{
   const slowTime=(s,en)=>s>3?(en?'3.5':'3,5'):Math.ceil(s);
   // One description feeds the tile, briefing, guide and pause. The shorter
   // map line avoids squeezing action text into the space next to the clock.
-  function campaign(cfg,saved,en,boost=''){
+  function campaign(cfg,saved,en){
     const {task,goals,extra}=cfg;
     const say=(ru,eng)=>en?eng:ru;
     const diamond=saved===5,[kind,required]=extra;
@@ -85,7 +85,7 @@ BalloonPop.Briefing=(()=>{
     const [goal,short,tip]=rows[task];
     let how=tip;
     if(saved>=3){
-      const limit=(saved===3?3:0)+(boost==='errors'?5:0);
+      const limit=saved===3?3:0;
       how=(limit?say('Допустимо до '+limit+' ошибок.','Up to '+limit+' errors.'):say('Без ошибок.','No errors.'))+
         say(' Доживите до конца. За последние 9 с сами лопните ',' Survive to the end. In the last 9 s, pop ')+
         (gold?say('1 шар со звездой.','1 star balloon yourself.'):say('3 шара.','3 balloons yourself.'));

@@ -3,8 +3,8 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {isMainThread,Worker,parentPort,workerData}=require('node:worker_threads');
 const src=path.resolve(__dirname,'../src');
-const source=['levels','flow','round'].map(n=>fs.readFileSync(path.join(src,n+'.js'),'utf8')).join('\n');
-const {Round,Flow,levels}=new Function(source+'\nreturn BalloonPop;')();
+const source=['levels','flow','round','winter','progress'].map(n=>fs.readFileSync(path.join(src,n+'.js'),'utf8')).join('\n');
+const {Round,Flow,levels,Progress}=new Function(source+'\nreturn BalloonPop;')();
 
 const rng=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 const names={
@@ -37,7 +37,7 @@ function play(i,s,k,size=base,rescue=false){
   const g=new Round(i,()=>{},rng(seed)),random=rng(seed^0x3971a2e8);
   const {task}=g.config;
   const weight=b=>rate(g,task,b);
-  if(rescue)assert.ok(g.equipBoost('heart'));
+  const p=new Progress({sdk:{local:true},storage:{setItem(){},removeItem(){}}},()=>{});
   g.resize(...size);g.spawn();
   let next=k==='ref'?0:60, pending, taps=0,lock=-1,one=-1,three=-1,five=-1;
   for(let n=0;!g.ended;n++){
@@ -60,6 +60,7 @@ function play(i,s,k,size=base,rescue=false){
       const {x,y}=pending;pending=null;
       if(x>=0&&x<=g.w&&y>=0&&y<720){
         taps++;g.input(x,y);
+        if(rescue&&g.canRevive)assert.ok(p.revive(g));
         if(one<0&&g.earned>=1)one=+t.toFixed(2);
         if(three<0&&g.earned>=3)three=+t.toFixed(2);
         if(five<0&&g.earned===5)five=+t.toFixed(2);
@@ -70,15 +71,17 @@ function play(i,s,k,size=base,rescue=false){
   }
   assert.equal(g.rating,assess(i,g));
   if(rescue){
-    assert.ok(g.rescued&&g.boostUsed&&g.rating<=3);
+    assert.ok(g.rescued&&g.boostPaid&&g.rating<=3);
     return {rh:g.rating,dh:+(g.lives<=0)};
   }
   // Errors only changes settlement. A spare life can only diverge on death.
   const r=g.rating;
-  g.boost='errors';
+  p.settleBoost(g);p.finish(i,g.value,false,true,r);
+  const offer=p.boostOffer(g);
+  if(offer)assert.ok(p.applyOffer(g,offer));
   const r5=g.rating;
   assert.equal(r5,assess(i,g));
-  assert.equal(g.boostUsed,r5>r);
+  assert.equal(g.boostPaid,r5>r);
   assert.ok(r5>=r&&r5-r<=2);
   const heart=g.lives<=0?play(i,s,k,size,true):{rh:r,dh:0};
   assert.ok(heart.rh>=r);

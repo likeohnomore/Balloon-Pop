@@ -48,24 +48,23 @@ const url=process.argv[2]||require('node:url').pathToFileURL('index.html').href;
             if(i&&i%5===0)click('forward');
             const tile=document.querySelector('.tile[data-level="'+i+'"]');tile.click();
             const diamond=saved===5,n=diamond?l.extra[1]:l.goals[saved],prefix=diamond?'◆':(saved+1)+'★';
-            if(!diamond&&saved>0){click('pickBoost');click('allowance')}
             const target=t=>clean(t).includes(prefix)&&clean(t).includes(String(n));
             check(target(txt('objective'))&&target(tile.title),'menu '+txt('objective'));
             click('target');check(target(d('helpGoals').querySelector('h3').innerText),'guide');
             if(!diamond){
               const goals=Array.from(d('helpGoals').querySelectorAll('.goals b'),el=>+el.innerText);
               check(goals.join()===l.goals.join(),'thresholds');
-              if(saved)check((saved===4?/5 (ошибок|errors)/:/8 (ошибок|errors)/).test(txt('helpGoals')),'boost rules');
-              if(saved===4)check(!/8 (ошибок|errors)/.test(txt('helpGoals')),'already at 4');
+              check(/3 (ошибок|errors)/.test(txt('helpGoals'))&&/без ошибок|no errors/i.test(txt('helpGoals')),'standard requirements');
+              check(!/8 (ошибок|errors)/.test(txt('helpGoals')),'no preselected offer');
             }else check(!d('helpGoals').querySelector('.goals'),'no competing goals');
             click('ballsTab');check(txt('method').length>0,'method');click('ok');
             click('play');check(d('brief').open&&target(txt('briefGoal')),'brief '+txt('briefGoal'));
             check(d('brief').querySelectorAll('button').length===1&&d('pause').hidden,'delayed start');
             if(saved===3||saved===4){
               const how=txt('briefHow');
-              check(how.includes(saved===3?'8':'5')&&how.includes('9')&&how.includes(l.task==='gold'?'1':'3'),'finish '+how);
+              check((saved===3?/3 (ошибок|errors)/.test(how):/без ошибок|no errors/i.test(how))&&how.includes('9')&&how.includes(l.task==='gold'?'1':'3'),'finish '+how);
             }
-            click('continue');check(current.level===i&&!!current.challenge===diamond,'active level');
+            click('continue');check(current.level===i&&!!current.challenge===diamond&&!current.boost,'active level');
             check(txt('mission').endsWith('/ '+n),'HUD '+txt('mission'));
             if(diamond)check(!/9 [сs]|Макс|up to \d ★/.test(txt('accuracy')),'star text');
             click('pause');check(txt('pauseCard').includes('/ '+n),'pause');
@@ -143,19 +142,22 @@ const url=process.argv[2]||require('node:url').pathToFileURL('index.html').href;
       for(const k of ['pulse','bolt','fair']){
         assert.deepEqual(frames[k].labels.filter(x=>x.startsWith('+')).sort(),['+20','+30',k==='bolt'?'+50':'+30']);
       }
-      await profile(4);await tap('pickBoost');await tap('allowance');await tap('play');
+      await profile(4);await tap('play');
       await shot('replay');await tap('continue');
       await p.evaluate(()=>Object.assign(current,{score:9010,emptyHits:6,closingHits:3}));
-      await p.waitForFunction(()=>document.querySelector('#questText').textContent.match(/сохранён|charge kept/i));
+      await p.waitForFunction(()=>document.querySelector('#errors').textContent.includes('6'));
       await shot('cap');await finish({});
       assert.deepEqual(await p.evaluate(()=>[current.rating,current.boostPaid,current.ratingErrors]),[3,false,6]);
-      assert.match(await read('resultCard'),/4 ★/);await shot('kept');
-      await tap('resultBoost');assert.equal(await read('allowance strong'),'×1');await tap('allowance');
+      assert.ok(await id('resultBoost').isHidden());await shot('kept');
       await start('retry');await finish({score:2150,emptyHits:5,closingHits:3});
+      assert.deepEqual(await p.evaluate(()=>[current.rating,current.boostPaid,current.ratingErrors]),[3,false,5]);
+      assert.match(await read('resultBoost'),/3 → 5 ★/);await tap('resultBoost');await shot('boost');await tap('useNow');
+      await id('resultCard:not([inert])').waitFor();
       assert.deepEqual(await p.evaluate(()=>[current.rating,current.boostPaid,current.ratingErrors]),[5,true,0]);
-      assert.match(await read('resultBoost'),/1\.2/);await tap('resultBoost');await shot('boost');await tap('spare');
+      assert.ok(await id('resultBoost').isHidden());
       await start('retry');assert.equal(await p.evaluate(()=>current.boost),'');await finish({score:500});
-      await start('next');assert.equal(await p.evaluate(()=>current.boost),'heart');
+      assert.ok(await id('resultBoost').isHidden());
+      await start('next');assert.equal(await p.evaluate(()=>current.boost),'');
       await tap('pause');await tap('leave');
       await profile(5,'1.4');
       for(const win of [false,true]){
