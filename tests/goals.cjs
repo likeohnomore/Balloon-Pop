@@ -21,7 +21,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL('index.html').href;
       await p.goto(home,{waitUntil:'domcontentloaded'});await id('play').waitFor();
       async function profile(stars,level='1.1'){
         await p.evaluate(s=>{
-          const k='balloon-pop.preview.v1203.local',v=JSON.parse(localStorage[k]);
+          const k='balloon-pop.fair.preview.v1203.local',v=JSON.parse(localStorage[k]);
           localStorage.removeItem(k+'.round');localStorage.removeItem(k+'.boosts06');
           v.tap=BalloonPop.levels.map(l=>l.goals[s-1]||0);
           v.trials=v.tap.map(best=>({stars:s,done:false,best}));
@@ -47,7 +47,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL('index.html').href;
             const check=(ok,name)=>{if(!ok)throw Error(l.id+' saved '+saved+' · '+name)};
             if(i&&i%5===0)click('forward');
             const tile=document.querySelector('.tile[data-level="'+i+'"]');tile.click();
-            const diamond=saved===5,n=diamond?l.extra[1]:l.goals[saved],prefix=diamond?'◆':(saved+1)+'★';
+            const diamond=saved===5,n=diamond?l.extra[1]:l.goals[4],prefix=diamond?'◆':'';
             const target=t=>clean(t).includes(prefix)&&clean(t).includes(String(n));
             check(target(txt('objective'))&&target(tile.title),'menu '+txt('objective'));
             click('target');check(target(d('helpGoals').querySelector('h3').innerText),'guide');
@@ -60,12 +60,18 @@ const url=process.argv[2]||require('node:url').pathToFileURL('index.html').href;
             click('ballsTab');check(txt('method').length>0,'method');click('ok');
             click('play');check(d('brief').open&&target(txt('briefGoal')),'brief '+txt('briefGoal'));
             check(d('brief').querySelectorAll('button').length===1&&d('pause').hidden,'delayed start');
-            if(saved===3||saved===4){
-              const how=txt('briefHow');
-              check((saved===3?/3 (ошибок|errors)/.test(how):/без ошибок|no errors/i.test(how))&&how.includes('9')&&how.includes(l.task==='gold'?'1':'3'),'finish '+how);
-            }
+            if(!diamond){
+              check(!d('goalLadder').hidden&&d('goalLadder').querySelectorAll('span').length===5,'ladder');
+              const labels=Array.from(d('goalLadder').querySelectorAll('span'),row=>Number(row.lastChild.textContent));
+              check(String(labels)===String(l.goals),'thresholds');
+              check(/череп|skull/i.test(txt('goalLadder'))&&/ошиб|error/i.test(txt('goalLadder')),'visible error rule');
+              check(/пустому месту|empty taps/i.test(txt('helpGoals')),'safe taps');
+              if(l.task==='slowPop')check(/3.5/.test(txt('briefHow'))&&/пропускать|skip/.test(txt('briefHow')),'slowdown');
+              if(l.task==='gust')check(/штиль|calm/.test(txt('briefHow')),'outside gusts');
+            }else check(d('goalLadder').hidden,'diamond');
             click('continue');check(current.level===i&&!!current.challenge===diamond&&!current.boost,'active level');
             check(txt('mission').endsWith('/ '+n),'HUD '+txt('mission'));
+            check(txt('points')===''&&d('combo').hidden!==current.scoreTask,'focus');
             if(diamond)check(!/9 [сs]|Макс|up to \d ★/.test(txt('accuracy')),'star text');
             click('pause');check(txt('pauseCard').includes('/ '+n),'pause');
             if(diamond){
@@ -73,9 +79,10 @@ const url=process.argv[2]||require('node:url').pathToFileURL('index.html').href;
               if(l.task==='gust')check(/штиль|calm/.test(txt('pauseTip')),'calm');
               if(l.extra[0]==='clean')check(/ропускать|Skips/.test(txt('pauseTip')),'skips');
             }else{
-              if(l.task==='ice')check(/снежин|snowflake/i.test(txt('pauseTip')),'ice');
-              if(l.task==='bonus')check(/вместе|same total/.test(txt('pauseTip')),'bonus');
-              if(l.task==='gust')check(/стрелок|wind arrows/i.test(txt('questText')),'wind');
+              if(l.task==='ice')check(/❄|снежин|snowflake/i.test(txt('pauseTip')),'ice');
+              if(l.task==='bonus')check(/общий зачёт|one total/.test(txt('pauseTip')),'bonus');
+              if(l.task==='gust')check(/Штиль|Calm/i.test(txt('questText')),'wind');
+              check(!d('questBar').hidden&&d('questBar').max===n,'fixed bar');
             }
             click('leave');count++;
           }
@@ -144,18 +151,18 @@ const url=process.argv[2]||require('node:url').pathToFileURL('index.html').href;
       }
       await profile(4);await tap('play');
       await shot('replay');await tap('continue');
-      await p.evaluate(()=>Object.assign(current,{score:9010,emptyHits:6,closingHits:3}));
+      await p.evaluate(()=>Object.assign(current,{score:6000,bombHits:6,closingHits:3}));
       await p.waitForFunction(()=>document.querySelector('#errors').textContent.includes('6'));
       await shot('cap');await finish({});
       assert.deepEqual(await p.evaluate(()=>[current.rating,current.boostPaid,current.ratingErrors]),[3,false,6]);
       assert.ok(await id('resultBoost').isHidden());await shot('kept');
-      await start('retry');await finish({score:2150,emptyHits:5,closingHits:3});
+      await start('retry');await finish({score:7200,bombHits:5,closingHits:3});
       assert.deepEqual(await p.evaluate(()=>[current.rating,current.boostPaid,current.ratingErrors]),[3,false,5]);
       assert.match(await read('resultBoost'),/3 → 5 ★/);await tap('resultBoost');await shot('boost');await tap('useNow');
       await id('resultCard:not([inert])').waitFor();
       assert.deepEqual(await p.evaluate(()=>[current.rating,current.boostPaid,current.ratingErrors]),[5,true,0]);
       assert.ok(await id('resultBoost').isHidden());
-      await start('retry');assert.equal(await p.evaluate(()=>current.boost),'');await finish({score:500});
+      await start('retry');assert.equal(await p.evaluate(()=>current.boost),'');await finish({score:await p.evaluate(()=>current.config.goals[0])});
       assert.ok(await id('resultBoost').isHidden());
       await start('next');assert.equal(await p.evaluate(()=>current.boost),'');
       await tap('pause');await tap('leave');
@@ -180,7 +187,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL('index.html').href;
       await tap('leave');await tap('confirmAbandon');
       await profile(0,'3.3');await start();
       await p.evaluate(()=>{const g=current;g.balls=[g.ball('ice',200,300)];g.input(200,300)});
-      await p.waitForFunction(()=>document.getElementById('slow').textContent.includes('3'+(document.documentElement.lang==='ru'?',':'.')+'5'));
+      await p.waitForFunction(()=>document.getElementById('questText').textContent.includes('3'+(document.documentElement.lang==='ru'?',':'.')+'5'));
       await shot('slow');await tap('pause');await tap('leave');await tap('confirmAbandon');
       await tap('winter');await p.locator('[data-stage="5"]').tap();await start('seasonPlay');
       await p.evaluate(()=>{

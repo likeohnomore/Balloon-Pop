@@ -1371,3 +1371,93 @@ body:not(.retro) .ratingChecks .short b{color:#ffb6a6}
 }
 #brief h2{line-height:1.15}
 #briefHow{text-wrap:pretty}
+
+/* Campaign progress and overtime */
+#goalLadder{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.3em;margin:0 auto .8em;
+  font-variant-numeric:tabular-nums;font-size:clamp(12px,.94rem,16px)}
+#goalLadder span{background:var(--track);border-radius:var(--button);padding:.35em .1em;line-height:1.28}
+#goalLadder b{display:block;color:var(--deep);font-size:.92em}
+#goalLadder span:last-of-type{box-shadow:inset 0 0 0 2px var(--deep)}
+#goalLadder small{grid-column:1/-1;color:var(--sub);font-size:.88em;margin-top:.18em}
+#quest.counting{color:#06523e;background:#c4f7ed}
+.retro #quest.counting{color:#ffeac9;background:#502b15}
+#quest:not(.bonus) #questBar{width:24%;height:.65em;border:0;border-radius:20px;overflow:hidden;background:var(--track)}
+#questBar::-webkit-progress-bar{background:var(--track)}
+#questBar::-webkit-progress-value{background:var(--deep)}
+#quest.counting #questBar::-webkit-progress-value{background:#087662}
+.retro #quest.counting #questBar::-webkit-progress-value{background:#ffeac9}
+#timeStock{display:flex;align-items:center;justify-content:center;gap:.45em;font-size:clamp(18px,1.3rem,24px);color:var(--deep)}
+#timeStock svg{width:1.35em;height:1.35em}
+#boostStore .boostActions,#storeStock,#packItems{gap:.35rem}
+#boostStore .boostActions button{font-size:clamp(12px,.84rem,15px);padding:.42em .15em;gap:.25em}
+#boostStore .boostActions i{display:none}
+#storeStock span,#packItems span{font-size:clamp(12px,.9rem,15px);line-height:1.15;align-content:center}
+#storeStock small{font-size:.85em}
+#stats #mission{font-size:clamp(12px,1.04em,18px)}
+@media(max-width:385px){
+  #stats #mission{font-size:clamp(11px,3.55vw,13.5px)}
+  #quest:not(.bonus) #questBar{width:18%}
+  #storeStock span,#packItems span{font-size:12px}
+  #brief #goalLadder{font-size:12px}
+}
+@media(max-height:460px){
+ #brief{width:min(580px,94vw);padding:10px 14px}
+ #brief h2{font-size:clamp(16px,5vh,20px)}
+ #brief #briefHow{font-size:13px;margin:.3em auto .5em;max-width:510px}
+ #brief #example{height:clamp(68px,26vh,106px)}
+ #brief #goalLadder{width:min(350px,94%);font-size:12px;margin:0 auto .5em}
+ #brief #goalLadder span{display:flex;align-items:center;gap:.3em;justify-content:center;padding:.3em .05em}
+ #brief #goalLadder small{margin-top:0;font-size:11px}
+ #brief #continue{height:36px;margin-top:.45em}
+ #boostPicker #storeStock span,#boostPicker #packItems span{font-size:12px;padding:.3em .15em}
+}
+@media(max-height:350px){
+ #brief{padding:7px 12px}
+ #brief #briefHow{font-size:12px}
+ #brief #goalLadder{margin:0 auto .32em}
+ #boostStore .boostActions button{min-height:32px}
+}
+
+@media (min-height:461px) and (max-height:625px){
+ #brief{width:min(490px,94vw);padding:12px 16px}
+ #brief h2{font-size:20px}
+ #brief #briefHow{font-size:14px}
+ #brief #example{height:min(25dvh,124px);width:auto;max-width:100%;margin:auto}
+ #brief #goalLadder{font-size:13px}
+}
+@media (max-width:480px){
+ .retro #arena.onMission #stats{display:grid;grid-template-columns:1fr 2fr;justify-items:center;
+  gap:0;align-content:center;line-height:1.04;padding:2px 3px 4px;min-height:44px}
+ .retro #arena.onMission #mission{grid-column:1/-1;grid-row:1;font-size:13px}
+ .retro #arena.onMission #earned{font-size:12px}
+ #arena.onMission #mission{font-size:clamp(11px,3.55vw,14px)}
+}
+@media(max-height:350px){
+ #boostPicker #refill{margin:.16em auto}
+ #boostPicker #videoLabel{margin-top:.22em}
+ #boostPicker #boostReceipt{margin:.18em 0}
+ #boostPicker #boostStore .boostChoice{margin-top:.15em}
+}
+
+/* The salute has a reserved slot between lives and time. Its intrinsic
+   canvas size cannot change the playfield or steal a tap. */
+#brief #goalLadder strong{display:block;color:var(--ink);font-weight:800;margin-bottom:.16em}
+@media(min-height:461px){
+ #brief #goalLadder small{font-size:clamp(12px,.86rem,14px)}
+}
+#brief #goalLadder small{line-height:1.28}
+#arena.onMission #activity{flex:1;min-width:0;justify-content:center;align-self:stretch;position:relative;margin:0 .45em}
+#arena.onMission #points:empty,#arena.onMission #gust:empty,#arena.onMission #combo:empty{display:none}
+#arena.onMission #activity #gust:not(:empty){position:absolute;right:0}
+#streakFx{position:absolute;width:100%;height:2.08em;top:50%;left:0;transform:translateY(-50%);
+  pointer-events:none;contain:strict}
+#streakFx:not([hidden])~#combo{visibility:hidden}
+#activity:has(#gust:not(:empty)) #streakFx{width:calc(100% - 3.1em)}
+#resultCard .ratingChecks:first-child{margin-top:0}
+#resultCard .targets:has(.ratingChecks){padding-block:.56rem}
+#resultCard .targets .ratingChecks{border:none}
+@media(max-height:380px){
+ #brief #example{height:clamp(54px,22vh,80px)}
+ #brief #goalLadder{width:min(420px,99%)}
+ #brief #goalLadder strong{margin:0}
+}

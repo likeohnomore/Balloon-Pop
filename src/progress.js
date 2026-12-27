@@ -6,12 +6,12 @@ BalloonPop.Progress = (() => {
     Math.max(0,...lists.map(a=>Number.isInteger(a?.[i])&&a[i]<=goal?a[i]:0)));
   // Monotonic totals keep an older tab/cloud copy from refunding spent boosts.
   const refill=5;
-  const boostKinds=['heart','errors'];
+  const boostKinds=['heart','errors','time'];
   const demoKey='.demoBoosts08';
   function wallet(...sources){
     const max=k=>Math.max(0,...sources.map(s=>Number.isSafeInteger(s?.[k])&&s[k]>=0?s[k]:0));
     const rounds=max('rounds'),issued=1+Math.floor(rounds/refill);
-    return {rounds,heart:Math.min(issued,max('heart')),errors:Math.min(issued,max('errors'))};
+    return {rounds,heart:Math.min(issued,max('heart')),errors:Math.min(issued,max('errors')),time:Math.min(issued,max('time'))};
   }
   function clean(raw) {
     // В старом формате каждое поле-массив содержало 25 рекордов.
@@ -69,12 +69,13 @@ BalloonPop.Progress = (() => {
       this.p = platform;
       this.notify = notify;
       const owner=platform.sdk.local?'local':platform.user||'offline';
-      const prefix=platform.preview?'balloon-pop.preview.':'balloon-pop.';
+      // The balance lab never writes to the released game's saves.
+      const prefix=platform.preview?'balloon-pop.fair.preview.':'balloon-pop.fair.';
       // Older versions calculate stars from the score and discard explicit ratings.
       this.key=prefix+'v1203.'+owner;
       this.previousKey=prefix+'v601.'+owner;
       this.data = clean();
-      this.demo={heart:0,errors:0};
+      this.demo={heart:0,errors:0,time:0};
       this.lastWrite = 0;
       this.dirty = this.busy = this.haveCloud = false;
     }
@@ -185,7 +186,7 @@ BalloonPop.Progress = (() => {
     }
     collect(g){
       const values={streak:g.counters.chain,burst:g.bestBurst,gold:g.counters.gold,
-        precise:!g.wave&&g.earned&&!g.bombHits&&!g.emptyHits?1:0,lightning:g.bestBolt,
+        precise:!g.wave&&g.earned&&!g.bombHits&&!g.emptyHits&&!g.wrongHits?1:0,lightning:g.bestBolt,
         clean:!g.wave&&g.earned&&!g.bombHits?1:0,wave:g.wave};
       let changed=false;
       for(const k of featKeys)if(values[k]>this.data.feats[k]){
@@ -263,6 +264,14 @@ BalloonPop.Progress = (() => {
       this.data.trials[g.level].stars=expected;
       this.store(this.data.boosts,'.boosts06');
       this.save(true);
+      return true;
+    }
+    extendRound(g){
+      if(!g?.timeOffer||this.count(g.level)>=g.timeOffer.stars||!this.spendBoost('time'))return false;
+      g.extend();
+      this.store(this.data.boosts,'.boosts06');
+      this.store(g.snapshot(),'.round');
+      this.save(false);
       return true;
     }
     revive(g){

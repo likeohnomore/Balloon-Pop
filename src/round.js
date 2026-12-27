@@ -18,12 +18,15 @@ BalloonPop.Round = (() => {
   const counters=['pops','gold','ice','chain','bonus','frozen','neon','gust','slowPop'];
   class Round {
     static thresholds=stages;
+    // The salute tracks deliberate hits, independent of cascades and score multipliers.
+    static salutes=Object.freeze([20,35,50,75,100,150]);
     constructor(level,sound,random=Math.random) {
       Object.assign(this,{level,sound,random,w:400,h:H,scale:1,
         missionRules:true,ratingRules:true,lostTargets:0,closingHits:0,
         boost:'',rescued:false,boostPaid:false,lastLoss:'',initialStars:0,
+        overtime:0,keptStars:0,
         challenge:null,score:0,combo:0,lives:3,time:levels[level].duration,slow:0,shake:0,
-        emptyHits:0,bestBolt:0,bombHits:0,bestBurst:0,festival:0,stageAt:-20,wave:0,misses:0,recordTarget:0,recordAt:-20,lifeAt:-20,
+        emptyHits:0,wrongHits:0,hitRun:0,saluteAt:-20,bestBolt:0,bombHits:0,bestBurst:0,festival:0,stageAt:-20,wave:0,misses:0,recordTarget:0,recordAt:-20,lifeAt:-20,
         speeds:[],groups:0,nextGroup:3.6,windOffset:0,spawned:0,spawnIn:0,nextPulse:PULSE_TIMES[0]+random()*1.5,
         bag:[], balls:[],bursts:[],particles:[],labels:[],waves:[],
         counters:Object.fromEntries(counters.map(k=>[k,0]))});
@@ -49,6 +52,13 @@ BalloonPop.Round = (() => {
     get campaign(){return !this.wave&&!this.daily&&!this.zen;}
     get precision(){return this.missionRules&&this.config.task==='gold';}
     get manual(){return this.missionRules&&this.config.task==='chain';}
+    get scoreTask(){
+      if(!this.campaign)return true;
+      return this.challenge?this.challenge.kind==='points':['score','survive'].includes(this.config.task);
+    }
+    get actionCount(){
+      return this.challenge?this.challenge.now:this.manual?this.combo:this.value;
+    }
     front(b){return Round.foreground(b.type)||(this.precision&&b.type==='gold');}
     // Both drawing and picking use these layers. Star-only rounds already
     // put gold above everything else. Do not promote their decoys over skulls.
@@ -57,7 +67,7 @@ BalloonPop.Round = (() => {
       return b.type==='bomb'&&this.campaign&&this.ratingRules&&!this.precision?0:1;
     }
     breakStreak(){
-      this.combo=0;
+      this.combo=0;this.hitRun=0;this.saluteAt=-20;
       if(this.challenge?.kind==='clean')this.challenge.now=0;
     }
     // Eligibility is frozen at launch. A high score mid-round cannot unlock ◆.
@@ -91,8 +101,36 @@ BalloonPop.Round = (() => {
     get clock(){return (this.wave?this.wave-1:0)*Flow.duration+this.elapsed;}
     get newBest(){return this.wave>0&&this.recordTarget>0&&this.score>this.recordTarget;}
     get scene(){return this.wave?this.config.world*5+this.config.slot:this.level;}
-    get elapsed(){return this.config.duration-this.time;}
-    get ended(){return this.time<=0||this.lives<=0;}
+    get elapsed(){return this.config.duration+this.overtime-this.time;}
+    get normalGoal(){return this.campaign&&this.missionRules&&this.ratingRules&&!this.challenge&&!this.practice;}
+    get target(){return this.config.goals?.[4];}
+    // End only after a complete tap, including all pops in its cascade.
+    // World finals and diamonds explicitly include survival.
+    get goalMet(){return this.normalGoal&&this.lives>0&&this.config.task!=='survive'&&this.value>=this.target;}
+    get ended(){return this.time<=0||this.lives<=0||this.goalMet;}
+    get timeOffer(){
+      if(this.time!==0||this.lives<=0||!this.normalGoal||this.settled||this.boostPaid||
+         this.overtime||this.rescued||this.config.task==='survive')return null;
+      const best=Math.max(this.initialStars,this.rating);
+      // A guaranteed improvement takes priority over an uncertain overtime.
+      if(best>=this.starLimit||this.ratingFor(this.discountedErrors)>best)return null;
+      const task=this.config.task,goal=this.config.goals[best];
+      const need=goal-(this.manual?this.combo:this.value);
+      // Typical five-second gaps, estimated separately for each task.
+      // An active fast streak or a near-perfect run can close a larger gap.
+      const reach={score:this.combo>=5?550:250,pops:this.value>=75?8:4,gold:2,
+        chain:this.combo>=60?8:4,gust:3,ice:1,bonus:3,slowPop:this.value>=75?7:4,frozen:1,neon:2};
+      if(need<=0||need>reach[task])return null;
+      return {need,stars:best+1,goal};
+    }
+    get waiting(){return this.canRevive||!!this.timeOffer;}
+    extend(){
+      if(!this.timeOffer)return false;
+      this.keptStars=this.rating;
+      this.boost='time';this.boostPaid=true;
+      this.overtime=5;this.time=5;
+      return true;
+    }
     get canRevive(){
       return this.campaign&&this.missionRules&&this.ratingRules&&!this.challenge&&
         this.lives===0&&this.time>0&&this.bombHits>0&&!this.rescued&&!this.boostPaid&&!this.settled;
@@ -114,22 +152,20 @@ BalloonPop.Round = (() => {
     }
     get earned(){return this.wave?0:stars(this.level,this.value);}
     // Numeric thresholds feed the next-goal display. Only rating is banked.
-    // Keep the raw escape count in saves. A partial pair still costs one
-    // error, so a single escape always rules out a perfect round.
-    get pairedLosses(){return this.campaign&&this.ratingRules&&this.config.required.includes('normal');}
-    get lossErrors(){return this.pairedLosses?Math.ceil(this.lostTargets/2):this.lostTargets;}
-    get mistakes(){return this.emptyHits+this.bombHits+this.lossErrors;}
+    // Only forbidden hits count for campaign stars. Empty taps can break
+    // a streak, and escaped targets consume time, without a second penalty.
+    get mistakes(){return this.bombHits+(this.precision?this.wrongHits:0);}
     get closingNeed(){return this.precision?1:3;}
-    // The allowance is applied after pairing, never to the event counters.
+    // The allowance is applied to the rating, never to the event counters.
     get allowance(){return this.boost==='errors'&&this.boostPaid;}
     get discountedErrors(){return Math.max(0,this.mistakes-5);}
     get ratingErrors(){return this.allowance?this.discountedErrors:this.mistakes;}
     limitFor(errors){return this.rescued||errors>3?3:errors?4:5;}
     get starLimit(){return this.limitFor(this.ratingErrors);}
-    get finishOK(){return this.time===0&&this.lives>0&&this.closingHits>=this.closingNeed;}
+    get finishOK(){return this.lives>0&&(this.time===0||this.goalMet);}
     ratingFor(errors){
       if(!this.campaign||!this.ratingRules)return this.earned;
-      return Math.min(this.earned,this.finishOK?this.limitFor(errors):3);
+      return Math.max(this.keptStars,Math.min(this.earned,this.lives>0?this.limitFor(errors):3));
     }
     get rating(){return this.ratingFor(this.ratingErrors);}
     get wind(){
@@ -180,6 +216,12 @@ BalloonPop.Round = (() => {
       if(night)put('neon',task==='neon'?4:2);
       while(bag.length<12)bag.push('normal');
       this.bag=Flow.shuffle(bag,this.random);
+      // Spread the same three snowflakes across the bag. Avoid long empty
+      // stretches while keeping the other balloons and their order intact.
+      if(task==='slowPop'&&this.normalGoal){
+        this.bag=this.bag.filter(type=>type!=='ice');
+        for(const slot of [2,6,10])this.bag.splice(slot,0,'ice');
+      }
     }
     ball(type,base,y){
       const color={bomb:'#303754',gold:'#ffbd15',ice:'#65eaff',neon:'#ff4cc2',frozen:'#5395fb'}[type]||
@@ -199,6 +241,7 @@ BalloonPop.Round = (() => {
         case 'glacier':return ['frozen','normal','frozen','ice'][n%4];
         case 'festival':return ['normal','neon','normal','gold','normal'][n%5];
       }
+      if(n===0&&this.normalGoal&&this.config.task==='slowPop')return 'ice';
       if(n<2)return this.precision&&n===0?'gold':'normal';
       if(!this.bag.length)this.refill();
       return this.bag.pop();
@@ -284,16 +327,18 @@ BalloonPop.Round = (() => {
           hit=i;nearest=d;
         }
       }
-      if(hit>=0)return this.pop(hit);
-      else if(!this.bursts.some(p=>p.age<0&&Math.hypot(x-p.b.x,y-p.b.y)<=p.b.r)){
+      // A generous hit box may help with a star, never turn empty space
+      // beside a decoy into a forbidden hit. Direct contacts have a layer.
+      if(hit>=0&&(layer>=0||!this.precision||this.balls[hit].type==='gold'))return this.pop(hit);
+      if(!this.bursts.some(p=>p.age<0&&Math.hypot(x-p.b.x,y-p.b.y)<=p.b.r)){
         this.emptyHits++;this.breakStreak();
       }
     }
     pop(index){
       const first=this.balls[index];
       if(this.precision&&first.type!=='gold'&&first.type!=='bomb'){
-        this.emptyHits++;this.breakStreak();
-        if(!this.labels.some(l=>l.miss))this.labels.push({x:first.x,y:clamp(first.y,65,H-32),delay:0,life:.55,text:'★ ?',bad:true,miss:true});
+        this.wrongHits++;this.breakStreak();
+        if(!this.labels.some(l=>l.miss))this.labels.push({x:first.x,y:clamp(first.y,65,H-32),delay:0,life:.55,text:'★ ✕',bad:true,miss:true});
         return;
       }
       if(first.shell){
@@ -378,11 +423,14 @@ BalloonPop.Round = (() => {
         for(const target of near){seen.add(target);queue.push(target);}
       }
       this.balls=this.balls.filter(b=>!seen.has(b));
-      const before=this.score;
+      const before=this.score,progress=this.actionCount;
       const interval=Math.min(.045,.42/queue.length);
       const beforeStage=this.stage;
       queue.forEach((b,i)=>this.award(b,times.get(b)??i*interval,queue.length===1,times.has(b),i===0));
-      if(first.type!=='bomb')this.progressExtra(this.score-before,queue.length);
+      if(first.type!=='bomb'){
+        this.progressExtra(this.score-before,queue.length);
+        if(this.campaign&&Round.salutes.includes(++this.hitRun))this.saluteAt=this.clock;
+      }
       // A cascade can cross more than one threshold. Celebrate only the highest.
       if(this.stage>beforeStage){
         this.stageAt=this.clock+lastStrike;
@@ -392,10 +440,11 @@ BalloonPop.Round = (() => {
         this.recordAt=this.clock;
         this.sound('record',0,.12);
       }
-      if(queue.length>1){
-        this.bestBurst=Math.max(this.bestBurst,queue.length);
-        this.labels.push({x:first.x,y:clamp(first.y,90,H-38),text:'+'+(this.score-before),
-          count:queue.length,life:.85,delay:lastStrike?lastStrike+.08:.04});
+      if(queue.length>1)this.bestBurst=Math.max(this.bestBurst,queue.length);
+      const delta=this.scoreTask?this.score-before:this.actionCount-progress;
+      if(delta>0&&(queue.length>1||(!this.scoreTask&&first.type!=='heart'))){
+        this.labels.push({x:first.x,y:clamp(first.y,90,H-38),text:'+'+delta,
+          count:this.scoreTask?queue.length:0,life:queue.length>1?.85:.66,delay:lastStrike?lastStrike+.08:.08});
       }
       // Only direct, successful taps can complete the visual tutorial.
       return first;
@@ -411,7 +460,7 @@ BalloonPop.Round = (() => {
       const bad=b.type==='bomb';
       let label,gained=false;
       if(bad){
-        this.lastLoss='bomb';this.bombHits++;this.lives--;this.lifeAt=this.clock;this.breakStreak();this.shake=.21;label='−1';
+        this.lastLoss='bomb';this.bombHits++;this.lives--;this.lifeAt=this.clock;this.breakStreak();this.shake=.21;label='−1 ♥';
       }else{
         if(!this.manual||direct){
           this.combo++;
@@ -434,7 +483,7 @@ BalloonPop.Round = (() => {
       const scene=!single?2:this.clock-this.lastPopTime<.42?1:0;
       this.lastPopTime=bad?undefined:this.clock;
       this.sound(b.type,this.combo,delay,scene);
-      if(single)this.labels.push({x:b.x, y:clamp(b.y,65,H-32), delay:delay+.085, life:.66, text:label, bad});
+      if(single&&(bad||gained||this.scoreTask))this.labels.push({x:b.x, y:clamp(b.y,65,H-32), delay:delay+.085, life:.66, text:label, bad});
       this.spray(b,waiting?delay:0,bad,gained);
     }
     spray(b,delay,bad,gained=false){
@@ -454,7 +503,7 @@ BalloonPop.Round = (() => {
 
     emit(dt){
       this.spawnIn-=dt*(this.finale?1.45:1);
-      if(!this.precision&&this.elapsed>=this.nextPulse)this.spawnPulse();
+      if(!this.precision&&!this.overtime&&this.elapsed>=this.nextPulse)this.spawnPulse();
       if(this.elapsed>=this.nextGroup && this.time>2.7 && this.special!=='storm'){
         Flow.group(this);
         this.nextGroup+=this.wave?Math.max(4.4,8.5-this.wave*.23):8.5;
@@ -466,6 +515,7 @@ BalloonPop.Round = (() => {
       if(this.ended)return;
       const previous=this.elapsed;
       if(!this.zen)this.time=Math.max(0,this.time-dt);
+      if(this.normalGoal&&this.time<1e-8)this.time=0;
       if(!this.precision&&!this.zen&&!this.daily&&!this.winter)for(const [at,type] of [[11,'bolt'],[25,'heart']]){
         if(previous>=at||this.elapsed<at||(type==='heart'&&this.wave&&this.wave%3!==1))continue;
         const b=this.ball(type,this.w*(type==='bolt' ? .43:.57),H+32);
@@ -498,7 +548,6 @@ BalloonPop.Round = (() => {
           this.balls.splice(i,1);
           if(this.campaign&&this.ratingRules&&this.config.required.includes(b.type)){
             this.lostTargets++;
-            this.labels.push({x:b.x,y:0,text:'×',edge:true,bad:true,life:.65,delay:0});
           }
           if(b.type!=='bomb'&&!this.manual&&(!this.precision||b.type==='gold'))this.combo=0;
           if(this.wave&&b.type==='normal'&&++this.misses===5){
@@ -529,6 +578,7 @@ BalloonPop.Round = (() => {
     snapshot(){
       const {sound,random,bursts,particles,labels,waves,_waveConfig,...state}=this;
       if(this.canRevive)state.pendingHeart=true;
+      if(this.timeOffer)state.pendingTime=true;
       return state;
     }
     static restore(s,canOpen,sound,hasFive=()=>false){
@@ -537,21 +587,24 @@ BalloonPop.Round = (() => {
          (s.wave?s.level!==0:!canOpen(s.level))||!Number.isInteger(s.misses)||s.misses<0||s.misses>=5||
          !Array.isArray(s.speeds)||s.speeds.length>20||s.speeds.some(k=>![0,1,2,3].includes(k))||
          s.h!==H||s.w<220||s.w>2400||s.scale<1||s.scale>2.4||
-         s.time<=0||s.time>(s.wave?Flow.duration:levels[s.level].duration)||![0,1,2,3,4,5].includes(s.lives)||s.score<0||!Number.isSafeInteger(s.score)||(!s.wave&&s.score>50000)||
+         s.time<0||(s.time===0&&s.pendingTime!==true)||s.time>(s.wave?Flow.duration:levels[s.level].duration)||![0,1,2,3,4,5].includes(s.lives)||s.score<0||!Number.isSafeInteger(s.score)||(!s.wave&&s.score>50000)||
          !Array.isArray(s.balls)||s.balls.length>100||
          !Array.isArray(s.bag)||s.bag.length>12||!s.bag.every(v=>Object.prototype.hasOwnProperty.call(points,v))||
          !counters.every(k=>Number.isSafeInteger(s.counters?.[k])&&s.counters[k]>=0&&(s.wave||s.counters[k]<500)))return null;
       const game=s.wave?Round.endless(sound,s.recordTarget,Math.random,s.wave):new Round(s.level,sound);
       // In-flight pre-12.01 gold/chain rounds finish under their original rules.
       const legacy=s.ratingRules===undefined;
-      s={boost:'',rescued:false,boostPaid:false,lastLoss:'',initialStars:0,...s,missionRules:s.missionRules??!['gold','chain'].includes(game.config.task),challenge:s.challenge??null,
+      s={wrongHits:0,hitRun:0,saluteAt:-20,overtime:0,keptStars:0,boost:'',rescued:false,boostPaid:false,lastLoss:'',initialStars:0,...s,missionRules:s.missionRules??!['gold','chain'].includes(game.config.task),challenge:s.challenge??null,
         ratingRules:legacy?false:s.ratingRules,lostTargets:legacy?0:s.lostTargets,closingHits:legacy?0:s.closingHits};
       if(!Number.isInteger(s.initialStars)||s.initialStars<0||s.initialStars>5||
          typeof s.missionRules!=='boolean'||typeof s.ratingRules!=='boolean'||
-         ![s.emptyHits,s.bombHits,s.lostTargets,s.closingHits].every(n=>Number.isSafeInteger(n)&&n>=0))return null;
-      if(!['','bomb','rescue','escape'].includes(s.lastLoss)||!['','heart','errors'].includes(s.boost)||typeof s.rescued!=='boolean'||typeof s.boostPaid!=='boolean'||
+         ![s.emptyHits,s.wrongHits,s.hitRun,s.bombHits,s.lostTargets,s.closingHits].every(n=>Number.isSafeInteger(n)&&n>=0))return null;
+      if(!['','bomb','rescue','escape'].includes(s.lastLoss)||!['','heart','errors','time'].includes(s.boost)||typeof s.rescued!=='boolean'||typeof s.boostPaid!=='boolean'||
          (s.boost&&(s.wave||s.challenge||!s.ratingRules||!s.missionRules||s.daily||s.zen||s.winter))||
-         (s.rescued&&(s.boost!=='heart'||!s.bombHits))||s.boostPaid!==s.rescued)return null;
+         (s.rescued&&(s.boost!=='heart'||!s.bombHits))||s.boostPaid!==(s.rescued||s.boost==='time'))return null;
+      if(![0,5].includes(s.overtime)||!Number.isInteger(s.keptStars)||s.keptStars<0||
+        s.keptStars>4||(s.overtime===5)!==(s.boost==='time')||
+        (s.overtime?(s.time>5||s.time===0||levels[s.level].task==='survive'):s.keptStars!==0))return null;
       if(s.challenge!==null){
         const {kind,goal,now,best}=s.challenge;
         if(s.ratingRules&&!hasFive(s.level))return null;
@@ -564,6 +617,8 @@ BalloonPop.Round = (() => {
         game[key]=s[key];
       }
       if(game.challenge&&!game.ratingRules&&game.earned!==5)return null;
+      if(game.keptStars>game.earned||game.goalMet||(game.time===0&&!game.timeOffer)||
+        (s.pendingTime===true&&game.time!==0))return null;
       // Only a pending choice may survive a reload with zero lives.
       if(!game.lives&&(s.pendingHeart!==true||!game.canRevive||game.lastLoss!=='bomb'||
          game.boost==='heart'||s.daily||s.zen||s.winter||s.settled))return null;

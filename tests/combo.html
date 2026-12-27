@@ -17,8 +17,8 @@ section canvas{position:absolute;inset:0;width:100%;height:100%}
 body.retro canvas{image-rendering:pixelated}
 @media(max-width:440px){header small{font-size:11px}button{font-size:14px}main{padding:9px}}
 </style>
-<main><header><small>BALLOON POP · 11.02</small><button id="theme">Modern</button><button id="audio">Звук выкл.</button></header>
-<nav aria-label="Длина серии"></nav>
+<main><header><small>ЭФФЕКТЫ ВНЕ КАМПАНИИ</small><button id="theme">Modern</button><button id="audio">Звук выкл.</button></header>
+<a style="color:#ffdc81;display:block;margin:10px 0" href="BalloonPop_Rev_12_05_11_Preview_Streaks.html">Новые серии в кампании ›</a><nav aria-label="Длина серии"></nav>
 <button id="storm" style="width:100%;margin-top:8px">Молния · 30 шаров</button>
 <div id="line"><b id="name"></b><span id="combo"></span></div>
 <section><canvas id="land"></canvas><canvas id="clouds"></canvas><canvas id="demoField"></canvas></section>
@@ -34,7 +34,7 @@ let g,goal=50,retro=false,enabled=false,last=performance.now(),focus;
 function reset(n){
   sound.stopVoices();goal=n;
   let seed=5;
-  g=new Round(20,(...args)=>sound.play(args[0],args[1],retro,args[2],args[3]),()=>((seed=seed*16807%2147483647)/2147483647));
+  g=new (class extends Round{get campaign(){return false}})(20,(...args)=>sound.play(args[0],args[1],retro,args[2],args[3]),()=>((seed=seed*16807%2147483647)/2147483647));
   g.combo=n?n-1:0;g.stageAt=-20;g.spawnIn=1.2;g.nextPulse=90;g.nextGroup=90;
   field.size(g);sky.layout(20,retro,false);music.reset();
   if(!n){

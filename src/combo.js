@@ -4,7 +4,7 @@ BalloonPop.Combo=(()=>{
   const colors=['#ffdc59','#ff7996','#9bfff2','#fff6cb','#b799ff'];
   function badge(el,g,t){
     const stage=g.stage,n=g.combo;
-    const text=g.challenge?.kind==='clean'||g.chapter===5?
+    const text=g.campaign?(n>1?'×'+Math.min(n,5):''):g.challenge?.kind==='clean'||g.chapter===5?
       (n>1?'×'+Math.min(n,5):''):g.fever?(stage===7?'★ ':'')+'×5 · '+n:
       n>1?(g.config.task==='chain'?t.combo+' '+n:'×'+n):'';
     if(el.textContent!==text)el.textContent=text;
@@ -25,7 +25,7 @@ BalloonPop.Combo=(()=>{
   }
   function backdrop(c,g,retro){
     const stage=g.stage;
-    if(stage<4||g.zen)return;
+    if(stage<4||g.zen||g.campaign)return;
     const age=g.clock-g.stageAt;
     const w=g.w,h=g.h;
     const edge=Math.min(w*.075,54*g.scale);

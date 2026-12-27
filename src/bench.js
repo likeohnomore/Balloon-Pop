@@ -4,7 +4,7 @@ BalloonPop.Bench=(()=>{
     let seed=1202;
     g.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
     Object.assign(g,{balls:[],bursts:[],waves:[],labels:[],particles:[],
-      spawnIn:60,nextGroup:60,nextPulse:60,festival:0,combo:0,slow:0,
+      practice:true,spawnIn:60,nextGroup:60,nextPulse:60,festival:0,combo:0,slow:0,
       score:0,stageAt:-20,time:g.config.duration,challenge:null,bestBurst:0});
     for(const k of Object.keys(g.counters))g.counters[k]=0;
     const cols=Math.ceil(Math.sqrt(n*g.w/g.h)),rows=Math.ceil(n/cols);

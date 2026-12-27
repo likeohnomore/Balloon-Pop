@@ -26,6 +26,7 @@
   <script defer src="src/winter-sky.js"></script>
   <script defer src="src/holiday.js"></script>
   <script defer src="src/combo.js"></script>
+  <script defer src="src/streak.js"></script>
   <script defer src="src/special.js"></script>
   <script defer src="src/backgrounds.js"></script>
   <script defer src="src/depth.js"></script>
@@ -227,7 +228,7 @@
       </div>
       <div id="status">
         <span id="hearts"></span>
-        <span id="activity"><b id="points"></b><span id="combo"></span><b id="gust"></b></span>
+        <span id="activity"><b id="points"></b><canvas id="streakFx" hidden aria-hidden="true"></canvas><span id="combo"></span><b id="gust"></b></span>
         <span id="time"><i data-icon="time"></i><b id="timer"></b></span>
       </div>
       <div id="meter"><div></div></div>
@@ -244,6 +245,7 @@
     <h3 id="briefInfo"></h3>
     <h2 id="briefGoal"></h2>
     <p id="briefHow"></p>
+    <div id="goalLadder" hidden></div>
     <canvas id="example" width="720" height="264" aria-hidden="true"></canvas>
     <button class="primary" id="continue" autofocus></button>
   </dialog>
@@ -264,6 +266,7 @@
       <h3 id="videoLabel"></h3>
       <div class="boostActions">
         <button class="secondary" id="watchHeart"><i data-icon="play"></i><span></span></button>
+        <button class="secondary" id="watchTime"><i data-icon="time"></i><span></span></button>
         <button class="secondary" id="watchErrors"><i data-icon="play"></i><span></span></button>
       </div>
       <button class="secondary" id="storeBack"></button>
@@ -273,6 +276,12 @@
       <p id="rescueLimit"></p>
       <button class="primary" id="useHeart"></button>
       <button class="secondary" id="skipHeart"></button>
+    </section>
+    <section id="boostTime" hidden>
+      <div id="timeStock"></div>
+      <p id="timeRule"></p>
+      <button class="primary" id="useTime"></button>
+      <button class="secondary" id="skipTime"></button>
     </section>
     <section id="boostPack" hidden>
       <div id="packItems"></div>

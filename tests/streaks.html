@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тихий снег · Серии и звёзды</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#fffbef;background:#1f1641 radial-gradient(ellipse at 50% 20%,#51336e 0%,#1f1641 75%) fixed;
+ font:600 16px/1.42 "Segoe UI",Arial,sans-serif;min-height:100dvh;color-scheme:dark}
+main{width:min(714px,94%);margin:auto;padding:clamp(16px,4vh,42px) 0}
+header,footer,.bar,nav,aside{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1,h2,p{margin:0}h1{font-size:clamp(26px,5vw,41px);letter-spacing:-.05em;line-height:1.15}
+h2{font-size:clamp(21px,4vw,27px);letter-spacing:-.025em}
+small{letter-spacing:.13em;color:#ffdc88;font-size:12px;text-transform:uppercase}
+p,footer{font-size:15px;color:#ded6f5}header{margin-bottom:20px}
+button,a{font:inherit;cursor:pointer;background:#463464;color:inherit;padding:.6em 1em;text-align:center;border-radius:16px;
+  border:1.5px solid #735990;touch-action:manipulation;text-decoration:none}
+button:hover,a:hover{border-color:#ffdc88}
+button:focus-visible,a:focus-visible{outline:3px solid #89fcea;outline-offset:3px}
+button[aria-pressed=true],a{color:#362151;background:linear-gradient(#fff0a9,#ffb338);border-color:#ffde72;box-shadow:0 3px #ae5428}
+#stage,article{overflow:hidden;border:1px solid #9471b1;background:#322450dd;box-shadow:0 8px 26px #140b3526;border-radius:24px}
+#stage{padding:0 20px 19px;margin-bottom:20px}
+#sky{position:relative;display:grid;place-items:center;isolation:isolate;margin:0 -20px 14px;height:135px;
+ background:radial-gradient(ellipse at 50% 0%,#ffffffdd,#fff0 72%),linear-gradient(180deg,#bce7ff,#e6faff);border-bottom:4px solid #36b6ae}
+#sky:before,#sky:after{content:'';position:absolute;inset:auto 0 0;height:40px;background:#a5c9e6;z-index:-1;
+ clip-path:polygon(0 15%,11% 61%,17% 10%,29% 56%,51% 93%,68% 68%,78% 29%,83% 56%,91% 0,100% 44%,100% 100%,0 100%)}
+#sky:after{height:30px;background:#f8feff;transform:scaleX(-1)}
+.side{position:absolute;height:55%;width:13%;bottom:16%;left:2%;transform:rotate(-12deg)}.side:last-child{left:auto;right:2%;transform:rotate(11deg)}
+#fx{width:80%;height:64px;display:block}
+nav{display:grid;gap:6px;grid-template-columns:repeat(6,1fr);margin:14px 0}
+nav button{padding:10px 0;font-weight:800;font-size:18px;border-radius:12px}
+.bar button,header button{font-size:14px;padding:.55em .9em;white-space:nowrap}
+article{padding:18px 20px}
+#levels{grid-template-columns:repeat(4,1fr)}
+#levels button{font-size:15px}
+aside{background:#251a43;border-radius:15px;padding:13px 15px}
+#total{font-weight:750;color:#8effe9;font-size:15px}
+#stars{color:#ffcb50;letter-spacing:.04em;font-size:26px;white-space:nowrap}
+#case{font-size:18px;font-weight:800}
+#explain{margin:12px 0;min-height:2.9em}
+#controls{display:flex;gap:8px;flex-wrap:wrap}
+#controls button{font-size:14px;padding:.55em .9em}
+#controls button[hidden]{display:none}
+footer{padding:18px 0;gap:8px}
+footer a{font-size:16px;flex-shrink:0}
+@media(max-width:590px){
+ main{width:94%;padding:16px 0}article,#stage{padding:14px 12px;border-radius:18px}#stage{padding-top:0;margin-bottom:12px}
+ #sky{margin:0 -12px 10px;height:95px}#fx{height:42px;width:89%}.side{width:8%;bottom:0;height:40%}
+ #levels{grid-template-columns:repeat(2,1fr)}#levels button{padding:7px 0}
+ .bar button,header button{padding:.48em .75em;font-size:13px}header{margin-bottom:12px}
+ aside{padding:11px 9px;gap:3px;flex-wrap:wrap}#stars{font-size:19px}#case,#total{font-size:14px}
+ p,footer{font-size:14px}small{font-size:10px}#controls button{padding:8px 10px;font-size:13px}
+ footer{flex-direction:column-reverse}footer a{width:100%}#explain{min-height:4.3em}h2{font-size:19px}}
+</style></head>
+<body><main>
+<header><div><small>Balloon Pop · Тихий снег</small><h1>Серии и звёзды</h1></div><button id="theme" aria-pressed="false">Ретро</button></header>
+<section id="stage">
+<div id="sky"><canvas class="side" aria-hidden="true"></canvas><canvas id="fx" aria-label="Награда за серию"></canvas><canvas class="side" aria-hidden="true"></canvas></div>
+<div class="bar"><h2>Попадания подряд</h2><button id="again">↻ Повторить</button></div>
+<nav id="tiers" aria-label="Длина серии"></nav>
+<p>Выбери число, чтобы увидеть эффект крупнее. В игре он длится 1,3 секунды между сердцами и таймером. Каскад от одного нажатия даёт один шаг.</p>
+</section>
+<article>
+<h2>Когда теряется пятая звезда?</h2>
+<nav id="levels" aria-label="Пример задания"><button data-i="12">3.3 · Снежинка</button><button data-i="13">3.4 · Серия</button><button data-i="14">3.5 · Финал</button><button data-i="2">1.3 · Только ★</button></nav>
+<aside aria-live="polite"><div><div id="case"></div><div id="total"></div></div><b id="stars"></b></aside>
+<p id="explain"></p>
+<div id="controls"><button id="blank">Два промаха</button><button id="skull">Череп</button><button id="decoy" hidden>Шар без ★</button></div>
+</article>
+<footer><span>Примеры не меняют прогресс в игре.</span><a id="open" href="">Играть</a></footer>
+</main>
+<script>/*DEMO*/</script>
+<script>
+const $=id=>document.getElementById(id);
+const {Round,Streak,Art}=BalloonPop;
+let retro=false,index=2,frame;
+function play(j){
+  index=j;cancelAnimationFrame(frame);
+  for(const [k,b] of [...$('tiers').children].entries())b.setAttribute('aria-pressed',j===k);
+  const el=$('fx'),{c,w,h}=Art.context(el),start=performance.now();
+  el.setAttribute('aria-label',Streak.styles[j][0]+' '+Round.salutes[j]);
+  const tick=now=>{
+    const t=(now-start)/1000;
+    Streak.paint(c,w,h,index,Math.min(t,.98),retro,Art.reduced);
+    if(!Art.reduced&&t<.98)frame=requestAnimationFrame(tick);
+  };
+  tick(start);
+}
+for(const [i,n] of Round.salutes.entries()){
+  const b=document.createElement('button');b.textContent=n;b.onclick=()=>play(i);
+  b.title=Streak.styles[i][0];$('tiers').append(b);
+}
+function refresh(){
+  document.querySelectorAll('.side').forEach((el,k)=>Art.sample(el,k?'gold':'normal',retro));
+  $('theme').setAttribute('aria-pressed',retro);play(index);
+}
+$('theme').onclick=()=>{retro=!retro;refresh()};
+$('again').onclick=()=>play(index);
+addEventListener('resize',refresh);refresh();
+let i=12,blank=true,skull=false,decoy=false;
+function render(){
+  const g=new Round(i,()=>{},()=>.4);if(!g.precision)g.lives=4;
+  const tap=type=>{g.balls=[g.ball(type,160,320)];g.input(160,320)};
+  for(const el of $('levels').children)el.setAttribute('aria-pressed',i===+el.dataset.i);
+  $('decoy').hidden=!g.precision;
+  for(const [name,state] of Object.entries({blank,skull,decoy}))$(name).setAttribute('aria-pressed',state);
+  if(blank){g.input(100,300);g.input(120,320)}
+  if(skull)tap('bomb');
+  if(decoy&&g.precision)tap('normal');
+  if(i===14){g.score=12800;g.time=0}
+  else if(i===12){g.counters.slowPop=88}
+  else for(let j=0;j<g.target;j++)tap(g.precision?'gold':'normal');
+  $('case').textContent=({12:'Замедление · 88 / 88',13:'Серия · 80 / 80',14:'12 800 очков · выжили',2:'Шары с ★ · 22 / 22'})[i];
+  $('total').textContent='Ошибки '+g.mistakes+'  ·  Жизни '+g.lives;
+  $('stars').textContent='★'.repeat(g.rating)+'☆'.repeat(5-g.rating);
+  $('explain').textContent=(blank?(i===13?'После двух промахов вы собрали новую серию из 80. ':'Два нажатия по пустому месту не стоят звезды. '):'Цель выполнена. ')+
+    (skull?'Череп отнял жизнь и дал одну ошибку. ':'')+
+    (decoy?'В «Только ★» попадание по обычному шару тоже считается ошибкой.':!skull?'Добавь череп и сравни результат.':'');
+  $('open').textContent='Играть в '+g.config.id+'  ›';
+  $('open').href='BalloonPop_Rev_12_05_11_Preview_Test.html?level='+g.config.id+'&lang=ru';
+}
+$('blank').onclick=()=>{blank=!blank;render()};
+$('skull').onclick=()=>{skull=!skull;render()};
+$('decoy').onclick=()=>{decoy=!decoy;render()};
+for(const el of $('levels').children)el.onclick=()=>{i=+el.dataset.i;decoy=false;render()};
+render();
+</script></body></html>
