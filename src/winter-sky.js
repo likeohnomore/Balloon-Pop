@@ -291,6 +291,17 @@ BalloonPop.WinterSky=(()=>{
     }
     frame(start);
   }
+  // Match the winter preview without consuming any gameplay randomness.
+  let seed=569;
+  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const flakes=Array.from({length:190},(_,i)=>{
+    const near=i<78?i>=58:i%4===0;
+    return {near,x:rnd(),y:rnd(),r:near?2.15+1.4*rnd():.72+rnd()*1.08,
+      speed:near?48+26*rnd():19+21*rnd(),phase:rnd()*Math.PI*2,
+      opacity:near?.52+rnd()*.32:.22+rnd()*.37};
+  });
+  // Scale both layers independently so a short viewport never loses the near snow.
+  const distantFlakes=flakes.filter(f=>!f.near),nearFlakes=flakes.filter(f=>f.near);
   function snow(c,{w,h,clock,menu,retro,color,winter}){
     if(winter.hero&&winter.tier===3&&!retro){
       const {x,bottom,size}=winter.hero,k=size/250;
@@ -300,15 +311,23 @@ BalloonPop.WinterSky=(()=>{
         sparkle(c,x+29*a*scale,y,scale*(6+4*Math.sin(clock*2.7+j+a*2)),'#fffadb');
       }
     }
-    const n=menu?87:52;
-    c.fillStyle=color(menu?'#edffffbc':'#edffff70',5);
+    if(retro)return;
+    const t=BalloonPop.Art.reduced?0:clock;
+    const n=Math.min(flakes.length,Math.max(58,Math.round((menu?87:78)*Math.sqrt(w*h/(390*742)))));
+    const distantCount=n-Math.ceil(n/4),drift=winter.drift||0;
+    c.save();
     for(let i=0;i<n;i++){
-      const x=w*frac(i*.382+Math.sin(clock*.58+i)*.016);
-      const y=h*frac(i*.7549+clock*(.019+.006*(i%4)));
-      const r=1+i%3*.47;
-      if(retro)c.fillRect(x,y,3,3);
-      else{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();}
+      const {near,x,y,r,speed,phase:p,opacity}=i<distantCount?distantFlakes[i]:nearFlakes[i-distantCount];
+      const cy=(y*(h+18)+t*speed)%(h+18)-9;
+      const px=x*w+7*t+Math.sin(.85*t+p)*(near?15:7)+Math.cos(.48*t+p)*4+drift*(near?1:.5);
+      const cx=((px%(w+10))+w+10)%(w+10)-5;
+      c.globalAlpha=opacity*(.93+.07*Math.sin(p+t));
+      if(near){
+        circle(c,cx,cy,r*1.67,'#dafcff28');circle(c,cx,cy,r*1.14,'#dcfaff63');
+        circle(c,cx,cy,r*.84,'#fbffff');circle(c,cx-.4,cy-.6,r*.47,'#ffffff');
+      }else circle(c,cx,cy,r,'#efffff');
     }
+    c.restore();
   }
   // Count only visible winter play time. Gaps survive pauses, resizes and retries.
   function flight(c,scene,dt){

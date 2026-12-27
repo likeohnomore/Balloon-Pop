@@ -39,14 +39,15 @@
   const samples=[1,5,10,15,20,25,30];
   let continuous=false,sampleIndex=0,lastWorld=-1;
   const initialWave=()=>platform.preview?samples[sampleIndex]:1;
-  const scene=()=>round?round.scene:extra==='winter'?15:extra==='zen'?calm.world*5:extra==='daily'?modes.challenge(dayNumber()).world*5:continuous?Flow.waveConfig(initialWave()).world*5:selected;
+  const scene=()=>winterFocus!=null?Winter.chapters[winterFocus].world*5:round?round.scene:extra==='zen'?calm.world*5:extra==='daily'?modes.challenge(dayNumber()).world*5:continuous?Flow.waveConfig(initialWave()).world*5:selected;
   const platform = new Platform(setBlock);
   const field = new Art.Field($('field'));
   const scenery=new Scenery($('sky'),$('weather'));
   const motion=new BalloonPop.MenuMotion($('fadeSky'),Art.reduced);
   const config=()=>levels[selected];
   const examples=BalloonPop.Briefing;
-  const objective=(i,saved=progress.count(i))=>examples.campaign(levels[i],saved,en());
+  const diamondMode=i=>progress.count(i)===5&&progress.load('.goal.'+i)!=='stars';
+  const objective=(i,saved=diamondMode(i)?5:0)=>examples.campaign(levels[i],saved,en());
   const worldName=w=>worlds[w][t.lang];
   let progress, t, round, selected = 0, page = 'loading', ready = false;
   let playing = false, last = 0, lastSavedSecond = 0, frame = 0, lastHud = '';
@@ -59,7 +60,12 @@
   let pendingSave=0,trial=null;
   const checkpoint = () => {
     clearTimeout(pendingSave);pendingSave=0;
-    if(!trial && !extra && round && (!round.ended||round.waiting) && (page==='game' || page==='pause')) {
+    if(trial||!round||!['game','pause'].includes(page))return;
+    if(round.winter){
+      if(round.ended&&!round.won)return;
+      progress.store({state:round.snapshot(),from:previousMode},'.winterRound');
+      lastSavedSecond=Math.ceil(round.time);
+    }else if(!extra&&(!round.ended||round.waiting)){
       progress.store(round.snapshot(), '.round');
       lastSavedSecond = Math.ceil(round.time);
     }
@@ -79,7 +85,7 @@
     const active = page==='game' && !blocked && !round.waiting;
     $('app').inert = ['account','ad','sdk'].some(key => locks.has(key));
     $('menu').classList.toggle('still',blocked);
-    if(!active)scenery.busy=false;
+    if(!active){scenery.busy=false;scenery.wind=0;}
     scenery.run(!blocked && (active||page==='menu'));
     $('arena').classList.toggle('live',active);
     const previewing=page==='menu'&&$('soundPanel').open&&!blocked&&!audio.silent;
@@ -136,7 +142,6 @@
     if(!menu&&$('decor').width>1)$('decor').width=1;
     document.body.classList.toggle('dark',levels[scene()].night);
     lastWorld=levels[scene()].world;
-    motion.beforeLayout($('sky'),menu&&!retro()?(snowy?'winter-':'')+lastWorld+'-'+progress.data.backdrop:null);
     scenery.drawClusters=null;
     if(menu){
       Art.logo($('brand'),retro());
@@ -162,14 +167,17 @@
     field.skin=progress.choice('material');
     field.effect=progress.choice('effect');
   }
-  function landscape(i,menu){
+  function landscape(i,menu,duration=360){
     let winter=null;
     if(winterScene()||polarZen()){
-      winter={tier:Math.min(3,winterTier()),variant:progress.data.backdrop,
+      winter={tier:Math.min(3,winterTier()),variant:winterStyle,
         panelTop:menu?document.querySelector('.choose').getBoundingClientRect().top:0,
         polar:polarZen(),onFly:()=>holidaySound.cue('sleigh')};
     }
-    scenery.layout(i,retro(),menu,shop.stage(progress,levels[i].world),progress.data.backdrop,winter);
+    const style=winter?winterStyle:progress.data.backdrop;
+    const key=retro()?null:[winter?'winter':'regular',levels[i].world,style,!!winter?.polar,menu&&!!winter].join('/');
+    scenery.layout(i,retro(),menu,shop.stage(progress,levels[i].world),style,winter,
+      ()=>motion.beforeLayout($('sky'),key,duration));
   }
   function preview(now){
     const sec=tab===0?(Art.reduced?0:now/1000):Art.reduced?1.18:(now/1000)%1.9;
@@ -194,10 +202,10 @@
       for(const prize of Winter.chapters)if(prize.key===key&&shop.allowed(progress,key,prize.id))
         names.push(prize.prize[lang]);
       caption=platform.preview?(lang?'Playtest · all styles available':'Тест · все стили доступны'):
-        (lang?'Achievements: ':'Достижения: ')+count+'/'+album().length;
+        (lang?'Badges · ':'Значки · ')+count+'/'+album().length;
       html=names.map((name,i)=>{
         const ok=shop.allowed(progress,key,i),on=progress.choice(key)===i;
-        const hint=on?(lang?'✓ Equipped':'✓ Выбрано'):i>=base?winterTitle():ok?(lang?'Select':'Выбрать'):(lang?'Earn ':'Ещё ')+(shop.costs[key][i]-count)+(lang?' badges':' нагр.');
+        const hint=on?(lang?'✓ Equipped':'✓ Выбрано'):i>=base?winterTitle():ok?(lang?'Select':'Выбрать'):(lang?'Earn ':'Ещё ')+(shop.costs[key][i]-count)+(lang?' badges':examples.form(shop.costs[key][i]-count,' значок',' значка',' значков'));
         return card(i,name,hint,on,ok);
       }).join('');
     }else if(tab===2){
@@ -209,7 +217,7 @@
       html=card(-1,lang?'Auto':'Авто',options[Math.floor(stars/5)],progress.data.views[world]===-1,true)+
         options.map((name,i)=>card(i,name,i*5+' ★',progress.data.views[world]===i,stars>=i*5)).join('');
     }else{
-      caption=(lang?'Achievements: ':'Достижения: ')+count+'/'+album().length;
+      caption=(lang?'Badges · ':'Значки · ')+count+'/'+album().length;
       html=album().map(a=>'<div class="'+(a.open?'done':'')+'">'+medal(a.id)+'<b>'+(a.open?'✓ ':'')+a.name+'</b><small>'+a.hint+'</small></div>').join('');
     }
     if(retro()&&tab<2)caption=local('Выбор для мультяшного режима','Selected for Cartoon mode');
@@ -221,7 +229,7 @@
     cancelAnimationFrame(previewFrame);
     sample.run(false);
     if(!$('bench').hidden){
-      const snow=tab<2&&winterScene()?{tier:Math.min(3,winterTier()),variant:progress.data.backdrop,polar:polarZen()}:null;
+      const snow=tab<2&&winterScene()?{tier:Math.min(3,winterTier()),variant:winterStyle,polar:polarZen()}:null;
       sample.layout(world*5,retro(),true,shop.stage(progress,world),progress.data.backdrop,snow);
       sample.run(true);
       if(tab<2)preview(0);
@@ -242,6 +250,7 @@
   };
   $('studioOpen').onclick=openStudio;
   $('rewards').onclick=()=>{
+    refreshPrizeButtons();
     if($('newRewards').childElementCount)tab=3;
     openStudio();
   };
@@ -286,6 +295,12 @@
       Art.sample(ball,'normal',false,id);
     }
   }
+  function refreshPrizeButtons(){
+    for(const button of all('#newRewards .rewardUse')){
+      button.disabled=progress.choice(button.dataset.equip)===Number(button.dataset.item);
+      button.textContent=button.disabled?local('✓ Выбрано','✓ Equipped'):local('Применить','Equip');
+    }
+  }
   function rewards(previous,total){
     let offer=null;
     const old=previous.filter(a=>a.open).length;
@@ -297,12 +312,13 @@
     for(const key of ['material','effect']){
       const names=(key==='material'?shop.materials:shop.effects)[en()].split(' ');
       shop.costs[key].forEach((cost,i)=>{if(old<cost&&old+fresh.length>=cost){
-        prizes.push([key==='material'?local('Материал','Material'):local('Хлопок','Pop effect'),names[i]]);
-        offer??={key,id:i,name:names[i]};
+        prizes.push([key==='material'?local('Материал','Material'):local('Хлопок','Pop effect'),names[i],{key,id:i}]);
+        offer??={key,id:i,name:names[i],cost};
       }});
     }
-    show('equipPrize',!!offer&&!retro()&&!platform.preview);
-    prizeOffer=offer;
+    // Keep the level result focused. All new cosmetics can be equipped in the drawer.
+    show('equipPrize',false);
+    prizeOffer=null;
     const now=progress.worldStars(round.config.world);
     if(Math.floor((now-progress.total+total)/5)<Math.floor(now/5))
       prizes.push([local('Новый пейзаж','New scenery'),worldName(round.config.world)]);
@@ -312,17 +328,33 @@
       const head=document.createElement('h3');
       head.textContent=local('За этот раунд','This round');
       list.append(head);
-      for(const [type,name] of prizes){
+      for(const [type,name,prize] of prizes){
         const row=document.createElement('div'),label=document.createElement('b');
         label.textContent=name;row.append(type,label);list.append(row);
+        if(prize&&!retro()){
+          const use=document.createElement('button');
+          use.dataset.equip=prize.key;use.dataset.item=prize.id;
+          use.className='rewardUse';
+          use.onclick=()=>{
+            progress.settings({[prize.key]:prize.id});equip();refreshPrizeButtons();
+          };
+          row.append(use);
+        }
       }
     }
+    refreshPrizeButtons();
     const button=$('rewards'),highlight=!!fresh.length&&!offer&&$('diamondResult').hidden;
     button.classList.toggle('unlocked',highlight);
     if(highlight){
       const a=fresh[0];
       button.innerHTML='<span class="prizeList"><span>'+medal(a.id)+'<b>'+a.name+'</b></span></span>';
       if(retro())BalloonPop.Badges.paint(button);
+    }else if(offer&&!retro()&&!platform.preview){
+      const reason=document.createElement('b');
+      reason.className='prizeReason';
+      reason.textContent=offer.name+local(' · за ',' · ')+offer.cost+
+        (en()?' badges':examples.form(offer.cost,' значок',' значка',' значков'));
+      button.replaceChildren(reason);
     }else button.replaceChildren();
     const detail=document.createElement('span');
     detail.textContent=prizes.length?local('Все награды','All rewards')+' · '+prizes.length+' ›':local('Мастерская ›','Workshop ›');
@@ -336,10 +368,10 @@
   const winterCount=Winter.chapters.length;
   const mayDecorate=()=>winterOpen()||winterTier()===winterCount;
   const polarZen=()=>extra==='zen'&&calm.polar&&winterTier()>=3;
-  const winterScene=()=>!retro()&&(extra==='winter'||polarZen()||decorated);
+  const winterScene=()=>!retro()&&(winterFocus!=null||extra==='winter'||polarZen()||decorated);
   const offerGift=()=>retro()?winterOpen():mayDecorate();
   const zenName=()=>polarZen()?Winter.chapters[2].prize[en()]:worldName(calm.world);
-  let chapter=0,decorated=false,winterMusic=true,winterVolume=45,previousMode=null;
+  let winterStyle=0,chapter=0,winterFocus=null,decorated=false,winterMusic=true,winterVolume=45,previousMode=null;
   function syncHoliday(){
     const active=ready&&winterScene()&&!progress.data.muted&&!document.hidden&&!locks.size&&
       !$('soundPanel').open&&!trial&&(page==='menu'||page==='game'&&!round.waiting);
@@ -432,11 +464,20 @@
     title($('seasonPlay'),$('seasonPlay').textContent+' · '+q.hint[lang]);
     Art.sample($('seasonBall'),q.ball,retro());
   }
+  function focusWinter(i){
+    if(winterFocus===i)return;
+    winterFocus=i;
+    showBackdrop();redraw();syncHoliday();
+  }
+  $('holidayPanel').addEventListener('close',()=>{
+    if(!brief.open&&!$('holidayPanel').open&&extra!=='winter')focusWinter(null);
+  });
   function openWinter(i){
     if(!mayDecorate()||page!=='menu')return;
     chapter=Math.min(i,winterCount-1);
     progress.store(true,'.giftSeen');
     $('winter').classList.add('seen');
+    focusWinter(chapter);
     $('holidayPanel').showModal();holidayPanel();
     $('holidayPanel').scrollTop=0;
     holidaySound.cue('gift');
@@ -474,7 +515,7 @@
     const button=e.target.closest('button');
     if(!button||button.disabled)return;
     chapter=Number(button.dataset.stage);
-    holidayPanel();
+    focusWinter(chapter);holidayPanel();
     $('parcels').querySelector('[aria-pressed=true]').focus({preventScroll:true});
   };
   $('seasonPlay').onclick=()=>{
@@ -485,18 +526,21 @@
   function startWinter(i,confirmed=false){
     if(!winterOpen()||!Winter.chapters[i]||i>winterTier())return home();
     if(!confirmed){
+      focusWinter(i);
       const q=Winter.chapters[i],lang=en();
       const how=q.hint[lang];
       return showBrief(Winter.groups[lang][Math.floor(i/3)]+' · '+(i+1)+' · 45 '+t.sec,
         {goal:q.name[lang],how,scene:examples.winter[i]},()=>startWinter(i,true));
     }
     if(extra!=='winter')previousMode={extra,continuous};
-    extra='winter';continuous=false;chapter=i;
+    extra='winter';continuous=false;chapter=i;winterFocus=null;
     equip();music.reset();lastHud='';
     round=new Winter.Session(effect,i);
     screen('game');round.spawn();field.draw(round,retro());audio.unlock();
+    checkpoint();
   }
   function finishWinter(){
+    progress.store(null,'.winterRound');
     const {won,winter:q,gathered,chapter:i}=round,lang=en();
     const fresh=progress.finishWinter(i,gathered);
     for(const id of ['worldRoute','resultStars','rewards','next'])show(id,false);
@@ -524,7 +568,7 @@
     }else if(last&&won){
       show('treeCard',true);
       show('back',retro()||!decorated);
-      $('seasonReward').textContent=decorated?local('В зимнее меню','Winter menu'):local('Оставить зиму в меню','Keep winter in the menu');
+      $('seasonReward').textContent=decorated?local('В зимнее меню','Winter menu'):local('Включить зиму во всей игре','Enable winter everywhere');
       $('seasonReward').onclick=()=>{
         decorated=true;progress.store(true,'.festive');home();
       };
@@ -534,8 +578,8 @@
     $('seasonReward').className=last?'primary':'secondary';
     $('winterNext').textContent=last?local('Все задания','All quests'):local('К этапу ','Stage ')+(i+2);
     $('winterNext').onclick=()=>{
-      home();
-      openWinter(last?i:i+1);
+      if(!last)return startWinter(i+1);
+      home();openWinter(i);
     };
     show('retry',open);
     $('retry').className=won?'secondary':'primary';
@@ -662,9 +706,9 @@
     for (const id of ['help','pause','result']) show(id+'Card',page===id);
     const zen=!!round?.zen;
     $('arena').classList.toggle('testing',!!trial);
-    show('quest',!!round?.campaign);
+    show('quest',!!(round?.campaign||round?.winter));
     show('accuracy',!!round?.campaign&&round.ratingRules&&!trial);
-    $('arena').classList.toggle('onMission',!!round?.campaign);
+    $('arena').classList.toggle('onMission',!!(round?.campaign||round?.winter));
     show('hud',!zen);show('notices',!zen);
     show('tools',page!=='help'&&page!=='result'&&!(zen&&calm.hide&&page==='game'));
     show('quietPause',zen&&calm.hide&&page==='game');
@@ -707,7 +751,7 @@
     show('journey',map);
     $('menu').classList.toggle('map',map);
     if(map && $('levels').parentElement!==$('journey'))$('journey').append($('levels'));
-    if(!map && $('levels').parentElement!==$('tour'))$('target').before($('levels'));
+    if(!map && $('levels').parentElement!==$('tour'))$('missionRow').before($('levels'));
     showBackdrop();
     const cfg=config(),w=cfg.world;
     const starCount=progress.worldStars(w),route=progress.route(selected);
@@ -736,10 +780,18 @@
         (done?local(' · Бонус выполнен',' · Bonus complete'):count===5?local(' · Задание открыто',' · Challenge unlocked'):''));
     });
     all('[data-theme]').forEach(el => el.setAttribute('aria-pressed',String(theme===el.dataset.theme)));
-    const unlocked=progress.count(selected)===5;
-    const aim=objective(selected);
+    const aim=objective(selected),unlocked=aim.diamond;
+    const canChoose=progress.count(selected)===5;
+    show('goalMode',canChoose);
+    if(canChoose){
+      $('goalMode').setAttribute('aria-label',local('Выбор задания','Choose goal'));
+      title($('starMode'),local('Обычный уровень','Regular level')+' · '+objective(selected,0).map);
+      title($('diamondMode'),objective(selected,5).goal);
+      $('starMode').setAttribute('aria-pressed',String(!unlocked));
+      $('diamondMode').setAttribute('aria-pressed',String(unlocked));
+    }
     $('objective').textContent=aim.map;
-    $('starGuide').textContent=unlocked?local('Правила ◆','◆ Rules'):local('Как получить ★','How to earn ★');
+    $('starGuide').textContent=canChoose?local('Правила','Rules'):local('Как получить ★','How to earn ★');
     title($('target'),$('starGuide').textContent+' · '+t.goals+' · '+cfg.id+' · '+aim.goal);
     $('length').textContent=cfg.duration+' '+t.sec;
     if(extra){
@@ -812,7 +864,8 @@
       const boxes=ids=>'<div class="runStats">'+ids.map(([key,value])=>'<span>'+key+'<b>'+value+'</b></span>').join('')+'</div>';
       const stats=id==='help'?null:g.campaign&&g.ratingRules?
         (g.challenge?[[t.lives,g.lives],[t.time,Math.ceil(g.elapsed)+' '+t.sec],[local('Черепа','Skulls'),g.bombHits]]:null):
-        g.chapter===5?[[t.score,g.score],[t.totalPops,g.counters.pops],[t.lives,g.lives]]:
+        g.winter?[[local('Время','Time'),g.elapsed.toFixed(1).replace('.',en()?'.':',')+' '+t.sec],
+          [g.chapter===5?t.comboBest:local('В зачёт','Counted'),g.gathered],[t.lives,g.lives]]:
         [continuous?[t.wave,g.wave]:[t.totalPops,g.counters.pops],[t.comboBest,g.counters.chain],[t.bestBurst,g.bestBurst]];
       element.innerHTML=id==='help'?'<div class="eventList">'+
         Flow.events.map((key,n)=>'<span><b>'+(n+1)*5+'</b> '+t.events[key]+'</span>').join('')+'</div>':
@@ -844,7 +897,8 @@
       return;
     }
     const bonus='<div class="ratingHelp">'+ratingHelp(i)+'</div><small class="diamondHelp">'+
-      local('◆ Задание откроется после 5 ★','◆ Finish with 5 ★ to unlock')+'</small>';
+      (progress.count(i)===5?local('5 ★ сохранены · задание ◆ доступно','5 ★ saved · ◆ available'):
+        local('◆ Задание откроется после 5 ★','◆ Finish with 5 ★ to unlock'))+'</small>';
     element.innerHTML='<h3>'+aim.goal+'</h3><p>'+aim.tip+'</p><div class="goals">'+
       levels[i].goals.map((goal,j)=>'<div><span>'+icon('star',progress.count(i)>j?'':'off')+'×'+(j+1)+'</span><b>'+goal+'</b></div>').join('')+'</div>'+
       '<small>'+t.best+' · '+progress.best(i)+'</small>'+bonus;
@@ -974,7 +1028,7 @@
       'Empty taps and escaped balloons do not count as errors.');
     if(task==='chain')return safe+local(' Начните серию заново. Лучшая серия сохранится.',
       ' Start a new streak. Your best streak is kept.');
-    if(task==='score'||task==='survive')return safe+local(' Промах или пропущенный шар без черепа сбросит множитель.',
+    if(task==='survive')return safe+local(' Промах или пропущенный шар без черепа сбросит множитель.',
       ' A miss or a non-skull balloon escaping resets the multiplier.');
     return safe;
   }
@@ -1061,7 +1115,7 @@
       local('Лопните ❄ для замедления','Pop ❄ to slow time');
     else if(task==='bonus')line=local('★ или ❄ · оба вида в общий зачёт','★ or ❄ · both count together');
     else if(g.manual)line=g.combo===0&&(g.emptyHits||g.bombHits)?
-      local('Серия прервана · можно начать снова','Streak reset · try again'):
+      local('Серия прервана · лучшая сохранена','Streak reset · best kept'):
       local('Одно нажатие с хлопком = один шаг','One tap that pops = one step');
     else if(g.precision)line=local('Ловите только ★','Tap only ★');
     else if(task==='frozen')line=cracked?
@@ -1074,6 +1128,34 @@
     $('questText').textContent=line;
   }
 
+  const winterTips=[
+    ['Ловите золотые ★','Pop gold stars'],
+    ['Щит × 2 или взрыв рядом','Tap the shield twice or blast nearby'],
+    ['Оставьте шары для молнии','Let balloons gather for lightning'],
+    ['Каждое сердце в зачёт','Every heart counts'],
+    ['Фейерверк рядом с тремя шарами','Tap fireworks near three balloons'],
+    ['Попадайте подряд','Keep a streak'],
+    ['Лопните ❄ для замедления','Pop ❄ to slow time'],
+    ['Ловите шары с ромбом','Pop diamond balloons'],
+    ['★ или щит · оба в зачёт','Stars and shields count'],
+    ['Взрывайте в группе шаров','Blast a group of balloons'],
+    ['Лопайте подряд для ×5','Keep a combo for ×5'],
+    ['★ или щит · используйте ⚡','Collect stars and shields with ⚡']
+  ];
+  function winterMission(g,slowText){
+    const i=g.chapter,bar=$('questBar'),slow=i===6&&g.slow>0;
+    let line=winterTips[i][en()];
+    if(slow)line='❄ '+slowText+' '+t.sec+local(' · каждый шар в зачёт',' · every pop counts');
+    if(i===5&&g.streak<g.gathered)line=t.comboBest+' · '+g.gathered;
+    if(g.emptyCasts>=3)line=local('Подождите, пока соберутся шары','Wait for a group of balloons');
+    $('questText').textContent=line;
+    $('quest').classList.remove('bonus');
+    $('quest').classList.toggle('counting',slow);
+    show('questBar',true);
+    bar.max=slow?3.5:g.winter.goal;
+    bar.value=slow?g.slow:g.actionCount;
+    bar.setAttribute('aria-label',slow?t.slow:g.winter.name[en()]);
+  }
   function hud(){
     if(round.zen)return;
     const {score,combo,lives,time,slow,wind,value,rating:earned,config:cfg}=round;
@@ -1084,7 +1166,7 @@
       if(lastHud===label)return;
       lastHud=label;
       $('rewardFx')._layout=null;
-      $('number').textContent='Rev 12.05.11 • тест';
+      $('number').textContent='Rev 12.05.12 • тест';
       $('mission').textContent=local('Тест','Test')+' · '+trial.size;
       $('questText').textContent=local('Молния · ','Lightning · ')+g.counters.pops+' / '+trial.size;
       $('points').textContent='';$('timer').textContent='';
@@ -1095,7 +1177,7 @@
     const event=wave?g.special:'';
     const announce=wave&&elapsed<1.6?(event?t.events[event]:t.wave+' '+wave+' · '+worldName(cfg.world)):'';
     const age=g.clock-g.stageAt;
-    const milestone=!g.campaign&&g.stage>=3&&age>=0&&age<1?t.stages[g.stage]+' · '+Round.thresholds[g.stage-1]:'';
+    const milestone=!g.campaign&&g.scoreTask&&g.stage>=3&&age>=0&&age<1?t.stages[g.stage]+' · '+Round.thresholds[g.stage-1]:'';
     const banner=wave&&g.clock-g.recordAt<2?t.record:
       announce||(g.finale&&sec===9?t.finale:milestone);
     if($('combo').hidden===g.scoreTask)show('combo',g.scoreTask);
@@ -1109,13 +1191,14 @@
       eventLabel&&near?(Math.floor(elapsed/2)%2?eventLabel:near):eventLabel||near;
     const intro=!!wave&&elapsed<1.5&&score===0&&wave===initialWave();
     const cracked=cfg.task==='frozen'&&g.balls.some(b=>b.type==='frozen'&&!b.shell);
-    const key=[wave,value,score,combo,lives,sec,slowText,wind,g.misses,notice,banner,intro,g.challenge?.now,g.mastered,g.mistakes,g.emptyHits,cracked,g.closingHits,earned].join('.');
+    const key=[g.streak,g.emptyCasts,wave,value,score,combo,lives,sec,slowText,wind,g.misses,notice,banner,intro,g.challenge?.now,g.mastered,g.mistakes,g.emptyHits,cracked,g.closingHits,earned].join('.');
     if(key===lastHud)return;
     lastHud=key;
     $('rewardFx')._layout=null;
     $('arena').classList.toggle('runningWaves',!!wave);
     $('stats').classList.toggle('sideQuest',!!(g.daily||g.winter));
     if(g.winter){
+      winterMission(g,slowText);
       $('number').textContent=g.winter.name[en()];
       $('mission').textContent=(g.chapter===0?'★ ':'')+(g.chapter===5?g.streak:g.gathered)+local(' из ',' of ')+g.winter.goal;
       $('points').textContent='';
@@ -1174,7 +1257,7 @@
     $('timer').textContent=sec+' '+t.sec;
     $('time').classList.toggle('urgent',round.finale);
     $('meter').firstElementChild.style.transform='scaleX('+sec/(g.overtime||cfg.duration)+')';
-    show('slow',slow>0&&!(g.normalGoal&&cfg.task==='slowPop'));
+    show('slow',slow>0&&g.chapter!==6&&!(g.normalGoal&&cfg.task==='slowPop'));
     if(slow>0)$('slow').textContent=t.slow+' · '+slowText+' '+t.sec;
   }
 
@@ -1222,16 +1305,19 @@
       startRound();
     };
     brief.showModal();
-    stopExample=examples.example($('example'),scene,retro(),retro()?0:progress.choice('material'),en());
+    stopExample=examples.example($('example'),scene,retro(),retro()?0:progress.choice('material'),en(),winterScene());
   }
   brief.addEventListener('close',()=>{
-    if(!brief.open){stopExample?.();stopExample=null;$('continue').onclick=null;}
+    if(!brief.open){
+      stopExample?.();stopExample=null;$('continue').onclick=null;
+      if(winterFocus!=null&&!$('holidayPanel').open)focusWinter(null);
+    }
   });
   function start(i,confirmed=false) {
     if(!continuous&&!progress.open(i))return home();
     if(!continuous&&!trial&&!confirmed){
       const cfg=levels[i];
-      const finish=cfg.task==='survive'||progress.count(i)===5?
+      const finish=cfg.task==='survive'||diamondMode(i)?
         local('До конца таймера','Survive the timer'):local('Цель = финиш','Finish at target');
       const info=t.level+' '+cfg.id+' · '+cfg.duration+' '+t.sec+' · '+finish;
       return showBrief(info,objective(i),()=>start(i,true));
@@ -1240,7 +1326,7 @@
     equip();
     const wave=initialWave();
     round=continuous?Round.endless(effect,progress.data.bestRun,Math.random,wave):new Round(i,effect);
-    if(!continuous&&!trial)round.startChallenge(progress.count(i));
+    if(!continuous&&!trial)round.startChallenge(progress.count(i),diamondMode(i));
     lastHud='';
     music.reset();
     screen('game');
@@ -1302,6 +1388,8 @@
     else start(selected);
   }
   function home() {
+    winterFocus=null;
+    if(round?.winter)progress.store(null,'.winterRound');
     if(round?.wave){progress.rememberRun(round.score);progress.collect(round);}
     if(!extra)progress.store(null,'.round');
     if(previousMode){
@@ -1431,6 +1519,7 @@
       title($('resultStars'),$('summary').textContent);
     }
     const badge=rewards(previous,total);
+    if(!c&&diamond)show('diamondResult',false);
     targets('result',level);
     offerLesson('tryResult',!c&&count<5&&round.missionRules&&cfg.task);
     show('next',canNext);
@@ -1453,7 +1542,7 @@
       show('worldRoute',true);
     }
     $('retry').className=canNext||completed?'secondary':'primary';
-    $('retry').querySelector('span').textContent=progress.count(level)===5&&!hadDiamond&&!round.mastered?
+    $('retry').querySelector('span').textContent=!unlocked&&progress.count(level)===5&&!hadDiamond&&!round.mastered?
       local('К заданию ◆','Play for ◆'):t.retry;
     hud();
     screen('result');
@@ -1486,21 +1575,17 @@
     start(i);
   }
   // Переход меняет только пейзаж. Таймер, шары и комбо идут непрерывно.
+  let preparedWave=0;
   function updateWorld(){
     if(lastWorld!==round.config.world){
-      const old=$('fadeSky'),sky=$('sky');
-      if(!Art.reduced&&!retro()){
-        old.width=sky.width;old.height=sky.height;
-        old.getContext('2d').drawImage(sky,0,0);
-        show('fadeSky',true);
-      }
       lastWorld=round.config.world;
       document.body.classList.toggle('dark',round.config.night);
-      landscape(round.scene,false);
+      landscape(round.scene,false,1350);
     }
-    if(!$('fadeSky').hidden){
-      $('fadeSky').style.opacity=Math.max(0,1-round.elapsed/1.35);
-      if(round.elapsed>=1.35){show('fadeSky',false);$('fadeSky').width=1;}
+    if(!retro()&&winterScene()&&round.wave%3===0&&round.time<5&&preparedWave!==round.wave){
+      preparedWave=round.wave;
+      const next=Flow.waveConfig(round.wave+1).world;
+      BalloonPop.sceneryImage(BalloonPop.sceneryFile(winterStyle,next,innerWidth>=innerHeight,true));
     }
   }
   function tick(now) {
@@ -1525,10 +1610,11 @@
       progress.rememberRun(round.score);
       effect('wave',0);
       checkpoint();
-    }else if(!extra&&!trial&&Math.ceil(round.time)!==lastSavedSecond)checkpoint();
+    }else if((!extra||round.winter)&&!trial&&Math.ceil(round.time)!==lastSavedSecond)checkpoint();
     if(round.wave)updateWorld();
     if(!winterScene()||!winterMusic)music.update(round,retro(),progress.data.music);
     air.update(winterScene()?3:round.config.world,progress.data.music,retro());
+    scenery.wind=round.wind;
     scenery.busy=round.bursts.length>=12||round.waves.length>=12;
     field.draw(round,retro());
     hud();
@@ -1559,6 +1645,8 @@
     decline:finishRound
   });
   decorated=mayDecorate()&&progress.load('.festive')===true;
+  const winterSetting=progress.load('.winterStyle');
+  winterStyle=[0,1,2].includes(winterSetting?.index)?winterSetting.index:decorated?progress.data.backdrop:0;
   const winterAudio=progress.load('.winterMusic');
   winterMusic=winterAudio?.enabled!==false;
   if(Number.isFinite(winterAudio?.volume))winterVolume=Math.min(100,Math.max(0,winterAudio.volume));
@@ -1738,21 +1826,61 @@
     if(test)audio.play(test==='frozen'?'crack':test,1,false);
     else BalloonPop.Synth.scores[row].forEach((time,i)=>audio.play('normal',i+1,false,time,Number(row)));
   });
+  function backdropNames(snow){
+    return snow?local(['Снежный вечер','Рассвет','Сияние'],['Snowy dusk','Sunrise','Aurora']):
+      local(['Игрушечный мир','Бумажный театр','Свет и воздух'],['Toy world','Paper theatre','Light and air']);
+  }
   function showBackdrop(){
     $('soundOpen').textContent=local('Звуки','Sounds');
-    const i=progress.data.backdrop;
-    const name=winterScene()?local(['Снежный вечер','Рассвет','Сияние'],['Snowy dusk','Sunrise','Aurora'])[i]:
-      local(['Игрушечный мир','Бумажный театр','Свет и воздух'],['Toy world','Paper theatre','Light and air'])[i];
-    $('backdropName').textContent=name;
-    $('backdrop').value=i;
-    $('backdrop').setAttribute('aria-label',local('Стиль фона','Background style'));
-    $('backdrop').setAttribute('aria-valuetext',name);
+    const snow=winterScene(),i=snow?winterStyle:progress.data.backdrop;
+    $('backdropName').textContent=local('Фон · ','Scene · ')+backdropNames(snow)[i];
+    title($('backdrop'),$('backdropName').textContent);
   }
-  $('backdrop').oninput=e=>{
-    progress.settings({backdrop:Number(e.target.value)});
-    showBackdrop();
-    redraw();
+  function sceneChoices(){
+    const snow=winterScene(),current=snow?winterStyle:progress.data.backdrop;
+    const world=levels[scene()].world,wide=innerWidth>=innerHeight;
+    const panel=$('scenes'),grid=$('sceneChoices');
+    $('scenesTitle').textContent=snow?local('Зимний фон','Winter scenery'):local('Фон игры','Game scenery');
+    grid.replaceChildren();
+    backdropNames(snow).forEach((label,i)=>{
+      const button=document.createElement('button'),pic=document.createElement('canvas'),name=document.createElement('span');
+      pic.width=300;pic.height=260;pic.setAttribute('aria-hidden','true');
+      button.dataset.style=i;
+      button.setAttribute('aria-pressed',String(i===current));
+      button.setAttribute('aria-label',label);
+      name.textContent=label;
+      button.append(pic,name);grid.append(button);
+      const file=BalloonPop.sceneryFile(i,world,wide,snow);
+      function paint(){
+        if(!panel.open||!button.isConnected)return;
+        const image=BalloonPop.sceneryImage(file,paint);
+        if(!image){
+          button.disabled=true;
+          if(image===false)name.textContent=label+' · '+local('Недоступно','Unavailable');
+          return;
+        }
+        const c=pic.getContext('2d');
+        // Paint at the screen's orientation so a preview reuses the loaded sheet.
+        const w=wide?310:270,h=wide?260:300;
+        c.setTransform(pic.width/w,0,0,pic.height/h,0,0);
+        if(snow)BalloonPop.WinterSky.paint(c,{w,h,world,winter:{variant:i},menu:false,refresh:paint});
+        else BalloonPop.backgrounds(i,w,h,world,c,paint);
+        button.disabled=false;
+      }
+      button.onclick=()=>{
+        if(snow){winterStyle=i;progress.store({index:i},'.winterStyle');}
+        else progress.settings({backdrop:i});
+        panel.close();showBackdrop();redraw();
+      };
+      paint();
+    });
+    grid.querySelector('[aria-pressed="true"]:enabled')?.focus({preventScroll:true});
+  }
+  $('backdrop').onclick=()=>{
+    $('scenes').showModal();sceneChoices();
+    motion.enter($('scenes'),0,8);
   };
+  $('scenesClose').onclick=()=>$('scenes').close();
   all('[data-theme]').forEach(el=>{ el.onclick=()=>{
     progress.settings({theme:el.dataset.theme});
     if(!retro()&&!progress.data.muted)audio.prepare();
@@ -1769,6 +1897,11 @@
     }
     platform.fullscreen();
     if(extra)startExtra();else start(selected);
+  };
+  for(const key of ['starMode','diamondMode'])$(key).onclick=()=>{
+    if(page!=='menu'||progress.count(selected)!==5)return;
+    progress.store(key==='starMode'?'stars':'diamond','.goal.'+selected);
+    renderMenu();
   };
   $('waveHelp').onclick=$('help').onclick=$('target').onclick=help;
   for(const id of ['tryHelp','tryPause','tryResult','lessonReset'])$(id).onclick=lesson;
@@ -1838,7 +1971,7 @@
     if(!record&&round.newBest)progress.rememberRun(round.score);
     hud();
     // Coalesce rapid taps. Pause, page hide and the one-second checkpoint flush immediately.
-    if(!extra&&!pendingSave)pendingSave=setTimeout(checkpoint,120);
+    if((!extra||round.winter)&&!pendingSave)pendingSave=setTimeout(checkpoint,120);
   });
   let landscapeView=innerWidth>innerHeight,resizeFrame=0;
   function resized(){
@@ -1851,7 +1984,7 @@
         pause();
       }else{
         landscapeView=wide;
-        redraw();if($('studio').open)display();
+        redraw();if($('studio').open)display();if($('scenes').open)sceneChoices();
       }
     });
   }
@@ -1877,7 +2010,14 @@
     measure(interrupted?null:rows,interrupted);
   }
   const suspended=!diagnostic&&testLevel<0&&Round.restore(progress.load('.round'),i=>progress.open(i),effect,i=>progress.count(i)===5);
-  if(suspended){
+  const winterSave=!diagnostic&&progress.load('.winterRound');
+  const winterRound=winterSave&&Winter.Session.restore(winterSave.state,winterTier(),effect);
+  if(winterRound){
+    const from=winterSave.from;
+    previousMode={extra:['daily','zen'].includes(from?.extra)?from.extra:'',continuous:from?.continuous===true};
+    extra='winter';continuous=false;round=winterRound;chapter=round.chapter;
+    if(round.won){screen('game');end();}else showPause();
+  }else if(suspended){
     round=suspended;
     if(round.campaign)round.initialStars=progress.count(round.level);
     continuous=!!round.wave;
@@ -1886,6 +2026,7 @@
     else showPause();
   }else screen('menu');
   if(diagnostic)measure();
+  else if(platform.preview&&page==='menu'&&new URLSearchParams(location.search).get('winter')==='1')openWinter(winterTier());
   platform.ready();
   if(!retro()&&!progress.data.muted)audio.prepare();
 })();

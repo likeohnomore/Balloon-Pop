@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),a=require('node:assert/strict');
 const {chromium}=require('playwright');
 const output=path.resolve(process.argv[2]||require('os').tmpdir(),'shots');
-const source=require('node:url').pathToFileURL('BalloonPop_Rev_12_05_11_Preview_Test.html').href;
+const source=require('node:url').pathToFileURL('BalloonPop_Rev_12_05_12_Test.html').href;
 (async()=>{
   fs.mkdirSync(output,{recursive:true});
   const browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-background-networking','--mute-audio']});

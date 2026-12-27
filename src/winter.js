@@ -14,12 +14,12 @@ BalloonPop.Winter=(()=>{
       where:['Материал','Material'],world:3},
     {goal:22,ball:'bolt',
       name:['Гирлянда','Lights'],prize:['Полярная ночь','Polar night'],
-      hint:['Ловите молнии среди шаров. Поразите ими 22 шара за раунд.','Pop lightning in a crowd. Hit 22 balloons with it in one round.'],
+      hint:['Оставьте шары на экране. Когда их станет много, нажмите на ⚡. Поразите так 22 шара.','Let balloons gather, then tap ⚡. Hit 22 other balloons with lightning.'],
       where:['Локация Zen','Zen scenery'],world:4},
     {goal:6,ball:'heart',world:1,name:['Почта','Mail'],
       hint:['Доставьте 6 сердец. Ловите их даже с полным запасом жизней.','Catch 6 hearts, even with full lives.']},
     {goal:21,ball:'rocket',world:2,name:['Фейерверк','Firework'],
-      hint:['Поразите фейерверком 21 шар. Запускайте его в толпе.','Hit 21 balloons with fireworks. Launch into a crowd.']},
+      hint:['Дождитесь трёх соседей и нажмите на фейерверк. Заденьте так 21 шар.','Wait for three neighbours, then tap the firework. Hit 21 other balloons in total.']},
     {goal:18,ball:'normal',world:0,key:'effect',id:6,name:['Хоровод','Streak'],
       hint:['Сделайте 18 точных нажатий подряд. Промах или череп прервёт серию.','Land 18 taps in a row. A miss or skull breaks the streak.'],
       where:['Хлопок','Pop effect'],prize:['Бенгальские огни','Sparklers']},
@@ -31,7 +31,7 @@ BalloonPop.Winter=(()=>{
       hint:['Соберите 18 шаров со звёздами или ледяной бронёй.','Pop 18 gold or frozen balloons in total.'],
       where:['Материал','Material'],prize:['Иней','Rime']},
     {goal:16,ball:'pulse',world:4,name:['Вспышки','Bursts'],
-      hint:['Взорвите шары с меткой взрыва и зацепите 16 соседних шаров.','Hit 16 nearby balloons by tapping the blast symbol.']},
+      hint:['Дождитесь шаров рядом с меткой взрыва. Нажмите на неё. Заденьте 16 соседей.','Let balloons gather near a blast, then tap it. Hit 16 neighbours in total.']},
     {goal:4200,ball:'gold',world:0,name:['Ярмарка','Fair'],
       hint:['Наберите 4 200 очков. Сохраняйте серию и запускайте фейерверки.','Score 4,200 points. Keep your combo and launch fireworks.']},
     {goal:36,ball:'bolt',world:4,name:['Куранты','Midnight'],
@@ -65,10 +65,29 @@ BalloonPop.Winter=(()=>{
       this.winter=chapters[chapter];this.chapter=chapter;this.gathered=0;
       this.finishDelay=this.winter.ball==='bolt'?1.05:.45;
       this.streak=0;
+      this.emptyCasts=0;
       this.time=45;
       this._waveConfig={...this.config,city:false,windy:chapter===7,task:'score',duration:this.time};
     }
     get campaign(){return false;}
+    get scoreTask(){return this.chapter===10;}
+    get actionCount(){return this.chapter===5?this.streak:this.gathered;}
+    // Save state only. Rules and translated text always come from this version.
+    snapshot(){
+      const {winter,...state}=super.snapshot();
+      return state;
+    }
+    static restore(s,tier,sound){
+      if(!s||!Number.isInteger(s.chapter)||!chapters[s.chapter]||s.chapter>tier||
+         s.wave!==0||s.challenge||s.boost||s.pendingTime||s.pendingHeart||
+         !(s.time>0&&s.time<=45)||!s.lives||s.level!==chapters[s.chapter].world*5||
+         !Number.isInteger(s.gathered)||s.gathered<0||s.gathered>chapters[s.chapter].goal||
+         !Number.isInteger(s.streak)||s.streak<0||s.streak>s.gathered)return null;
+      if(!Number.isInteger(s.emptyCasts)||s.emptyCasts<0||!(s.finishDelay>0&&s.finishDelay<=1.05))return null;
+      const game=new Session(sound,s.chapter);
+      if(Number.isFinite(s.lastPopTime))game.lastPopTime=s.lastPopTime;
+      return super.restore(s,()=>true,sound,()=>false,game);
+    }
     get earned(){return 0;}
     get value(){return this.gathered;}
     get won(){return this.gathered>=this.winter.goal;}
@@ -76,7 +95,11 @@ BalloonPop.Winter=(()=>{
     input(x,y){
       if(this.won)return;
       const faults=this.bombHits+this.emptyHits;
-      super.input(x,y);
+      const before=this.gathered;
+      const hit=super.input(x,y);
+      if([2,4,9].includes(this.chapter)&&hit?.type===this.winter.ball){
+        this.emptyCasts=this.gathered===before?this.emptyCasts+1:0;
+      }
       if(this.chapter===5&&faults!==this.bombHits+this.emptyHits)this.streak=0;
     }
     step(dt){

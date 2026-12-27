@@ -80,7 +80,7 @@ BalloonPop.Boosts=options=>{
     return kinds.map(k=>{
       const qty=added?'+'+pack:'×'+progress.available(k);
       const note=k==='heart'?local('Нет жизней','Out of lives'):k==='time'?local('Чуть не успели','Near a goal'):
-        local('За новую ★','For a new ★');
+        local('Спишет до 5 ошибок для ★','Forgive up to 5 errors for ★');
       return '<span><b>'+icon(k==='errors'?'star':k)+qty+'</b>'+boostName(k)+
         (added?'':'<small>'+note+'</small>')+'</span>';
     }).join('');

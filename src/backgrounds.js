@@ -6,7 +6,7 @@ BalloonPop.sceneryImage = (() => {
     if (!img) {
       img = new Image();
       // Bound decoded sheets after rotating or browsing all three styles.
-      if(sheets.size>=2)sheets.delete(sheets.keys().next().value);
+      if(sheets.size>=3)sheets.delete(sheets.keys().next().value);
       sheets.set(file,img);
       img.decoding='async';
       img.pending=true;
@@ -23,17 +23,20 @@ BalloonPop.sceneryImage = (() => {
       sheets.delete(file);sheets.set(file,img);
     }
     if(img.pending){
-      img.waiters.add(refresh);
+      if(refresh)img.waiters.add(refresh);
       return null;
     }
     return img.naturalWidth ? img : false;
   };
 })();
 
+BalloonPop.sceneryFile=(style,world,wide,winter)=>winter?
+  'winter-'+world+(wide?'-wide':'')+'.webp':'ABC'[style]+(wide?'-wide':'')+'.png';
+
 // Each sheet contains five worlds, in columns for phones and rows for landscape.
 BalloonPop.backgrounds = (style, w, h, world, ctx, refresh) => {
     const wide = w >= h;
-    const file = 'ABC'[style] + (wide ? '-wide.png' : '.png');
+    const file=BalloonPop.sceneryFile(style,world,wide,false);
     const img=BalloonPop.sceneryImage(file,refresh);
     if(!img)return false;
     // Inset the crop to keep neighbouring panels out of the filtered edges.

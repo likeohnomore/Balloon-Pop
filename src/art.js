@@ -497,7 +497,7 @@ BalloonPop.Art = (() => {
   // Share the paint of static bodies during dense scenes. Keep posture,
   // strings and the position of every live target independent.
   const frozenPaint=new Map();
-  function still(c,b,retro,skin,tail){
+  function still(c,b,retro,skin,tail,snow=false){
     const key=Number(retro)+'/'+skin+'/'+b.type+'/'+b.color;
     let tile=frozenPaint.get(key);
     if(!tile){
@@ -519,6 +519,7 @@ BalloonPop.Art = (() => {
     }
     if(retro)c.imageSmoothingEnabled=false;
     c.drawImage(tile,-80*k,-72*k,160*k,160*k);
+    if(snow&&!retro)snowCap(c,b,true);
     c.restore();
   }
 
@@ -571,7 +572,18 @@ BalloonPop.Art = (() => {
     else path(c,'M-7 -4Q-2 2 6 -4L4 3Q-2 8 -7 -4',p.color,'#ffffff80',1);
     c.restore();
   }
-  function drawBall(c,b,retro,night,t,skin=0,popping=false) {
+  const mound="M-26 -21 Q-24 -28 -17 -31 C-14 -36 -8 -37 -4 -36 Q4 -40 12 -35 C18 -35 24 -29 25 -24 Q29 -17 23 -16 C18 -15 20 -22 15 -22 Q10 -20 7 -24 C0 -22 -3 -28 -10 -23 C-13 -21 -11 -17 -15 -17 C-20 -17 -17 -22 -20 -21 Q-28 -14 -26 -21Z";
+  function snowCap(c,b,atCenter=false){
+   if(!['normal','gold','heart','ice','neon'].includes(b.type))return;
+   const i=Math.floor((b.phase||0)*2);
+   c.save();if(!atCenter)c.translate(b.x,b.y);c.scale((i%2?1:-1)*b.r/32,b.r/32);
+   c.rotate(.05*Math.cos(i*2));c.scale(1,.98+.018*(i%3));c.translate(0,1.6);path(c,mound,'#16295447');c.translate(0,-1.6);
+   path(c,mound,gradient(c,-36,-15,'#ffffff','#f0faff','#b5ddff'),'#5677ab92',1.25);
+   path(c,'M-24 -22 Q-21 -29 -16 -29 Q-9 -37 -4 -34 Q5 -38 12 -33 Q19 -33 22 -26 C17 -30 11 -28 6 -29 Q2 -27 -1 -30 Q-11 -28 -12 -26 Q-18 -26 -24 -22Z','#ffffff');
+   path(c,'M-8 -22 Q-3 -27 4 -24 M16 -21 Q18 -23 21 -20',null,'#9cc7ee',1.15);
+   circle(c,-17,-28,1.6,'#fff');circle(c,8,-33,1.35,'#fff');c.restore()
+  }
+  function drawBall(c,b,retro,night,t,skin=0,popping=false,snow=false) {
     const {x,y,r,type}=b;
     const color=type==='bomb'&&!retro?(hazards[b.dangerTone]||hazards[0]):b.color;
     const p=retro||reduced?null:BalloonPop.Flow.pose(b);
@@ -683,7 +695,9 @@ BalloonPop.Art = (() => {
       path(c,'M0 -15L14 -10V0Q13 11 0 17Q-13 11 -14 0V-10Z',retro?lcd:'#2b7dca',retro?'#ffd66a':'white',2.8);
       path(c,'M0 -8V9M-7 0H7',null,retro?'#ffda78':'#fff',3);
     }
-    c.restore();c.restore();
+    c.restore();
+    if(snow&&!retro)snowCap(c,b);
+    c.restore();
   }
   // Пара штрихов показывает быстрые цели, не добавляя новых типов.
   function trail(c,b,retro,charged){
@@ -731,22 +745,22 @@ BalloonPop.Art = (() => {
       for(const {b,age} of g.bursts){
         const compact=dense&&(b.type==='normal'||b.type==='gold');
         if(age<0){
-          if(compact)still(c,b,retro,this.skin,true);
-          else drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);
+          if(compact)still(c,b,retro,this.skin,true,this.snow);
+          else drawBall(c,b,retro,g.config.night,g.elapsed,this.skin,false,this.snow);
           continue;
         }
         if(retro||b.type!=='bomb')pop(c,b,age,retro,this.skin,g.zen,compact);
         if(!retro&&b.type!=='normal')BalloonPop.Special.impact(c,b,age,false);
       }
       if(!retro)for(const b of g.balls)trail(c,b,false,g.combo>=20);
-      for(const b of g.balls)if(g.layer(b)===0)drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);
+      for(const b of g.balls)if(g.layer(b)===0)drawBall(c,b,retro,g.config.night,g.elapsed,this.skin,false,this.snow);
       for(const b of g.balls)if(g.layer(b)===1){
         if(g.precision&&b.type==='normal')c.globalAlpha=.48;
-        if(g.balls.length>=24&&(b.type==='normal'||b.type==='gold'))still(c,b,retro,this.skin,true);
-        else drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);
+        if(g.balls.length>=24&&(b.type==='normal'||b.type==='gold'))still(c,b,retro,this.skin,true,this.snow);
+        else drawBall(c,b,retro,g.config.night,g.elapsed,this.skin,false,this.snow);
         c.globalAlpha=1;
       }
-      for (const b of g.balls) if(g.layer(b)===2)drawBall(c,b,retro,g.config.night,g.elapsed,this.skin);
+      for (const b of g.balls) if(g.layer(b)===2)drawBall(c,b,retro,g.config.night,g.elapsed,this.skin,false,this.snow);
       for(const w of g.waves)if(w.delay>0&&w.ghost)ripple(c,w,retro,this.skin);
       towers(c,g,retro,this.snow);
       if(g.wind){
@@ -802,9 +816,9 @@ BalloonPop.Art = (() => {
       c.restore();
     }
   }
-  function exampleBall(c,type,x,y,r,shell,retro,skin,time=0,dangerTone=0){
+  function exampleBall(c,type,x,y,r,shell,retro,skin,time=0,dangerTone=0,snow=false){
     drawBall(c,{type,x,y,r,phase:0,shell,dangerTone,
-      color:BalloonPop.Round.powers[type]||{heart:'#ee2265',normal:'#ff436e',bomb:'#303754',gold:'#ffbd15',ice:'#65eaff',neon:'#ff4cc2',frozen:'#5395fb'}[type]},retro,false,time,skin);
+      color:BalloonPop.Round.powers[type]||{heart:'#ee2265',normal:'#ff436e',bomb:'#303754',gold:'#ffbd15',ice:'#65eaff',neon:'#ff4cc2',frozen:'#5395fb'}[type]},retro,false,time,skin,false,snow);
   }
   function sample(canvas, type, retro, skin=0, dangerTone=0, radius, shell=type==='frozen') {
     const {c,w,h} = context(canvas);

@@ -46,14 +46,23 @@ BalloonPop.Scenery = (() => {
       }
       this.frame=requestAnimationFrame(this.update);
     }
-    layout(level,retro,menu,stage=0,style=0,winter=null) {
+    layout(level,retro,menu,stage=0,style=0,winter=null,before=null) {
       const refresh=this.refresh=()=>{
-        if(this.refresh===refresh)this.layout(level,retro,menu,stage,style,winter);
+        if(this.refresh===refresh)this.layout(level,retro,menu,stage,style,winter,before);
       };
-      this.stage=stage;
       const {world,slot}=BalloonPop.levels[level];
       const {width:w,height:h}=this.base.getBoundingClientRect();
       if(!w||!h)return;
+      // Do not resize (and thereby erase) a painted canvas while its successor
+      // is decoding. The latest layout owns the only live refresh callback.
+      const file=!retro&&BalloonPop.sceneryFile?.(style,world,w>=h,!!winter);
+      const image=file?BalloonPop.sceneryImage(file,refresh):true;
+      if(!image&&this.painted)return;
+      if(image!==null){
+        before?.();
+        this.painted=true;
+      }
+      this.stage=stage;
       const s=Math.max(.43,Math.min(w/580,h/740,1.8));
       for(const canvas of [this.base,this.fx]){
         const ratio=retro?1/Math.max(2,Math.round(4*s)):
@@ -296,6 +305,7 @@ BalloonPop.Scenery = (() => {
       const c=fx.getContext('2d');c.clearRect(0,0,w,h);c.save();
       c.globalAlpha=menu?1:.8;
       if(this.winter){
+        if(elapsed&&!reduced)this.winter.drift=(this.winter.drift||0)+elapsed*(this.wind||0)*52;
         BalloonPop.WinterSky.snow(c,this);
         if(!reduced&&elapsed)BalloonPop.WinterSky.flight(c,this,elapsed);
         c.restore();

@@ -88,6 +88,10 @@
       </svg><span id="giftLabel" aria-hidden="true"></span>
     </button>
   </div>
+  <dialog id="scenes" class="panel dialog" aria-labelledby="scenesTitle">
+    <header><h2 id="scenesTitle"></h2><button class="round" id="scenesClose" data-title="close" data-icon="close"></button></header>
+    <div id="sceneChoices"></div>
+  </dialog>
   <dialog id="holidayPanel" class="panel dialog" aria-labelledby="holidayTitle">
     <header><h2 id="holidayTitle"></h2><button class="round" id="holidayClose" data-title="close">×</button></header>
     <button id="holidayToggle" role="switch" aria-checked="false"><span></span><i></i></button>
@@ -179,10 +183,16 @@
         <span id="access"></span>
       </div>
       <div id="levels"></div>
+      <div id="missionRow">
+      <div id="goalMode" role="group" hidden>
+        <button id="starMode" aria-pressed="false">★</button>
+        <button id="diamondMode" aria-pressed="false">◆</button>
+      </div>
       <button id="target" data-title="goals">
         <span id="objective"></span><span class="spacer"></span>
         <i data-icon="time"></i><span id="length"></span><strong id="starGuide"></strong><i data-icon="next"></i>
       </button>
+      </div>
       </div>
       <div id="marathon" hidden>
         <div class="trophy">
@@ -208,8 +218,10 @@
           </div>
         </div>
       </div>
-      <div class="backdrop"><label for="backdrop" id="backdropName"></label>
-        <input id="backdrop" type="range" min="0" max="2" step="1">
+      <div class="backdrop">
+        <button id="backdrop" aria-haspopup="dialog" aria-controls="scenes">
+          <span id="backdropName"></span><span aria-hidden="true">›</span>
+        </button>
         <button id="soundOpen"></button>
       </div>
       <div id="launch">

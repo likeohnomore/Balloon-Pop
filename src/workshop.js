@@ -9,8 +9,8 @@ BalloonPop.Workshop=(()=>{
   const costs={material:[0,0,3,7,12,18,24,30],effect:[0,0,2,6,10]};
   const feats=[['streak',10],['streak',35],['streak',50],['burst',6],['burst',12],['burst',16],['gold',10],['clean',1],['wave',5],['wave',10],['precise',1],['lightning',20],['streak',100],['wave',20],['all',125]];
   function items(p,en){
-    const labels=en?{streak:'Streak',burst:'Single chain',gold:'Gold in a round',wave:'Wave',lightning:'Lightning',all:'Stars'}:
-      {streak:'Серия',burst:'За одно нажатие',gold:'Золотых за раунд',wave:'Волна',lightning:'Молния',all:'Звёзды'};
+    const labels=en?{streak:'Balloons in a combo',burst:'Pops per tap',gold:'Gold in a round',wave:'Wave',lightning:'Lightning',all:'Stars'}:
+      {streak:'Шаров в комбо',burst:'За одно нажатие',gold:'Золотых за раунд',wave:'Волна',lightning:'Молния',all:'Звёзды'};
     return names[en].map((name,i)=>{
       let goal,now,hint;
       if(i<25){

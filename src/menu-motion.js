@@ -28,8 +28,9 @@ BalloonPop.MenuMotion = class {
     if(layer.width>1)layer.width=1;
   }
   // The same canvas belongs to the endless wave transition outside the menu.
-  beforeLayout(sky,key){
-    const changed=this.key!==null && key!==null && key!==this.key;
+  beforeLayout(sky,key,duration=360){
+    if(key===this.key)return;
+    const changed=this.key!==null && key!==null;
     this.key=key;
     this.clear();
     if(!changed||this.reduced||!this.layer.animate||!sky.width||!sky.height)return;
@@ -38,7 +39,7 @@ BalloonPop.MenuMotion = class {
     layer.getContext('2d').drawImage(sky,0,0);
     layer.hidden=false;
     const fade=this.fade=layer.animate([{opacity:1},{opacity:0}],
-      {duration:360,easing:'ease-in-out',fill:'forwards'});
+      {duration,easing:'ease-in-out',fill:'forwards'});
     fade.onfinish=()=>{if(this.fade===fade)this.clear();};
   }
 };

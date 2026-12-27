@@ -1461,3 +1461,50 @@ body:not(.retro) .ratingChecks .short b{color:#ffb6a6}
  #brief #goalLadder{width:min(420px,99%)}
  #brief #goalLadder strong{margin:0}
 }
+
+/* Scene picker, regular replays and compact reward details */
+#menu #backdrop{width:auto;flex:1;display:flex;align-items:center;justify-content:space-between;gap:.45em;
+  height:auto;min-height:34px;background:var(--track);color:#ffdc8a;border-radius:.72rem;padding:.38em .8em;touch-action:manipulation}
+#menu #backdropName{width:auto;font-size:inherit;color:var(--ink);text-align:left}
+#menu #backdrop span+span{font-size:1.55em;line-height:1}
+#menu #soundOpen{min-width:24%}
+#scenes{position:fixed;inset:0;margin:auto;padding:1.1rem;width:min(94vw,480px);color:#fff7d9;
+  background:linear-gradient(145deg,#493975,#302351);border:2px solid #ffdc80;border-radius:1.5rem;box-shadow:0 6px #1e163b,0 16px 40px #10102e70}
+#scenes::backdrop{background:#10163688;backdrop-filter:blur(4px)}
+.holiday #scenes{background:linear-gradient(125deg,#174968,#112d50)}
+#scenes header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem}
+#scenes h2{font-size:max(18px,1.35rem)}
+#scenesClose{background:#ffffff18;color:white;box-shadow:none;border:0}
+#sceneChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+#sceneChoices button{position:relative;display:flex;flex-direction:column;align-items:center;gap:.4em;
+  border-radius:1rem;background:#ffffff11;border:2px solid #ffffff24;color:#fff;padding:4px;
+  font-size:clamp(11px,3vw,15px);font-weight:700;line-height:1.15;box-shadow:none}
+#sceneChoices button:disabled{opacity:.52}
+#sceneChoices button[aria-pressed=true]{border-color:#ffdc80;color:#ffe098;background:#ffdc8020}
+#sceneChoices button[aria-pressed=true]::after{content:"✓";position:absolute;right:7px;top:7px;width:23px;height:23px;
+  color:#302351;background:#ffdc80;border-radius:100%;font-size:16px;line-height:23px}
+#sceneChoices canvas{width:100%;border-radius:.7rem;max-height:44dvh;object-fit:cover;background:#ffffff15}
+#sceneChoices span{margin:auto 0;padding-bottom:.3em;overflow-wrap:anywhere}
+#missionRow{display:flex;align-items:center;gap:.4rem;min-width:0}
+#missionRow #target{flex:1;min-width:0}
+#goalMode{display:flex;align-self:center;gap:3px;padding:3px;border-radius:.85rem;background:var(--track)}
+#goalMode button{height:max(34px,2rem);min-width:max(35px,2.1rem);padding:0 .25em;
+  border-radius:.66rem;font-size:max(17px,1.2rem);color:var(--sub)}
+#goalMode [aria-pressed=true]{color:#382454;background:linear-gradient(#ffeb99,#ffb536)}
+.retro #goalMode,.retro #goalMode button{border-radius:0}
+.retro #goalMode [aria-pressed=true]{color:var(--panel);background:var(--ink)}
+#goalMode:not([hidden])+#target :is(.time,#length,.next){display:none}
+#goalMode:not([hidden])+#target{display:flex;padding-inline:.5em;gap:.2em;justify-content:space-between}
+#goalMode:not([hidden])+#target #starGuide{margin-left:0}
+#goalMode:not([hidden])+#target #objective{font-size:max(11px,.88rem);line-height:1.1}
+#newRewards .rewardUse{min-height:32px;padding:.3em .55em;font-weight:700;font-size:max(11px,.85rem);border-radius:.6em;
+  background:var(--ink);color:var(--panel);margin-left:.3em}
+#newRewards .rewardUse:disabled{background:transparent;color:var(--ink)}
+#rewards .prizeReason{display:block;color:#ffdf8d;font-size:1.02em}
+#rewards:has(.prizeReason){display:flex;justify-content:center;flex-wrap:wrap;gap:.1em .8em;align-items:center;padding:.5em}
+@media(max-height:495px),(max-width:350px){
+ #menu #backdrop,#menu #soundOpen{min-height:29px;font-size:11px}
+ #scenes{padding:.8rem}#scenes header{margin-bottom:.55rem}
+ #goalMode button{min-width:31px;height:31px}
+ #goalMode:not([hidden])+#target #starGuide{font-size:10px}
+}

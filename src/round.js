@@ -71,10 +71,10 @@ BalloonPop.Round = (() => {
       if(this.challenge?.kind==='clean')this.challenge.now=0;
     }
     // Eligibility is frozen at launch. A high score mid-round cannot unlock ◆.
-    startChallenge(savedStars){
+    startChallenge(savedStars,diamond=true){
       if(!this.campaign||!this.ratingRules||this.challenge||this.elapsed||this.spawned)return;
       this.initialStars=savedStars;
-      if(savedStars!==5)return;
+      if(savedStars!==5||!diamond)return;
       const [kind,goal]=this.config.extra;
       this.boost='';
       this.challenge={kind,goal,now:0,best:0};
@@ -322,7 +322,7 @@ BalloonPop.Round = (() => {
           const z=this.layer(b);
           if(z>layer){hit=i;layer=z;}
           if(layer===2)break;
-        }else if(layer<0&&d<nearest&&!(this.campaign&&b.type==='bomb')){
+        }else if(layer<0&&d<nearest&&b.type!=='bomb'){
           // A touch margin never shields an exposed skull or other body.
           hit=i;nearest=d;
         }
@@ -442,7 +442,7 @@ BalloonPop.Round = (() => {
       }
       if(queue.length>1)this.bestBurst=Math.max(this.bestBurst,queue.length);
       const delta=this.scoreTask?this.score-before:this.actionCount-progress;
-      if(delta>0&&(queue.length>1||(!this.scoreTask&&first.type!=='heart'))){
+      if(delta>0&&(queue.length>1||(!this.scoreTask&&(first.type!=='heart'||this.winter)))){
         this.labels.push({x:first.x,y:clamp(first.y,90,H-38),text:'+'+delta,
           count:this.scoreTask?queue.length:0,life:queue.length>1?.85:.66,delay:lastStrike?lastStrike+.08:.08});
       }
@@ -483,7 +483,7 @@ BalloonPop.Round = (() => {
       const scene=!single?2:this.clock-this.lastPopTime<.42?1:0;
       this.lastPopTime=bad?undefined:this.clock;
       this.sound(b.type,this.combo,delay,scene);
-      if(single&&(bad||gained||this.scoreTask))this.labels.push({x:b.x, y:clamp(b.y,65,H-32), delay:delay+.085, life:.66, text:label, bad});
+      if(single&&(bad||gained&&!this.winter||this.scoreTask))this.labels.push({x:b.x, y:clamp(b.y,65,H-32), delay:delay+.085, life:.66, text:label, bad});
       this.spray(b,waiting?delay:0,bad,gained);
     }
     spray(b,delay,bad,gained=false){
@@ -581,7 +581,7 @@ BalloonPop.Round = (() => {
       if(this.timeOffer)state.pendingTime=true;
       return state;
     }
-    static restore(s,canOpen,sound,hasFive=()=>false){
+    static restore(s,canOpen,sound,hasFive=()=>false,session=null){
       if(!s||!Number.isInteger(s.level)||!levels[s.level]||
          !Number.isSafeInteger(s.wave)||s.wave<0||!Number.isSafeInteger(s.recordTarget)||s.recordTarget<0||
          (s.wave?s.level!==0:!canOpen(s.level))||!Number.isInteger(s.misses)||s.misses<0||s.misses>=5||
@@ -591,7 +591,7 @@ BalloonPop.Round = (() => {
          !Array.isArray(s.balls)||s.balls.length>100||
          !Array.isArray(s.bag)||s.bag.length>12||!s.bag.every(v=>Object.prototype.hasOwnProperty.call(points,v))||
          !counters.every(k=>Number.isSafeInteger(s.counters?.[k])&&s.counters[k]>=0&&(s.wave||s.counters[k]<500)))return null;
-      const game=s.wave?Round.endless(sound,s.recordTarget,Math.random,s.wave):new Round(s.level,sound);
+      const game=session||(s.wave?Round.endless(sound,s.recordTarget,Math.random,s.wave):new Round(s.level,sound));
       // In-flight pre-12.01 gold/chain rounds finish under their original rules.
       const legacy=s.ratingRules===undefined;
       s={wrongHits:0,hitRun:0,saluteAt:-20,overtime:0,keptStars:0,boost:'',rescued:false,boostPaid:false,lastLoss:'',initialStars:0,...s,missionRules:s.missionRules??!['gold','chain'].includes(game.config.task),challenge:s.challenge??null,

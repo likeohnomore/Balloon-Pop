@@ -117,16 +117,17 @@ BalloonPop.Briefing=(()=>{
   };
   const clamp=x=>Math.max(0,Math.min(x,1));
   const ease=a=>a*a*(3-2*a);
-  function example(canvas,scene,retro,skin,lang){
+  function example(canvas,scene,retro,skin,lang,snow=false){
     const c=canvas.getContext('2d'),[row,...steps]=scenes[scene],balls=row.split(' ');
     const areaPoints=['scorePulse','scoreBolt','fair'].includes(scene);
     const cascade=areaPoints||['pulse','bolt','rocket','midnight'].includes(scene);
-    const gust=scene==='gust',startTap=gust?1.84:.94;
+    const group=['bolt','rocket','pulse','midnight'].includes(scene);
+    const gust=scene==='gust',startTap=group?1.92:gust?1.84:.94;
     const taps=steps.map(([index,label],i)=>({index,time:startTap+i*1.04,
       label:label.startsWith('step')?(lang?'Streak ':'Серия ')+label.slice(-1):label}));
     const hits=taps.slice();
-    if(cascade)hits.push({time:1.26,index:0,label:areaPoints?'+20':'+1'},
-      {time:1.38,index:2,label:areaPoints?'+30':'+1'});
+    if(cascade)hits.push({time:startTap+.32,index:0,label:areaPoints?'+20':'+1'},
+      {time:startTap+.44,index:2,label:areaPoints?'+30':'+1'});
     const period=hits.at(-1).time+1.12;
     const frozen=i=>balls[i]==='frozen'&&!cascade;
     const strikesByBall=balls.map((_,i)=>hits.filter(h=>h.index===i));
@@ -151,8 +152,9 @@ BalloonPop.Briefing=(()=>{
       const slow=scene==='slowPop'&&t>=.94;
       const calm=gust&&t<.95,windy=gust||scene==='blizzard';
       const drift=gust?-22+44*ease(clamp((t-.95)/2.3)):scene==='blizzard'?26*Math.sin(2*t-2.7):0;
-      const x=i=>76+104*i+drift;
-      const y=i=>61+5*Math.sin((slow?1.88+(t-.94)*.6:t*2)+i*2);
+      const gather=group?ease(clamp((t-.18)/1.12)):1;
+      const x=i=>76+104*i+drift+(group?(i-1)*(64-88*gather):0);
+      const y=i=>61+(group?6+(i===1?0:105*(1-gather)):0)+5*Math.sin((slow?1.88+(t-.94)*.6:t*2)+i*2);
       c.fillStyle=bg;c.fillRect(0,0,360,132);
       c.fillStyle=colors[2];
       for(let i=0;i<24;i++){
@@ -167,7 +169,14 @@ BalloonPop.Briefing=(()=>{
           (lang?'Tap ❄ to start':'Сначала лопните ❄')):
           calm?(lang?'Wait for wind':'Ждите ветра'):gust||Math.cos(2*t-2.7)>0?'→ → →':'← ← ←',180,16);
       }
-      if(cascade&&t>=.94&&t<1.46){
+      if(group){
+        c.font='900 16px Arial';c.fillStyle=retro?'#155482':'#97edff';
+        const n=t>=startTap+.44?2:t>=startTap+.32?1:0;
+        c.fillText(t<1.32?(lang?'Wait for a group':'Подождите соседей'):
+          (lang?'Counted ':'В зачёт ')+n,180,16);
+        if(scene==='pulse'&&t>=1.32&&t<startTap)ring(x(1),y(1),99,colors[2]+'80',2);
+      }
+      if(cascade&&t>=startTap&&t<startTap+.52){
         c.strokeStyle=colors[2];c.lineWidth=3;
         for(const i of [0,2]){
           c.beginPath();c.moveTo(x(1),y(1));c.lineTo((x(1)+x(i))/2,45);
@@ -178,7 +187,7 @@ BalloonPop.Briefing=(()=>{
         const strikes=strikesByBall[i],last=strikes.at(-1),first=strikes[0];
         if(!last||t<last.time){
           const radius=scene==='sizes'?[19,26,34][i]:26;
-          Art.exampleBall(c,type,x(i),y(i),radius,frozen(i)?t<first.time:type==='frozen',retro,skin,t);
+          Art.exampleBall(c,type,x(i),y(i),radius,frozen(i)?t<first.time:type==='frozen',retro,skin,t,0,snow);
         }
         for(const h of strikes){
           const age=t-h.time;
@@ -205,7 +214,7 @@ BalloonPop.Briefing=(()=>{
       const hy=y(from)*(1-u)+y(tap.index)*u+Math.sin(u*Math.PI)*19;
       c.globalAlpha*=clamp((taps.at(-1).time+.48-t)*4);
       if(a>0&&a<(from===tap.index ? .38 : .2))ring(x(tap.index),y(tap.index),32,colors[2],2);
-      if(!calm){
+      if(!calm&&(!group||t>1.3)){
         // Cross below the skull with a lifted hand and no touch marker.
         const lift=from!==tap.index?Math.sin(u*Math.PI)*15:0;
         hand(hx,Math.min(98,hy+5+lift+Math.min(14,Math.abs(a)*44)),.84+.16*clamp(Math.abs(a)*5));
